@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{{ css|safe }}</style></head><body>
+{% for q in questoes %}
+<div class="questao">
+  <div class="enunciado">{% for p in q.enunciado_pars %}<p>{% if loop.first %}<span class="q-inline">Questão {{ q.n }}</span> – {% endif %}{{ p }}</p>{% endfor %}</div>
+  {% if q.afirmativas %}<div class="afirmativas">{% for a in q.afirmativas %}<p>{{ a }}</p>{% endfor %}</div>{% endif %}
+  {% for k in "abcde" %}<div class="alt">({{ k }}) {{ q.alternativas[k] }}</div>{% endfor %}
+  <div class="bloco"><span class="rot">Gabarito</span>: Alternativa {{ q.gabarito|upper }}.</div>
+  <div class="bloco"><span class="rot">Comentário/Referência</span>: {{ q.referencia }}</div>
+  {% for k in "abcde" %}{% set c = q.coment[k] %}
+  <div class="coment">({{ k }}) <b>{{ c.rotulo }}</b>{{ c.sep }}<span class="txt">{{ c.resto }}</span></div>
+  {% endfor %}
+  {% for t in q.trechos_fonte %}
+  <div class="trecho">“{{ t.texto }}”<span class="ref">{{ t.ref }}</span></div>
+  {% endfor %}
+  <div class="assoc"><span class="rot">Associação ao conteúdo programático do PSCPP</span>: {{ q.materia_2A }}.</div>
+  <div class="verif">Fonte: {{ q.referencia_abnt }} · Verificação independente: {{ q.verificacao.status }}.</div>
+  {% if not loop.last %}<hr class="sep">{% endif %}
+</div>
+{% endfor %}
+</body></html>

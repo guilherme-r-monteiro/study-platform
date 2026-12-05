@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PSCPP · wireframe v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#12305a; --navy3:#1d4377; --sea:#2b6cb0; --sea2:#4a8fd4; --foam:#e8f1fb;
+  --ink:#0f1b2d; --ink2:#4a5a70; --ink3:#8696ab; --line:#e3e8ef; --bg:#f5f7fa; --card:#fff;
+  --ok:#1f8a5b; --bad:#c2410c; --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.num{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+
+/* ---------- sidebar */
+nav{background:var(--navy);color:#c9d6e8;padding:22px 14px;position:sticky;top:0;height:100vh;overflow:hidden}
+nav::after{content:"";position:absolute;inset:auto -60px -80px -60px;height:320px;opacity:.16;pointer-events:none;
+  background:repeating-radial-gradient(circle at 30% 100%,transparent 0 18px,#7fb2ea 18px 19px)}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 26px;color:#fff;font-weight:650;letter-spacing:.3px}
+.logo svg{flex:none}
+.logo small{display:block;font-weight:400;color:#8fa8c8;font-size:11.5px;letter-spacing:.4px}
+nav a{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;color:#b8c7dc;text-decoration:none;font-size:14px;cursor:pointer;position:relative}
+nav a svg{opacity:.85}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+nav a.on::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--sea2)}
+.prazo{position:absolute;left:22px;right:22px;bottom:22px;z-index:1}
+.prazo b{display:block;color:#fff;font-size:26px;font-weight:650;line-height:1}
+.prazo span{font-size:12px;color:#8fa8c8}
+.prazo .trk{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:10px}
+.prazo .trk i{display:block;height:100%;width:38%;border-radius:2px;background:var(--sea2)}
+
+/* ---------- main */
+main{padding:28px 36px 60px;max-width:1280px;width:100%}
+.tela{display:none;animation:in .18s ease}.tela.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.top{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px}
+h1{margin:0;font-size:24px;font-weight:650;letter-spacing:-.2px}
+.eyebrow{font-size:12px;color:var(--ink3);letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px}
+.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.pad{padding:18px 20px}
+.ttl{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 14px}
+.grid{display:grid;gap:16px}
+.k4{grid-template-columns:repeat(4,1fr)}.c21{grid-template-columns:2fr 1fr}.c12{grid-template-columns:1fr 2fr}
+.kpi .v{font-size:28px;font-weight:650;letter-spacing:-.5px}
+.kpi .l{color:var(--ink3);font-size:12.5px}
+.kpi .d{font-size:12px;margin-left:6px}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer}
+.btn:hover{border-color:#c8d2df}
+.btn.pri{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.btn.pri:hover{background:var(--navy3)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.seg{display:inline-flex;background:#eaeef4;border-radius:9px;padding:3px}
+.seg span{padding:5px 12px;border-radius:7px;font-size:13px;color:var(--ink2);cursor:pointer}
+.seg span.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--ink3);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.clk{cursor:pointer}
+tr.clk:hover td{background:#f7f9fc}
+.r{text-align:right}
+.sub{color:var(--ink3);font-size:12.5px}
+.code{font:12px ui-monospace,Consolas,monospace;color:var(--ink2)}
+
+/* percent + bar */
+.pct{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.pct b{font-weight:600;min-width:38px;text-align:right}
+.pct .t{width:72px;height:6px;border-radius:3px;background:#edf1f6;overflow:hidden}
+.pct .t i{display:block;height:100%;border-radius:3px;background:var(--sea)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 8px;border-radius:20px;white-space:nowrap;font-weight:500}
+.tag.curso{background:#e9eef6;color:var(--navy2)}
+.tag.ia{background:#fff;color:var(--sea);border:1px dashed var(--sea2)}
+.late{color:var(--bad);font-weight:500}
+.play{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
+tr.clk:hover .play{background:var(--navy2);border-color:var(--navy2);color:#fff}
+
+/* roadmap */
+.road{position:relative;padding:6px 0 0}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px}
+.day{border-radius:10px;padding:8px 6px 10px;background:#fff;border:1px solid var(--line);min-height:176px}
+.day.hoje{border:2px solid var(--navy2)}
+.day .h{font-size:11px;color:var(--ink3);text-align:center;margin-bottom:6px}
+.day .h b{display:block;font-size:16px;color:var(--ink);font-weight:600}
+.chip{font-size:11px;border-radius:6px;padding:3px 6px;margin-top:4px;background:var(--foam);color:var(--navy2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.c1{background:#dbe8f8}.chip.c2{background:#e6f0e9;color:#1d5a3d}.chip.c3{background:#f4eadf;color:#7a4a17}.chip.c4{background:#ece6f6;color:#4b3378}
+.chip.feito{opacity:.45;text-decoration:line-through}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.crit{display:flex;align-items:center;gap:0;overflow-x:auto;padding:6px 2px}
+.node{flex:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:150px}
+.node b{display:block;font-size:13px}
+.node .sub{font-size:11.5px}
+.node.now{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(43,108,176,.12)}
+.arr{flex:none;width:28px;height:2px;background:#c9d4e2;position:relative}
+.arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:#c9d4e2}
+
+/* session */
+.sess{display:grid;grid-template-columns:1fr 340px;gap:16px}
+.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 100%);color:#fff;border-radius:var(--r);padding:26px 28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;opacity:.18;
+  background:repeating-radial-gradient(circle,transparent 0 16px,#9cc4ee 16px 17px)}
+.hero .eyebrow{color:#9db6d6}
+.hero h2{margin:2px 0 4px;font-size:22px;font-weight:600}
+.hero .clock{font:600 56px/1 "Segoe UI Variable",system-ui;letter-spacing:-1px;margin:22px 0 18px;font-variant-numeric:tabular-nums}
+.hero .row{display:flex;gap:10px;position:relative;z-index:1}
+.hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
+.hero .btn.w{background:#fff;color:var(--navy);border-color:#fff}
+.hero .meta{display:flex;gap:26px;margin-top:6px;color:#c6d6ea;font-size:13px;position:relative;z-index:1}
+.hero .meta b{color:#fff;font-weight:600}
+.q{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #eef1f5}
+.q:last-child{border:0}
+.dot{width:22px;height:22px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border:1.5px solid var(--line);color:var(--ink3)}
+.dot.ok{background:var(--ok);border-color:var(--ok);color:#fff}.dot.x{background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* simulado */
+.alt{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:#fff}
+.alt:hover{border-color:#c3cfdf}
+.alt .l{width:26px;height:26px;border-radius:7px;background:#eef2f7;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;color:var(--ink2)}
+.alt.sel{border-color:var(--navy2);background:#f3f7fd}.alt.sel .l{background:var(--navy2);color:#fff}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.map span{height:34px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink2);background:#fff}
+.map span.r{background:#eef2f7;color:var(--ink)}.map span.cur{border:2px solid var(--navy2);color:var(--navy2);font-weight:600}
+
+/* desempenho */
+.crumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;margin-bottom:16px}
+.crumb a{color:var(--sea);cursor:pointer;text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.crumb .s{color:var(--ink3)}
+.heat{display:grid;grid-template-columns:120px repeat(24,1fr);gap:3px;font-size:11.5px;align-items:center}
+.heat .c{height:20px;border-radius:4px}
+.heat .lb{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spark{width:110px;height:26px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:480px;background:#fff;box-shadow:-12px 0 40px rgba(15,27,45,.16);transform:translateX(105%);transition:transform .2s ease;z-index:9;padding:24px 26px;overflow:auto}
+.drawer.on{transform:none}
+.drawer .x{position:absolute;right:18px;top:16px;cursor:pointer;color:var(--ink3);font-size:20px}
+.att{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5;font-size:13px}
+.ban{font-size:12px;color:var(--ink3);text-align:right;margin:-10px 0 14px}
+@media (max-width:1150px){.k4{grid-template-columns:1fr 1fr}.c21,.c12,.sess{grid-template-columns:1fr}.days{grid-template-columns:repeat(7,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="logo">
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><circle cx="15" cy="15" r="13" stroke="#7fb2ea" stroke-width="1.4"/><path d="M15 3.5 18 15 15 26.5 12 15Z" fill="#fff"/><path d="M3.5 15 15 12 26.5 15 15 18Z" fill="#7fb2ea" opacity=".7"/><circle cx="15" cy="15" r="1.8" fill="#0b1f3a"/></svg>
+    <div>PSCPP 2027<small>praticante de prático</small></div>
+  </div>
+  <a data-t="hoje" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hoje</a>
+  <a data-t="plano"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Planejamento</a>
+  <a data-t="simulados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Simulados</a>
+  <a data-t="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Desempenho</a>
+  <a data-t="acervo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h6v14H4zM10 5h4v14h-4zM15 6l4-1 3 13-4 1z"/></svg>Acervo</a>
+  <div class="prazo"><b class="num">345</b><span>dias para a prova · nov/2027</span><div class="trk"><i></i></div></div>
+</nav>
+
+<main>
+<div class="ban">wireframe v2 · dados de exemplo de 05/12/2026</div>
+
+<!-- ======================= HOJE -->
+<section class="tela on" id="hoje">
+  <div class="top"><div><div class="eyebrow">Sábado · 05 dez</div><h1>Giros de hoje</h1></div><span class="sp"></span>
+    <div class="seg"><span class="on">Hoje</span><span>Vencidos</span><span>Amanhã</span></div></div>
+  <div class="grid k4" style="margin-bottom:18px">
+    <div class="card pad kpi"><div class="v num">77,7%<span class="d up">▲ 0,8</span></div><div class="l">acerto geral · 30 dias</div></div>
+    <div class="card pad kpi"><div class="v num">8</div><div class="l">giros para hoje</div></div>
+    <div class="card pad kpi"><div class="v num">23</div><div class="l">vencidos</div></div>
+    <div class="card pad kpi"><div class="v num">6h40</div><div class="l">estudado na semana</div></div>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th style="width:44px"></th><th>Tópico</th><th>Obra</th><th class="r">Giro</th><th class="r">Previsto</th><th class="r">Acerto</th><th class="r">Questões</th></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>PSH 2.3.1 · Visão geral dos métodos</td><td class="sub">PSH1 · Cap 2</td><td class="r num">3</td><td class="r num">hoje</td><td><div class="pct num"><b>56%</b><span class="t"><i style="width:56%"></i></span></div></td><td class="r num">18</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>TUG 7.5.3 · Composição do cabo de reboque</td><td class="sub">TUG · Cap 7</td><td class="r num">2</td><td class="r num late">28/11</td><td><div class="pct num"><b>57%</b><span class="t"><i style="width:57%"></i></span></div></td><td class="r num">65</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>PSH 2.3.2 · Teoria do momento</td><td class="sub">PSH1 · Cap 2</td><td class="r num">2</td><td class="r num late">02/12</td><td><div class="pct num"><b>56%</b><span class="t"><i style="width:56%"></i></span></div></td><td class="r num">18</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>N311 · Cap 2.26 inteiro</td><td class="sub">N311 · Cap 2</td><td class="r num">5</td><td class="r num late">04/12</td><td><div class="pct num"><b>78%</b><span class="t"><i style="width:78%"></i></span></div></td><td class="r num">237</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>SBG · Cap 3 · Gerenciando a pressão</td><td class="sub">SBG · Cap 3</td><td class="r num">2</td><td class="r num late">04/12</td><td><div class="pct num"><b>—</b><span class="t"><i style="width:0"></i></span></div></td><td class="r num">0</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>NCA_MET · Cap 45.5.2 a 45.5.4</td><td class="sub">NCA3 · Cap 45</td><td class="r num">1</td><td class="r num late">04/12</td><td><div class="pct num"><b>59%</b><span class="t"><i style="width:59%"></i></span></div></td><td class="r num">12</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>Arte Naval · Cap 8</td><td class="sub">AN · Cap 8</td><td class="r num">4</td><td class="r num">hoje</td><td><div class="pct num"><b>62%</b><span class="t"><i style="width:62%"></i></span></div></td><td class="r num">119</td></tr>
+      <tr class="clk" data-go="sessao"><td><span class="play">▶</span></td><td>SMCP · Frases de comunicação externa</td><td class="sub">SMCP</td><td class="r num">6</td><td class="r num">hoje</td><td><div class="pct num"><b>55%</b><span class="t"><i style="width:55%"></i></span></div></td><td class="r num">33</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= SESSÃO (abre a partir de um giro) -->
+<section class="tela" id="sessao">
+  <div class="top"><div><div class="eyebrow"><a style="color:var(--sea);cursor:pointer" data-go="hoje">← Giros de hoje</a></div><h1>Sessão</h1></div></div>
+  <div class="sess">
+    <div class="grid" style="align-content:start">
+      <div class="hero">
+        <div class="eyebrow">Giro 3 · PSH1 · Cap 2</div>
+        <h2>PSH 2.3.1 · Visão geral dos métodos</h2>
+        <div class="clock" id="clock">00:00:00</div>
+        <div class="row"><button class="btn w" id="bt">❚❚ Pausar</button><button class="btn">Abrir PDF · p. 49</button><button class="btn">✓ Concluir giro</button></div>
+        <div class="meta" style="margin-top:20px"><span>Acerto <b>56%</b></span><span>Questões <b>18</b></span><span>Últimas 10 <b>6/10</b></span><span>Giros <b>2</b></span></div>
+      </div>
+      <div class="card pad"><div class="ttl">Questões do tópico</div>
+        <div class="q"><span class="dot">1</span><span class="tag ia">IA-006</span><span>Métodos de cálculo do escoamento em hélices</span><span class="sp"></span><button class="btn sm">Responder</button></div>
+        <div class="q"><span class="dot x">✕</span><span class="tag curso">SP219-12</span><span>Geometria da hélice</span><span class="sp"></span><button class="btn sm">Refazer</button></div>
+        <div class="q"><span class="dot x">✕</span><span class="tag ia">IA-006-04</span><span>Teoria do momento</span><span class="sp"></span><button class="btn sm">Refazer</button></div>
+        <div class="q"><span class="dot ok">✓</span><span class="tag curso">SP207-41</span><span>Linha sustentadora</span><span class="sp"></span><button class="btn sm">Ver</button></div>
+      </div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card pad"><div class="ttl">Histórico do tópico</div>
+        <svg viewBox="0 0 300 90" style="width:100%;height:90px">
+          <line x1="0" y1="80" x2="300" y2="80" stroke="#e3e8ef"/>
+          <polyline fill="none" stroke="#2b6cb0" stroke-width="2" points="10,60 60,55 110,62 160,48 210,40 260,44 290,36"/>
+          <g fill="#fff" stroke="#2b6cb0" stroke-width="2"><circle cx="160" cy="48" r="4"/><circle cx="210" cy="40" r="4"/><circle cx="290" cy="36" r="4"/></g>
+          <g stroke="#8696ab" stroke-dasharray="2 3"><line x1="160" y1="10" x2="160" y2="80"/><line x1="210" y1="10" x2="210" y2="80"/></g>
+          <text x="162" y="18" font-size="10" fill="#8696ab">giro 1</text><text x="212" y="18" font-size="10" fill="#8696ab">giro 2</text>
+        </svg></div>
+      <div class="card pad"><div class="ttl">Sessões anteriores</div>
+        <div class="att num"><span>04/12</span><span class="sp"></span><span>giro 2</span><span>24 min</span></div>
+        <div class="att num"><span>01/12</span><span class="sp"></span><span>giro 1</span><span>31 min</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PLANEJAMENTO -->
+<section class="tela" id="plano">
+  <div class="top"><div><div class="eyebrow">Recalculado 05/12 · 08:00</div><h1>Planejamento</h1></div><span class="sp"></span>
+    <div class="seg"><span class="on">14 dias</span><span>Mês</span><span>Até a prova</span></div></div>
+  <div class="card pad" style="margin-bottom:16px"><div class="ttl">Caminho crítico</div>
+    <div class="crit">
+      <div class="node now"><b>Propulsão · I.2</b><span class="sub num">56% → meta 75%</span></div><div class="arr"></div>
+      <div class="node"><b>Rebocadores · TUG 7</b><span class="sub num">57% → 75%</span></div><div class="arr"></div>
+      <div class="node"><b>SMCP / CIS</b><span class="sub num">67% → 80%</span></div><div class="arr"></div>
+      <div class="node"><b>Carta 12000</b><span class="sub num">57% → 75%</span></div><div class="arr"></div>
+      <div class="node"><b>AN Cap 8</b><span class="sub num">62% → 75%</span></div><div class="arr"></div>
+      <div class="node"><b>Simulado 224</b><span class="sub">curso · 11/12</span></div>
+    </div></div>
+  <div class="card pad">
+    <div class="row" style="display:flex;align-items:center;margin-bottom:12px"><div class="ttl" style="margin:0">Próximos 14 dias</div><span class="sp"></span>
+      <div class="legend"><span><i style="background:#dbe8f8"></i>Manobrabilidade</span><span><i style="background:#e6f0e9"></i>Arte naval</span><span><i style="background:#f4eadf"></i>Legislação</span><span><i style="background:#ece6f6"></i>Comunicações</span></div></div>
+    <div class="days">
+      <div class="day hoje"><div class="h">sáb<b>05</b></div><div class="chip c1">PSH 2.3.1</div><div class="chip c2">TUG 7.5.3</div><div class="chip c1">PSH 2.3.2</div><div class="chip c3">N311 2.26</div><div class="chip c4">SMCP ext.</div><div class="chip c2">AN Cap 8</div></div>
+      <div class="day"><div class="h">dom<b>06</b></div><div class="chip c1">TPPM prep.</div><div class="chip c1">PSH 2.3.3</div><div class="chip c3">N311 2.28</div></div>
+      <div class="day"><div class="h">seg<b>07</b></div><div class="chip c2">AN 12.39</div><div class="chip c2">AN 12.42</div><div class="chip c1">PSH 2.3.4</div><div class="chip c4">CIS</div></div>
+      <div class="day"><div class="h">ter<b>08</b></div><div class="chip c1">MET-PIANC 2.4</div><div class="chip c2">TUG 7.5.3</div></div>
+      <div class="day"><div class="h">qua<b>09</b></div><div class="chip c3">C12000</div><div class="chip c4">SMCP ext.</div><div class="chip c1">PSH 2.3.1</div></div>
+      <div class="day"><div class="h">qui<b>10</b></div><div class="chip c1">PNA2 S5</div><div class="chip c3">N311 2.44</div></div>
+      <div class="day"><div class="h">sex<b>11</b></div><div class="chip">Simulado 224</div></div>
+      <div class="day"><div class="h">sáb<b>12</b></div><div class="chip c2">AN Cap 8</div><div class="chip c1">SRF 5.10</div></div>
+      <div class="day"><div class="h">dom<b>13</b></div><div class="chip c4">CIS</div><div class="chip c3">N311 Cap 3</div></div>
+      <div class="day"><div class="h">seg<b>14</b></div><div class="chip c1">PSH 2.3.2</div><div class="chip c2">TUG 4</div><div class="chip c3">C12000</div></div>
+      <div class="day"><div class="h">ter<b>15</b></div><div class="chip c2">REB 1</div></div>
+      <div class="day"><div class="h">qua<b>16</b></div><div class="chip c1">PSH 2.3.1</div><div class="chip c4">SMCP ext.</div></div>
+      <div class="day"><div class="h">qui<b>17</b></div><div class="chip c2">AN 12.46</div></div>
+      <div class="day"><div class="h">sex<b>18</b></div><div class="chip c3">N204</div><div class="chip c1">MAS 6</div></div>
+    </div></div>
+</section>
+
+<!-- ======================= SIMULADOS -->
+<section class="tela" id="simulados">
+  <div class="top"><div><h1>Simulados</h1></div><span class="sp"></span><div class="seg"><span class="on">Todos</span><span>Curso</span><span>IA</span></div></div>
+  <div class="card">
+    <table>
+      <tr><th>Simulado</th><th>Origem</th><th>Conteúdo</th><th class="r">Questões</th><th class="r">Resultado</th><th class="r">Data</th><th></th></tr>
+      <tr class="clk" data-go="fazer"><td class="num">IA-006</td><td><span class="tag ia">IA</span></td><td>PSH1 · 2.3.1</td><td class="r num">10</td><td class="r">—</td><td class="r">—</td><td class="r"><button class="btn sm pri">Resolver</button></td></tr>
+      <tr class="clk"><td class="num">IA-005</td><td><span class="tag ia">IA</span></td><td>N311 · 2.26</td><td class="r num">10</td><td><div class="pct num"><b>80%</b><span class="t"><i style="width:80%"></i></span></div></td><td class="r num">04/12</td><td class="r"><button class="btn sm">Correção</button></td></tr>
+      <tr class="clk"><td class="num">SP-224</td><td><span class="tag curso">Curso</span></td><td>Geral</td><td class="r num">70</td><td class="r">—</td><td class="r">—</td><td class="r"><button class="btn sm">Lançar</button></td></tr>
+      <tr class="clk"><td class="num">SP-223</td><td><span class="tag curso">Curso</span></td><td>Geral</td><td class="r num">70</td><td><div class="pct num"><b>76%</b><span class="t"><i style="width:76%"></i></span></div></td><td class="r num">04/12</td><td class="r"><button class="btn sm">Ver</button></td></tr>
+      <tr class="clk"><td class="num">SP-222</td><td><span class="tag curso">Curso</span></td><td>Geral</td><td class="r num">70</td><td><div class="pct num"><b>74%</b><span class="t"><i style="width:74%"></i></span></div></td><td class="r num">04/12</td><td class="r"><button class="btn sm">Ver</button></td></tr>
+    </table></div>
+</section>
+
+<section class="tela" id="fazer">
+  <div class="top"><div><div class="eyebrow"><span class="tag ia">IA</span>&nbsp; IA-006 · PSH1 2.3.1</div><h1>Questão 4 <span class="sub" style="font-size:16px">/ 10</span></h1></div><span class="sp"></span><span class="num" style="font-size:20px;font-weight:600">06:12</span></div>
+  <div class="grid c21">
+    <div class="card pad">
+      <p style="font-size:15px;margin-top:0">Enunciado da questão.</p>
+      <div class="alt"><span class="l">A</span><span>Alternativa A</span></div>
+      <div class="alt sel"><span class="l">B</span><span>Alternativa B</span></div>
+      <div class="alt"><span class="l">C</span><span>Alternativa C</span></div>
+      <div class="alt"><span class="l">D</span><span>Alternativa D</span></div>
+      <div class="alt"><span class="l">E</span><span>Alternativa E</span></div>
+      <div style="display:flex;gap:10px;margin-top:16px"><button class="btn">←</button><button class="btn">→</button><span class="sp"></span><button class="btn pri">Submeter</button></div>
+    </div>
+    <div class="card pad" style="align-self:start"><div class="map num"><span class="r">1</span><span class="r">2</span><span class="r">3</span><span class="cur">4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div></div>
+  </div>
+</section>
+
+<!-- ======================= DESEMPENHO -->
+<section class="tela" id="painel">
+  <div class="top"><div><h1>Desempenho</h1></div><span class="sp"></span><div class="seg" id="fonte"><span class="on">Curso + IA</span><span>Curso</span><span>IA</span></div></div>
+  <div class="crumb" id="crumb"></div>
+  <div class="grid k4" style="margin-bottom:16px" id="kpis"></div>
+  <div class="grid c12" style="margin-bottom:16px">
+    <div class="card pad"><div class="ttl">Acerto por simulado</div>
+      <svg viewBox="0 0 300 120" style="width:100%;height:150px" id="serie"></svg></div>
+    <div class="card"><table id="tab"></table></div>
+  </div>
+  <div class="card pad"><div class="ttl">Matéria × últimos 24 simulados</div><div class="heat num" id="heat"></div></div>
+</section>
+
+<!-- ======================= ACERVO -->
+<section class="tela" id="acervo">
+  <div class="top"><div><h1>Acervo</h1></div><span class="sp"></span><div class="seg"><span class="on">Bibliografia</span><span>Gravações</span></div></div>
+  <div class="grid k4" style="margin-bottom:16px">
+    <div class="card pad kpi"><div class="v num">92</div><div class="l">obras</div></div>
+    <div class="card pad kpi"><div class="v num">2.184<span class="sub" style="font-size:14px"> / 2.732</span></div><div class="l">páginas estudadas</div></div>
+    <div class="card pad kpi"><div class="v num">7.929</div><div class="l">gravações</div></div>
+    <div class="card pad kpi"><div class="v num">104 h</div><div class="l">minutagem</div></div>
+  </div>
+  <div class="card"><table>
+    <tr><th>Obra</th><th class="r">Páginas</th><th class="r">Gravado</th><th class="r">Giros</th><th class="r">Acerto</th><th></th></tr>
+    <tr class="clk"><td>Arte Naval <span class="sub">AN</span></td><td class="r num">59 / 87</td><td class="r num">15h44</td><td class="r num">73</td><td><div class="pct num"><b>69%</b><span class="t"><i style="width:69%"></i></span></div></td><td class="r"><button class="btn sm">PDF</button></td></tr>
+    <tr class="clk"><td>Tug Use in Port <span class="sub">TUG</span></td><td class="r num">—</td><td class="r num">6h14</td><td class="r num">10</td><td><div class="pct num"><b>72%</b><span class="t"><i style="width:72%"></i></span></div></td><td class="r"><button class="btn sm">PDF</button></td></tr>
+    <tr class="clk"><td>Practical Ship Hydrodynamics <span class="sub">PSH1</span></td><td class="r num">—</td><td class="r num">1h11</td><td class="r num">17</td><td><div class="pct num"><b>56%</b><span class="t"><i style="width:56%"></i></span></div></td><td class="r"><button class="btn sm">PDF</button></td></tr>
+    <tr class="clk"><td>NORMAM-311 <span class="sub">N311</span></td><td class="r num">—</td><td class="r num">1h47</td><td class="r num">17</td><td><div class="pct num"><b>78%</b><span class="t"><i style="width:78%"></i></span></div></td><td class="r"><button class="btn sm">PDF</button></td></tr>
+  </table></div>
+</section>
+</main>
+</div>
+
+<div class="drawer" id="drawer"><span class="x" onclick="fechar()">×</span><div id="dc"></div></div>
+
+<script>
+const ir = t => {
+  document.querySelectorAll('.tela').forEach(s => s.classList.toggle('on', s.id === t));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t || (t === 'sessao' && a.dataset.t === 'hoje') || (t === 'fazer' && a.dataset.t === 'simulados')));
+  scrollTo(0, 0);
+};
+document.querySelectorAll('nav a').forEach(a => a.onclick = () => ir(a.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.preventDefault(); ir(b.dataset.go); });
+document.querySelectorAll('.seg span').forEach(s => s.onclick = () => { s.parentNode.querySelectorAll('span').forEach(x => x.classList.toggle('on', x === s)); });
+
+// cronômetro da sessão
+let seg = 0, rod = true;
+setInterval(() => { if (!rod) return; seg++; const p = n => String(n).padStart(2, '0');
+  document.getElementById('clock').textContent = `${p(seg / 3600 | 0)}:${p(seg / 60 % 60 | 0)}:${p(seg % 60)}`; }, 1000);
+document.getElementById('bt').onclick = e => { rod = !rod; e.target.textContent = rod ? '❚❚ Pausar' : '▶ Retomar'; };
+
+// ---------- desempenho: drill-down (dados de exemplo)
+const N = {
+  geral: {nome: 'Geral', n: 9030, a: .777, r: .757, filhos: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']},
+  I: {nome: 'I · Manobrabilidade', n: 1239, a: .75, r: .87, filhos: ['I.2', 'I.8', 'I.1']},
+  II: {nome: 'II · Arte naval', n: 2235, a: .76, r: .80, filhos: ['II.26', 'II.27', 'II.29', 'II.16']},
+  III: {nome: 'III · Águas restritas', n: 2752, a: .80, r: .93, filhos: []}, IV: {nome: 'IV · Legislação', n: 1395, a: .81, r: .73, filhos: []},
+  V: {nome: 'V · Meteorologia', n: 736, a: .79, r: .67, filhos: []}, VI: {nome: 'VI · Comunicações', n: 595, a: .71, r: .67, filhos: []},
+  VII: {nome: 'VII · Conhecimentos gerais', n: 53, a: .62, r: .40, filhos: []},
+  'I.2': {nome: 'I.2 · Propulsão e propulsores', n: 127, a: .57, r: .67, filhos: []}, 'I.8': {nome: 'I.8 · Controlabilidade', n: 625, a: .81, r: .80, filhos: []},
+  'I.1': {nome: 'I.1 · Resistência', n: 160, a: .76, r: .67, filhos: []},
+  'II.26': {nome: 'II.26 · Rebocadores portuários', n: 682, a: .77, r: .93, filhos: []},
+  'II.27': {nome: 'II.27 · Cabos de reboque e amarração', n: 142, a: .71, r: .91, filhos: ['TUG|Cap 7', 'AN|Cap 8', 'REB|Cap 3']},
+  'II.29': {nome: 'II.29 · Fundeio', n: 117, a: .65, r: .80, filhos: []}, 'II.16': {nome: 'II.16 · Nomenclatura', n: 212, a: .77, r: .93, filhos: []},
+  'TUG|Cap 7': {nome: 'TUG · Cap 7', n: 65, a: .57, r: .79, q: true}, 'AN|Cap 8': {nome: 'AN · Cap 8', n: 119, a: .62, r: .87, q: true},
+  'REB|Cap 3': {nome: 'REB · Cap 3', n: 31, a: .84, r: .90, q: true},
+};
+const pai = {}; Object.entries(N).forEach(([k, v]) => (v.filhos || []).forEach(f => pai[f] = k));
+const pct = x => (x * 100).toFixed(0) + '%';
+const barra = x => `<div class="pct num"><b>${pct(x)}</b><span class="t"><i style="width:${x * 100}%"></i></span></div>`;
+const spark = s => { let h = 7, v = []; for (let i = 0; i < 12; i++) { h = (h * 9301 + 49297) % 233280; v.push(.45 + (h / 233280) * .45 * (s || 1)); }
+  return `<svg class="spark" viewBox="0 0 110 26"><polyline fill="none" stroke="#2b6cb0" stroke-width="1.6" points="${v.map((y, i) => `${i * 10},${26 - y * 24}`).join(' ')}"/></svg>`; };
+
+function abrir(k) {
+  const v = N[k]; let c = [k]; while (pai[c[0]]) c.unshift(pai[c[0]]);
+  document.getElementById('crumb').innerHTML = c.map((x, i) => i < c.length - 1 ? `<a onclick="abrir('${x}')">${N[x].nome}</a><span class="s">›</span>` : `<b>${N[x].nome}</b>`).join('');
+  document.getElementById('kpis').innerHTML = `
+    <div class="card pad kpi"><div class="v num">${pct(v.a)}</div><div class="l">acerto · todas as respostas</div></div>
+    <div class="card pad kpi"><div class="v num">${pct(v.r)}</div><div class="l">acerto · últimas 15</div></div>
+    <div class="card pad kpi"><div class="v num">${v.n.toLocaleString('pt-BR')}</div><div class="l">questões respondidas</div></div>
+    <div class="card pad kpi"><div class="v num">${(v.n / 9030 * 100).toFixed(1)}%</div><div class="l">das questões dos simulados</div></div>`;
+  const t = document.getElementById('tab');
+  if (v.q) {
+    const qs = [['SP219-12', 'curso', 0, 'C', 'A', 'sim. 219'], ['IA-004-07', 'ia', 1, 'B', 'B', '04/12'], ['SP213-30', 'curso', 0, 'D', 'B', 'sim. 213'], ['SP207-33', 'curso', 1, 'E', 'E', 'sim. 207'], ['SP198-05', 'curso', 1, 'A', 'A', 'sim. 198']];
+    t.innerHTML = `<tr><th>Questão</th><th>Origem</th><th class="r">Marcou</th><th class="r">Gabarito</th><th class="r">Quando</th><th></th></tr>` +
+      qs.map(q => `<tr class="clk" onclick="questao('${q[0]}')"><td class="num">${q[0]}</td><td><span class="tag ${q[1]}">${q[1] === 'ia' ? 'IA' : 'Curso'}</span></td><td class="r">${q[3]}</td><td class="r">${q[4]}</td><td class="r num">${q[5]}</td><td class="r"><span class="dot ${q[2] ? 'ok' : 'x'}">${q[2] ? '✓' : '✕'}</span></td></tr>`).join('');
+  } else {
+    t.innerHTML = `<tr><th>${k === 'geral' ? 'Matéria' : 'Item'}</th><th class="r">Questões</th><th class="r">Acerto</th><th class="r">Últimas 15</th><th>Tendência</th></tr>` +
+      v.filhos.map((f, i) => `<tr class="clk" onclick="abrir('${f}')"><td>${N[f].nome}</td><td class="r num">${N[f].n.toLocaleString('pt-BR')}</td><td>${barra(N[f].a)}</td><td class="r num">${pct(N[f].r)}</td><td>${spark(i % 3 + .6)}</td></tr>`).join('');
+  }
+  // série
+  let s = '', h = k.length * 31; const pts = [];
+  for (let i = 0; i < 30; i++) { h = (h * 9301 + 49297) % 233280; pts.push([10 + i * 9.6, 100 - (v.a - .15 + (h / 233280) * .3) * 90]); }
+  s += [0.5, .75, 1].map(y => `<line x1="0" x2="300" y1="${100 - y * 90}" y2="${100 - y * 90}" stroke="#eef1f5"/><text x="0" y="${97 - y * 90}" font-size="8" fill="#8696ab">${y * 100}%</text>`).join('');
+  s += `<polyline fill="none" stroke="#2b6cb0" stroke-width="2" points="${pts.map(p => p.join(',')).join(' ')}"/>`;
+  document.getElementById('serie').innerHTML = s;
+}
+function questao(id) {
+  document.getElementById('dc').innerHTML = `<div class="eyebrow">TUG · Cap 7 · II.27.2</div><h2 style="margin:4px 0 14px">${id}</h2>
+    <p>Enunciado completo da questão.</p>
+    <div class="alt"><span class="l">A</span><span>Alternativa correta</span></div><div class="alt sel"><span class="l">C</span><span>Alternativa marcada</span></div>
+    <div class="ttl" style="margin-top:18px">Gabarito comentado</div><p class="sub">Comentário da banca/curso.</p>
+    <div class="ttl">Referência</div><p>Hensen, Tug Use in Port · cap. 7 · p. 112 &nbsp;<button class="btn sm">Abrir PDF</button></p>
+    <div class="ttl">Suas respostas</div>
+    <div class="att num"><span class="dot x">✕</span><span>sim. 219</span><span class="sp"></span><span>marcou C</span></div>
+    <div class="att num"><span class="dot ok">✓</span><span>refeita 05/12</span><span class="sp"></span><span>A · 41 s</span></div>`;
+  document.getElementById('drawer').classList.add('on');
+}
+function fechar() { document.getElementById('drawer').classList.remove('on'); }
+
+// heatmap matéria × simulado (sequencial, uma cor)
+(function () {
+  const mats = ['I · Manobrabilidade', 'II · Arte naval', 'III · Águas restritas', 'IV · Legislação', 'V · Meteorologia', 'VI · Comunicações'];
+  let h = 3, html = '<span></span>' + Array.from({length: 24}, (_, i) => `<span class="sub" style="text-align:center;font-size:10px">${200 + i}</span>`).join('');
+  mats.forEach(m => { html += `<span class="lb">${m}</span>`;
+    for (let i = 0; i < 24; i++) { h = (h * 9301 + 49297) % 233280; const v = .45 + (h / 233280) * .55;
+      html += `<span class="c" title="${m} · sim. ${200 + i} · ${pct(v)}" style="background:rgba(18,48,90,${(v - .4) * 1.6})"></span>`; } });
+  document.getElementById('heat').innerHTML = html;
+})();
+abrir('geral');
+</script>
+</body>
+</html>

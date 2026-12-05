@@ -1,0 +1,44 @@
+[
+  {
+    "codigo": "PSH1",
+    "referencia": "BERTRAM, Volker. Practical ship hydrodynamics. 2. ed. Oxford: Elsevier, 2012. Cap. 2 (Propellers) e 3 (Resistance and Propulsion)",
+    "materia_anexo_2A": "I - Manobrabilidade do navio",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/04 - PSH1/PSH1.pdf"
+  },
+  {
+    "codigo": "PSH2",
+    "referencia": "BERTRAM, Volker. Practical ship hydrodynamics. 2. ed. Oxford: Elsevier, 2012. Cap. 6 (Ship manoeuvring)",
+    "materia_anexo_2A": "I - Manobrabilidade do navio",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/05 - PSH2/PSH2.pdf"
+  },
+  {
+    "codigo": "PNA2",
+    "referencia": "LEWIS, Edward V. Principles of naval architecture. 3. ed. Jersey City: SNAME, 1988. Vol. II (Resistance, Propulsion and Vibration)",
+    "materia_anexo_2A": "I - Manobrabilidade do navio",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/02 - PNA/Principles_Of_Naval_Architecture_Vol_II_-_Resistance,_Propulsion_and_Vibration.pdf"
+  },
+  {
+    "codigo": "PNA3",
+    "referencia": "LEWIS, Edward V. Principles of naval architecture. 3. ed. Jersey City: SNAME, 1989. Vol. III (Motions in Waves and Controllability)",
+    "materia_anexo_2A": "I - Manobrabilidade do navio",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/02 - PNA/Principles_Of_Naval_Architecture_Vol_III-.pdf"
+  },
+  {
+    "codigo": "TPPM",
+    "referencia": "NAYAK, Santosha K. Theory and practices of marine pilotage. KDP, 2020.",
+    "materia_anexo_2A": "II - Arte naval / III - Navegação em águas restritas",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/19 - TPPM/TPPM.pdf"
+  },
+  {
+    "codigo": "TPPM-PT",
+    "referencia": "NAYAK, Santosha K. Theory and practices of marine pilotage (tradução pt-BR do arquivo do usuário).",
+    "materia_anexo_2A": "II - Arte naval / III - Navegação em águas restritas",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/19 - TPPM/TPPM.pt-BR.pdf"
+  },
+  {
+    "codigo": "TUG",
+    "referencia": "HENSEN, Henk. Tug use in port: a practical guide. 4. ed. Rotterdam: STC Publishing, 2021.",
+    "materia_anexo_2A": "II - Arte naval",
+    "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/20 - TUG/Tug Use in Port 4th Edition.pdf"
+  }
+]

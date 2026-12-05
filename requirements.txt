@@ -1,0 +1,17 @@
+# Plataforma PSCPP (.venv, Python 3.12). Instalar: .venv\Scripts\python.exe -m pip install -r requirements.txt
+fastapi==0.165.1
+uvicorn==0.55.0
+httpx==0.29.0          # TestClient dos testes
+pytest==9.2.0
+openpyxl==3.1.5        # leitura da planilha (só leitura)
+mutagen==1.48.1        # duração das gravações
+faster-whisper==1.2.1  # transcrição local (open source), modelo small int8 em CPU
+av==16.0.1             # fixo: av 19 quebra o faster-whisper (metadata_errors); 14.x não tem wheel p/ 3.12
+truststore==0.10.5
+numpy==2.5.5
+pymupdf==2.2
+pymupdf4llm==2.2
+pymupdf_layout==2.2
+fsrs==6.3.4            # agendamento dos cards (R5)
+fastembed==0.9.1       # vetores das janelas (mesmo modelo do índice dos livros)
+python-pptx

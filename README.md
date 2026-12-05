@@ -1,0 +1,81 @@
+# Plataforma de estudo PSCPP
+
+Plataforma pessoal de preparação para o exame de praticante de prático (PSCPP, nov/2027). Ela junta:
+- o plano de giros (repetição espaçada por tópico);
+- a bibliografia inteira em texto, legível no celular;
+- as gravações próprias, com transcrição local;
+- a revisão em cards (FSRS);
+- o desempenho nos simulados.
+
+**Para o Claude que continua o trabalho em outro computador:**
+1. Leia este arquivo.
+2. Depois leia `CLAUDE.md` (regras do projeto, busca, pastas e plataforma).
+3. Depois leia `docs/plataforma/MODELO_dados.md` (modelo de dados e o que está pronto).
+
+## O que este repositório tem, e o que fica fora
+
+Este repositório tem o código, os testes, as migrações, os documentos de conceito e os prompts.
+
+Ficam **fora** (direitos autorais ou dados pessoais grandes). Existem só no PC original, em `Pilot\Base_PSCPP` e `Pilot\`:
+
+| Fora do git | O que é | Como recriar |
+|---|---|---|
+| `desempenho/desempenho.sqlite` | banco da plataforma: giros, respostas, transcrições, seções da bibliografia, atividade | copiar do PC original; o esquema sai de `pscpp/migracoes` + `pscpp/vistas` |
+| `indice/`, `fontes/`, `pdf_extra/` | livros convertidos e índice de busca | `scripts/` de ingestão a partir dos PDFs (ver CLAUDE.md) |
+| `bibliografia_ppt/` | PowerPoints de estudo (cores = estado de leitura) | copiar do PC original |
+| `questoes/gabaritos/`, `questoes/simulados_gerados/`, `desempenho/curso/` | questões e gabaritos do curso, simulados gerados | uso pessoal, nunca no git |
+| gravações (`Pilot\...`, `Pilot 2027\Gravações Plataforma`) | áudios próprios | nunca apagar nem reescrever sem OK |
+| `piloto/questoes_piloto.md` e os exemplos do curso em `traducao/glossario.csv` | texto do curso | retirados desta cópia |
+
+Sem o banco, a plataforma abre vazia e os testes rodam igual (eles usam bancos temporários).
+
+## Rodar
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pytest -q testes       # 59 testes
+.venv\Scripts\python.exe plataforma.py              # http://127.0.0.1:8765
+```
+
+- O banco padrão é `desempenho/desempenho.sqlite`. A variável `PSCPP_DB` aponta outro.
+- A transcrição usa faster-whisper local; o modelo fica em `indice/modelos/whisper`.
+
+## Telas
+
+| Tela | Para quê |
+|---|---|
+| **Hoje** | giros do dia, com cronômetro, recall e concluir giro. Mostra também o estudo livre que fechou giro nos últimos 7 dias. |
+| **Tópico** (`#matriz/t:ID`) | Texto · Ouvir · Revisar · Gravar, tudo do tópico num lugar só |
+| **Matriz** | bibliografia por peso na prova e estado (gravado, ouvido, pulado, pendente), lacunas mais cobradas, % do áudio transcrito, conferir pares |
+| **Leitor** (`#matriz/s:ID`) | texto da seção com ▶ no parágrafo já gravado, Revisar, Revisar capítulo e Gravar no celular, questões e tópicos ligados |
+| **Planejamento / Simulados / Desempenho / Acervo** | fila projetada, simulados, acerto (só respostas de simulado) e gravações |
+
+## Estado em 05/12/2026 e próximos passos
+
+- **Pronto:** tudo o que estava em `docs/plataforma/MODELO_dados.md` §7. Os commits da história original estão resumidos lá e nos roadmaps de `docs/plataforma/`.
+- **Transcrição do acervo:** 18% das horas. Ela rodava no notebook2 (GPU), por túnel SSH reverso para a porta 8765, e na CPU local.
+- **Perguntas em aberto ao usuário:**
+  - o que significam o vermelho e o roxo nos PowerPoints (hoje não contam nem como gravado nem como pendente);
+  - os dois PPTs de A1045 (IMO-SOLAS e Escada Consolidado): duplicados?
+  - os mapeamentos incertos: PNA.pptx, Manobrabilidade Mesquita → MN21, NCA MET → NCA3, IMO Fadiga → MSC1598;
+  - se as leis devem ser divididas por artigo.
+- **Depois:** anotações por seção.
+
+## Regras que valem sempre (resumo; o detalhe está em CLAUDE.md)
+
+- Livros, questões e gabaritos do curso, PPTs e áudios ficam fora do git. Nunca a marca d'água com CPF.
+- Não usar o nome "Simulados Práticos"; questões geradas por IA ficam sempre separadas das do curso (SP).
+- Transcrição só pelo faster-whisper, nunca pelo Claude.
+- Nunca apagar ou reescrever áudio original sem OK.
+- A plataforma não tem senha:
+  - escuta só em 127.0.0.1;
+  - o acesso de fora é só pelo Tailscale ou por túnel SSH;
+  - nunca abrir na rede local.
+- Interface:
+  - texto mínimo;
+  - só %;
+  - todo número rastreável no banco;
+  - estilo náutico.
+- A planilha de giros só é editada numa cópia.
+- Commits terminam com a linha `Co-Authored-By` do modelo em uso.

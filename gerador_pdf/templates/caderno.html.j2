@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>{{ css|safe }}</style></head><body>
+{% for q in questoes %}
+<div class="questao">
+  <div class="titulo-q">QUESTÃO {{ loop.index }}</div>
+  <div class="enunciado">{% for p in q.enunciado_pars %}<p>{{ p }}</p>{% endfor %}</div>
+  {% if q.afirmativas %}<div class="afirmativas">{% for a in q.afirmativas %}<p>{{ a }}</p>{% endfor %}</div>{% endif %}
+  {% for k in "abcde" %}<div class="alt">({{ k }}) {{ q.alternativas[k] }}</div>{% endfor %}
+</div>
+{% endfor %}
+</body></html>

@@ -1,0 +1,47 @@
+/* Diagramação inspirada na estrutura dos simulados do curso (A4, margens estreitas, texto condensado),
+   com identidade neutra: sem logotipo nem nome de terceiros. */
+@page { size: A4; margin: 22mm 10mm 16mm 13mm; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Arial Nova Cond Light", "Arial Narrow", Arial, sans-serif; font-size: 12pt; line-height: 1.28;
+       color: #000; text-align: justify; hyphens: auto; }
+/* cabeçalho neutro repetido em todas as páginas (position: fixed repete na impressão do Chromium/Edge) */
+.topo { position: fixed; top: -16mm; left: 0; right: 0; text-align: center; font-family: Calibri, Arial, sans-serif; }
+.topo .marca { display: inline-block; font-size: 10.5pt; font-weight: 700; letter-spacing: .08em; color: #1f6fa8;
+               border-bottom: 2px solid #e8361b; padding: 0 6pt 2pt; text-transform: uppercase; }
+.topo .sub { display: block; font-size: 7.5pt; color: #777; letter-spacing: .02em; margin-top: 1pt; }
+.lateral { position: fixed; left: -11mm; top: 50%; transform: translateY(-50%) rotate(-90deg); transform-origin: left top;
+           font-family: "Times New Roman", serif; font-weight: 700; font-size: 11pt; color: #a6a6a6; letter-spacing: .08em;
+           white-space: nowrap; }
+.lateral-ancora { position: fixed; left: -9mm; top: 58%; width: 0; height: 0; }
+.lateral-ancora span { display: block; transform: rotate(-90deg); transform-origin: left top; white-space: nowrap;
+           font-family: "Times New Roman", serif; font-weight: 700; font-size: 11pt; color: #a6a6a6; letter-spacing: .08em; }
+.questao { margin: 0 0 14pt; break-inside: auto; }
+.titulo-q { font-family: "Arial Narrow", Arial, sans-serif; font-weight: 700; font-size: 12pt; margin: 0 0 4pt; letter-spacing: .02em; }
+.enunciado p { margin: 0 0 4pt; }
+.afirmativas { margin: 2pt 0 6pt; }
+.afirmativas p { margin: 0 0 3pt; }
+.alt { margin: 0 0 5pt; break-inside: avoid; }
+/* gabarito comentado */
+.q-inline { font-family: "Arial Narrow", Arial, sans-serif; font-weight: 700; text-decoration: underline; }
+.bloco { margin: 8pt 0 3pt; }
+.rot { font-weight: 700; text-decoration: underline; }
+.coment { margin: 0 0 6pt; }
+.coment b { font-weight: 700; }
+.coment .txt { font-style: italic; }
+.trecho { border: 1px solid #9aa7b4; background: #f4f7fa; padding: 5pt 8pt; margin: 6pt 0 6pt 0; font-size: 10.5pt;
+          font-family: Calibri, Arial, sans-serif; text-align: left; break-inside: avoid; }
+.trecho .ref { display: block; color: #555; font-size: 9pt; margin-top: 3pt; }
+.assoc { font-size: 10.5pt; margin: 4pt 0 0; }
+.verif { font-size: 9pt; color: #666; }
+hr.sep { border: 0; border-top: 1px solid #ccc; margin: 12pt 0; }
+/* capa */
+.capa { height: 296mm; width: 210mm; overflow: hidden; position: relative; text-align: center; font-family: "Franklin Gothic Heavy", "Arial Black", Arial, sans-serif; }
+.faixa { position: absolute; left: 6mm; right: 6mm; height: 9mm; border-radius: 5mm;
+         background: repeating-linear-gradient(115deg, #e8361b 0 5px, #b91d0d 5px 7px, #f05a3c 7px 11px); }
+.faixa.cima { top: 7mm; } .faixa.baixo { bottom: 7mm; }
+.capa .marca-capa { position: absolute; top: 95mm; left: 0; right: 0; font-family: Calibri, Arial, sans-serif; }
+.capa .marca-capa .m1 { font-size: 30pt; font-weight: 700; color: #1f6fa8; letter-spacing: .06em; }
+.capa .marca-capa .m2 { font-size: 13pt; color: #555; margin-top: 4pt; letter-spacing: .04em; }
+.capa .titulo { position: absolute; top: 170mm; left: 0; right: 0; color: #f02302; font-size: 32pt; line-height: 1.25; }
+.capa .aviso { position: absolute; bottom: 24mm; left: 22mm; right: 22mm; font-family: Calibri, Arial, sans-serif; font-size: 9pt;
+               color: #666; line-height: 1.35; }

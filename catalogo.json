@@ -1,0 +1,873 @@
+[
+ {
+  "codigo": "PSH1",
+  "pasta": "04",
+  "referencia": "BERTRAM, Volker. Practical ship hydrodynamics. 2. ed. Oxford: Elsevier, 2012.",
+  "materia": "PSH",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/04 - PSH1/PSH1.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "TPPM",
+  "pasta": "19",
+  "referencia": "NAYAK, Santosha K. Theory and practices of marine pilotage. 2. ed. KDP, 2022.",
+  "materia": "TPPM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/19 - TPPM/TPPM.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "TPPM-PT",
+  "pasta": "19",
+  "referencia": "NAYAK – Theory and practices of marine pilotage (tradução pt-BR do arquivo do usuário; não oficial).",
+  "materia": "TPPM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/19 - TPPM/TPPM.pt-BR.pdf",
+  "idioma": "pt",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "PNA2",
+  "pasta": "02",
+  "referencia": "LEWIS, Edward V. (ed.). Principles of naval architecture. 3. ed. SNAME, 1988. v. II.",
+  "materia": "PNA (matéria antiga – mantida do piloto)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/02 - PNA/Principles_Of_Naval_Architecture_Vol_II_-_Resistance,_Propulsion_and_Vibration.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "TUG",
+  "pasta": "20",
+  "referencia": "HENSEN, Henk. Tug use in port: a practical guide. 4. ed. Rotterdam: STC, 2021.",
+  "materia": "TUG (matéria antiga – mantida do piloto)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/20 - TUG/Tug Use in Port 4th Edition.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "SRF",
+  "pasta": "03",
+  "referencia": "LARSSON, Lars; RAVEN, Hoyte C. Ship resistance and flow. SNAME, 2010.",
+  "materia": "SRF",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/03 - SRF/SRF.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "MSC1053",
+  "pasta": "06",
+  "referencia": "IMO. Explanatory notes to the standards for ship manoeuvrability. MSC/Circ.1053, 2002.",
+  "materia": "MSC1053",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/06 - IMO-MSC1053/MSC1053-Notes_Ship_Manoeuvrability.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "MSC137",
+  "pasta": "07",
+  "referencia": "IMO. Standards for ship manoeuvrability. Resolution MSC.137(76), 2002.",
+  "materia": "MSC137",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/07 - IMO-MSC137/MSC137-Ship_Manoeuvrability.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "MN21",
+  "pasta": "08",
+  "referencia": "SANTOS, Edson Mesquita dos. A manobrabilidade do navio no século 21. 1. ed. CONAPRA, 2021.",
+  "materia": "MESQUITA-Manobrabilidade",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/08 - Mesquita1 - Manobrabilidade/MN21.pdf",
+  "idioma": "pt",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "ONDAS",
+  "pasta": "09",
+  "referencia": "SANTOS, Edson Mesquita dos. Princípios de hidrodinâmica e ação das ondas sobre o movimento do navio. 1. ed. CONAPRA, 2021.",
+  "materia": "MESQUITA-Ondas",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/09-  Mesquita2 - Ondas/ONDAS.pdf",
+  "idioma": "pt",
+  "materia_2A": "V – Meteorologia e oceanografia"
+ },
+ {
+  "codigo": "IMO-PDMI",
+  "pasta": "11",
+  "referencia": "IMO. Provision and display of manoeuvring information on board ships. Resolution A.601(15), 1987.",
+  "materia": "IMO-PDMI",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/11 - IMO-PDMI/IMO601.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio"
+ },
+ {
+  "codigo": "ER",
+  "pasta": "21",
+  "referencia": "HENSEN, Henk; VAN DER LAAN, Markus. Estabilidade dos rebocadores. FGMar, 2022.",
+  "materia": "ER",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/21 - ER/EstabilidadeReb.pdf",
+  "idioma": "pt",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "MAS",
+  "pasta": "22",
+  "referencia": "CLARK, I. C. Mooring and anchoring ships: principles and practice. v. 1. The Nautical Institute, 2009.",
+  "materia": "MAS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/22 - MAS/MAS.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "PIANC-DMI",
+  "pasta": "24",
+  "referencia": "PIANC. Ship dimensions and data for design of marine infrastructure. 2022.",
+  "materia": "PIANC-DMI",
+  "arquivo": "Pilot 2024/Bibliografia Sugerida/24 - PIANC - DMI Características das Embarcações/ShipDimensions.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval"
+ },
+ {
+  "codigo": "BPG",
+  "pasta": "27",
+  "referencia": "INTERNATIONAL CHAMBER OF SHIPPING. Bridge procedures guide. 6. ed. ICS, 2022.",
+  "materia": "BPG",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/27 - BPG/BPG.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "SOLAS",
+  "pasta": "28",
+  "referencia": "IMO. SOLAS – Consolidated edition 2024. Chapter V – Safety of navigation.",
+  "materia": "IMO-SOLAS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/28 - IMO-SOLAS/SOLAS.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "NI",
+  "pasta": "29",
+  "referencia": "BENTO, Carlos Norberto Stumpf. Navegação integrada. 4. ed. 2013.",
+  "materia": "NI",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/29 - NI/NavInt.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "N511",
+  "pasta": "32",
+  "referencia": "MARINHA DO BRASIL. NORMAM-511/DHN – Navegação e cartas náuticas.",
+  "materia": "N511",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/32 - N511/N511.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "MSC192",
+  "pasta": "35",
+  "referencia": "IMO. Revised performance standards for radar equipment. Resolution MSC.192(79), 2004.",
+  "materia": "IMO-Radar",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/35 - IMO-Radar/MSC192-Radar.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "MSC738",
+  "pasta": "38",
+  "referencia": "IMO. Guidelines for DP operator training. MSC.1/Circ.738/Rev.2, 2017.",
+  "materia": "IMO-DP1",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/38 - IMO-DP1/MSC738-DP_Trainning.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "DP-COP",
+  "pasta": "38",
+  "referencia": "Code of practice for the training and experience of key DP personnel (anexo da MSC.1/Circ.738/Rev.2).",
+  "materia": "IMO-DP1",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/38 - IMO-DP1/Code of practice for the training and experience of key DP personnel (1).pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "MSC1580",
+  "pasta": "39",
+  "referencia": "IMO. Guidelines for vessels with dynamic positioning systems. MSC.1/Circ.1580, 2017.",
+  "materia": "IMO-DP2",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/39 - IMO-DP2/MSC1580-DP.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "N501",
+  "pasta": "41",
+  "referencia": "MARINHA DO BRASIL. NORMAM-501/DHN – Levantamentos hidrográficos.",
+  "materia": "N501",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/41 - N501/N501.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "L14813",
+  "pasta": "51",
+  "referencia": "BRASIL. Lei nº 14.813, de 15 de janeiro de 2024. Regulamenta a atividade de praticagem.",
+  "materia": "L14813",
+  "arquivo": "Pilot 2024/Bibliografia Sugerida/51 - L14813/L14813.html",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "SAR",
+  "pasta": "56",
+  "referencia": "MARINHA DO BRASIL. Serviço de Busca e Salvamento Marítimo (SAR) no Brasil – Salvamar.",
+  "materia": "SAR",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/56 - SAR/Salvamar.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "L12815",
+  "pasta": "57",
+  "referencia": "BRASIL. Lei nº 12.815, de 5 de junho de 2013 (Lei dos Portos).",
+  "materia": "L12815",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/57 - L12815/L12815-Portos.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "A960",
+  "pasta": "59",
+  "referencia": "IMO. Recommendations on training and certification and on operational procedures for maritime pilots. Resolution A.960(23), 2003.",
+  "materia": "IMO960",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/59 - IMO960/IMO-A960.pdf",
+  "idioma": "en",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "MD35",
+  "pasta": "60",
+  "referencia": "BRASIL. Ministério da Defesa. Glossário das Forças Armadas MD35-G-01. 5. ed. 2015.",
+  "materia": "Glossário das Forças Armadas",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/60 - GFA-FA/MD35-Glossario.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "PND",
+  "pasta": "61",
+  "referencia": "BRASIL. Ministério da Defesa. Política Nacional de Defesa. 2025.",
+  "materia": "PND (incluída por decisão do usuário)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/61 - PND-FA/D12725-PND.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "D12481",
+  "pasta": "62",
+  "referencia": "BRASIL. Decreto nº 12.481, de 2 de junho de 2025. Política Marítima Nacional.",
+  "materia": "D12481 (incluída por decisão do usuário)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/62 - Decreto12481/D12481-PoliticaMaritima.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "D2256",
+  "pasta": "63",
+  "referencia": "BRASIL. Decreto nº 2.256, de 17 de junho de 1997 (REB).",
+  "materia": "D2256",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/63 - D2256/D2256.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "L7642",
+  "pasta": "64",
+  "referencia": "BRASIL. Lei nº 7.642, de 18 de dezembro de 1987 (PEM).",
+  "materia": "L7642",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/64 - L7642-PEM/L7642-PEM.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "L7652",
+  "pasta": "65",
+  "referencia": "BRASIL. Lei nº 7.652, de 3 de fevereiro de 1988 (Registro da Propriedade Marítima).",
+  "materia": "L7652",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/65 - L7652-RPM/L7652-PropriedadeMaritima.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "L9432",
+  "pasta": "66",
+  "referencia": "BRASIL. Lei nº 9.432, de 8 de janeiro de 1997 (ordenação do transporte aquaviário).",
+  "materia": "L9432",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/66 - L9432-Trans/L9432-TransporteAquaviario.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação"
+ },
+ {
+  "codigo": "NCA3",
+  "pasta": "67",
+  "referencia": "MIGUENS, Altineu Pires. Navegação: a ciência e a arte. v. III. DHN (1ª revisão).",
+  "materia": "NCA_MET",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/67 - NCA_MET/Volume III (1ª Revisão).pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas"
+ },
+ {
+  "codigo": "METNOC",
+  "pasta": "68",
+  "referencia": "YNOUE, R. Y. et al. Meteorologia: noções básicas. Oficina de Textos, 2017.",
+  "materia": "METNOÇ",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/68 - METNOÇ/MetNocoes-ocr.pdf",
+  "idioma": "pt",
+  "materia_2A": "V – Meteorologia e oceanografia"
+ },
+ {
+  "codigo": "MET-PIANC",
+  "pasta": "71",
+  "referencia": "PIANC. Use of hydro/meteo information for port access and operations. Report 117, 2012.",
+  "materia": "MET-PIANC",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/71 - MET-PIANC/HydroMeteo.pdf",
+  "idioma": "en",
+  "materia_2A": "V – Meteorologia e oceanografia"
+ },
+ {
+  "codigo": "N701",
+  "pasta": "72",
+  "referencia": "MARINHA DO BRASIL. NORMAM-701/DHN – Meteorologia marítima.",
+  "materia": "N701",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/72 - N701/N701.pdf",
+  "idioma": "pt",
+  "materia_2A": "V – Meteorologia e oceanografia"
+ },
+ {
+  "codigo": "PPORT",
+  "pasta": "77",
+  "referencia": "CONAPRA. Planejamento portuário: recomendações para acessos náuticos.",
+  "materia": "Planejamento Portuário",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/77 - PP-Conapra/PPort.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "PIANC-CH",
+  "pasta": "78",
+  "referencia": "PIANC. Harbour approach channels: design guidelines. Report 121, 2014.",
+  "materia": "PIANC-CHANNEL",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/78 - PIANC-Channel/HabourApproach.pdf",
+  "idioma": "en",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "N224",
+  "pasta": "79",
+  "referencia": "MARINHA DO BRASIL. NORMAM-224/DPC – Folga dinâmica abaixo da quilha.",
+  "materia": "N224 (incluída por decisão do usuário)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/79 - N224/N224.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "MSC1598",
+  "pasta": "80",
+  "referencia": "IMO. Guidelines on fatigue. MSC.1/Circ.1598, 2019.",
+  "materia": "IMO-FADIGA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/80 - IMO-Fadiga/MSC1598-Fatigue.pdf",
+  "idioma": "en",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "SBG",
+  "pasta": "81",
+  "referencia": "LIVINGSTONE, Grant H.; LIVINGSTONE, George H. Shiphandling the beautiful game. v. 1. The Nautical Institute, 2025.",
+  "materia": "SBG-EMOTION",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/81 - SBG-Emotion/SBG.pdf",
+  "idioma": "en",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "DUDH",
+  "pasta": "82",
+  "referencia": "ONU. Declaração Universal dos Direitos Humanos. 2009.",
+  "materia": "DUDH (incluída por decisão do usuário)",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/82 - ONU/DUDH.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "D2508",
+  "pasta": "83",
+  "referencia": "BRASIL. Decreto nº 2.508, de 4 de março de 1998 (MARPOL 73/78).",
+  "materia": "MARPOL",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/83 - D2508/D2508-Marpol.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "MARPOL-VI",
+  "pasta": "83",
+  "referencia": "MARPOL – Anexo VI (arquivo do usuário).",
+  "materia": "MARPOL",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/83 - D2508/Anexo VI Marpol.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "MEPC201",
+  "pasta": "83",
+  "referencia": "IMO. Resolution MEPC.201(62) – MARPOL Anexo V revisado (tradução).",
+  "materia": "MARPOL",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/83 - D2508/Anexo V - MEPC.201_62 - port.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "ECONOM",
+  "pasta": "84",
+  "referencia": "STOPFORD, Martin. Economia marítima. 3. ed. São Paulo: Blucher, 2017.",
+  "materia": "ECONOM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/84 - ECONOM/EconomiaMaritima-ocr.pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "DPM",
+  "pasta": "85",
+  "referencia": "PIMENTA, Matusalém Gonçalves. Direito processual marítimo. 3. ed. Lumen Juris, 2020.",
+  "materia": "DPM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/85 - DPM/DPM .pdf",
+  "idioma": "pt",
+  "materia_2A": "VII – Conhecimentos gerais"
+ },
+ {
+  "codigo": "NSH",
+  "pasta": "01",
+  "referencia": "CRENSHAW, Russell Sydnor. Naval shiphandling. 4. ed. Annapolis: U.S. Naval Institute, 1975. Chapter 2 – Forces Affecting the Ship.",
+  "materia": "NSH",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/01 - NSH/Capitulo 2.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio",
+  "lote": "F7"
+ },
+ {
+  "codigo": "PNA3",
+  "pasta": "02",
+  "referencia": "LEWIS, Edward V. (ed.). Principles of naval architecture. 3. ed. Jersey City: SNAME, 1989. v. III – Motions in Waves and Controllability.",
+  "materia": "PNA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/02 - PNA/Principles_Of_Naval_Architecture_Vol_III-.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio",
+  "lote": "F7"
+ },
+ {
+  "codigo": "MSC1228",
+  "pasta": "10",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Revised guidance to the master for avoiding dangerous situations in adverse weather and sea conditions. London: IMO, 2007. MSC.1/Circ.1228.",
+  "materia": "IMO-ADS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/10 - IMO-ADS/MSC1228-Adverse_Weather.pdf",
+  "idioma": "en",
+  "materia_2A": "I – Manobrabilidade do navio",
+  "lote": "F7"
+ },
+ {
+  "codigo": "AN",
+  "pasta": "12",
+  "referencia": "FONSECA, Maurílio M. Arte Naval. v. 1. Rio de Janeiro: Marinha do Brasil, 2005. Caps. 1, 2, 3, 8, 9, 10, 11 e 12.",
+  "materia": "ARTE NAVAL",
+  "arquivo": "Base_PSCPP/pdf_extra/AN.pdf",
+  "idioma": "pt",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "SFTM",
+  "pasta": "13",
+  "referencia": "MacELREVEY, Daniel H.; MacELREVEY, Daniel E. Shiphandling for the Mariner. 5. ed. Centreville: Cornell Maritime Press.",
+  "materia": "SFTM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/13 - SFTM/SFTM 5a Edição.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "SOLASV23",
+  "pasta": "14",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. SOLAS, 1974, as amended. Regulation V/23 – Pilot transfer arrangements.",
+  "materia": "IMO-ESCADA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/14 - IMO-Escada1/SOLASV2333.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "MSC1495",
+  "pasta": "15",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Unified interpretation of SOLAS regulation V/23.3.3. London: IMO, 2019. MSC.1/Circ.1495/Rev.1.",
+  "materia": "IMO-ESCADA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/15 - IMO-Escada2/MSC1495-Intepret_Solas_RegulationV.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "MSC1428",
+  "pasta": "16",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Required pilot transfer arrangements. London: IMO, 2012. MSC.1/Circ.1428.",
+  "materia": "IMO-ESCADA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/16 - IMO-Escada3/MSC1428_Transfer_Arrangements.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "A1045",
+  "pasta": "17",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Pilot transfer arrangements. London: IMO, 2011. Resolution A.1045(27).",
+  "materia": "IMO-ESCADA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/17 - Escada Completa/A1045.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "A1108",
+  "pasta": "18",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Amendments to the recommendation on pilot transfer arrangements (resolution A.1045(27)). London: IMO, 2015. Resolution A.1108(29).",
+  "materia": "IMO-ESCADA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/18 - IMO-Escada5/A1108.pdf",
+  "idioma": "en",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "REB",
+  "pasta": "23",
+  "referencia": "FRAGOSO, Otávio; CAJATY, Marcelo. Rebocadores portuários. Rio de Janeiro: C. I. Editora, 2002.",
+  "materia": "REB",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/23 - REB/Rebocadores Portuários.pdf",
+  "idioma": "pt",
+  "materia_2A": "II – Arte naval",
+  "lote": "F7"
+ },
+ {
+  "codigo": "BTM",
+  "pasta": "25",
+  "referencia": "SWIFT, A. J.; BAILEY, T. J. Bridge Team Management: a practical guide. 2. ed. London: The Nautical Institute, 2004.",
+  "materia": "BTM",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/25 - BTM/Bridge_Team_Management.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "NCA1",
+  "pasta": "26",
+  "referencia": "MIGUENS, Altineu Pires. Navegação: a ciência e a arte. v. 1. Rio de Janeiro: DHN, 2023 (rev. 2).",
+  "materia": "NCA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/26 - NCA/Miguens Vol 1 2024/Miguens Vol. 1 - 2023 REV.2 (1).pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N202",
+  "pasta": "31",
+  "referencia": "MARINHA DO BRASIL. NORMAM-202/DPC – Normas da Autoridade Marítima para Embarcações Empregadas na Navegação Interior.",
+  "materia": "N202",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/31 - N202/normam-202.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N601",
+  "pasta": "33",
+  "referencia": "MARINHA DO BRASIL. NORMAM-601/DHN – Normas da Autoridade Marítima para Auxílios à Navegação.",
+  "materia": "N601",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/33 - N601/NORMAM-601.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N602",
+  "pasta": "34",
+  "referencia": "MARINHA DO BRASIL. NORMAM-602/DHN – Serviço de Tráfego de Embarcações (VTS). Rio de Janeiro: DHN.",
+  "materia": "N602",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/34 - N602/N602.pdf",
+  "idioma": "pt",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "A1106",
+  "pasta": "36",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Revised guidelines for the onboard operational use of shipborne automatic identification systems (AIS). London: IMO, 2015. Resolution A.1106(29).",
+  "materia": "IMO-AIS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/36 - IMO-AIS/IMO A1106.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "MSC530",
+  "pasta": "37",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Performance standards for electronic chart display and information systems (ECDIS). London: IMO, 2022. Resolution MSC.530(106).",
+  "materia": "IMO-ECDIS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/37 - IMO-ECDIS/MSC530-ECIDS.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "COLREG",
+  "pasta": "40",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Convention on the International Regulations for Preventing Collisions at Sea (COLREG). Consolidated edition 2018. London: IMO.",
+  "materia": "COLREG",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/40 - R72/R72 - Colreg.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "COLREG-GUIA",
+  "pasta": "40",
+  "referencia": "COCKCROFT, A. N.; LAMEIJER, J. N. F. A Guide to the Collision Avoidance Rules. Oxford: Elsevier. (complementar – não consta do Anexo 2-B)",
+  "materia": "COLREG",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/40 - R72/Guide.pdf",
+  "idioma": "en",
+  "materia_2A": "III – Navegação em águas restritas",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N201",
+  "pasta": "42",
+  "referencia": "MARINHA DO BRASIL. NORMAM-201/DPC – Normas da Autoridade Marítima para Embarcações Empregadas na Navegação de Mar Aberto.",
+  "materia": "N201",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/42 - N201/N201.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N204",
+  "pasta": "43",
+  "referencia": "MARINHA DO BRASIL. NORMAM-204/DPC – Normas da Autoridade Marítima para Tráfego e Permanência de Embarcações em Águas Jurisdicionais Brasileiras.",
+  "materia": "N204",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/43 - N204/N204.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N302",
+  "pasta": "44",
+  "referencia": "MARINHA DO BRASIL. NORMAM-302/DPC – Normas da Autoridade Marítima para Inquéritos Administrativos sobre Acidentes e Fatos da Navegação (IAFN).",
+  "materia": "N302",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/44 - N302/N302.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N311",
+  "pasta": "45",
+  "referencia": "MARINHA DO BRASIL. NORMAM-311/DPC – Normas da Autoridade Marítima para o Serviço de Praticagem.",
+  "materia": "N311",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/45 - N311/N311.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "N112",
+  "pasta": "47",
+  "referencia": "MARINHA DO BRASIL. NORMAM-112/DPC – Normas da Autoridade Marítima para Cerimonial da Marinha Mercante.",
+  "materia": "N112",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/47 - N112/normam-112.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "L2180",
+  "pasta": "49",
+  "referencia": "BRASIL. Lei nº 2.180, de 5 de fevereiro de 1954. Dispõe sobre o Tribunal Marítimo.",
+  "materia": "L2180",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/49 - L2180/Lei 2180.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "LESTA",
+  "pasta": "50",
+  "referencia": "BRASIL. Lei nº 9.537, de 11 de dezembro de 1997 (LESTA). Texto atualizado.",
+  "materia": "LESTA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/50 - LESTA/L9537_2024.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "RLESTA",
+  "pasta": "52",
+  "referencia": "BRASIL. Decreto nº 2.596, de 18 de maio de 1998 (RLESTA).",
+  "materia": "RLESTA",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/52 - RLESTA/RLESTA.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "P37",
+  "pasta": "53",
+  "referencia": "BRASIL. MARINHA DO BRASIL. Portaria nº 37/MB, de 21 de fevereiro de 2022. Estrutura da Autoridade Marítima e delegação de competências.",
+  "materia": "P37",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/53 - P37/PORTARIA Nº 37_MB_MD, DE 21 DE FEVEREIRO DE 2022 - PORTARIA Nº 37_MB_MD, DE 21 DE FEVEREIRO DE 2022 - DOU - Imprensa Nacional.html",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "C12000",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Carta 12000 – Símbolos, Abreviaturas e Termos usados nas Cartas Náuticas Brasileiras. 2022.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/12000-completa 2022.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "AVNAV",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Avisos aos Navegantes – folheto quinzenal nº 01/2024.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Aviso aos Navegantes 012024.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "ROTEIRO",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Roteiro – Costa Sul.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Roteiro Novo.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "LAR",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Lista de Auxílios-Rádio (LAR). 2020.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/LAR 2020.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "FAROIS",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Lista de Faróis. 2020.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Lista de Faróis 24052020.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "CPILOTO",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Cartas Piloto. 2025.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Cartas Piloto Nova.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "CORRMARE",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Cartas de Correntes de Maré – Baía de Guanabara.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Correntes de Maré - Baia-de-Guanabara.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "CATCARTAS",
+  "pasta": "55",
+  "referencia": "MARINHA DO BRASIL. DHN. Catálogo de Cartas e Publicações Náuticas.",
+  "materia": "PUB-NAUT",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/55 - Publicações Náuticas/Catálogo de Cartas e Publicações Náuticas.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "LC97",
+  "pasta": "58",
+  "referencia": "BRASIL. Lei Complementar nº 97, de 9 de junho de 1999. Organização, preparo e emprego das Forças Armadas. Texto atualizado.",
+  "materia": "LC97",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/58 - LC97/LC97-ForcasArmadas.pdf",
+  "idioma": "pt",
+  "materia_2A": "IV – Legislação e regulamentação",
+  "lote": "F7"
+ },
+ {
+  "codigo": "METOC",
+  "pasta": "69",
+  "referencia": "LOBO, P. R. Valgas; SOARES, C. A. Meteorologia e oceanografia: usuário navegante. 4. ed. Rio de Janeiro, 2019.",
+  "materia": "MET",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/69 - MET/Meteorologia e Oceanografia - 4ed.pdf",
+  "idioma": "pt",
+  "materia_2A": "V – Meteorologia e oceanografia",
+  "lote": "F7"
+ },
+ {
+  "codigo": "SMCP",
+  "pasta": "73",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. IMO standard marine communication phrases. London: IMO, 2001. Resolution A.918(22).",
+  "materia": "SMCP",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/73 - SMCP/SMCP IMO 918.pdf",
+  "idioma": "en",
+  "materia_2A": "VI – Comunicações",
+  "lote": "F7"
+ },
+ {
+  "codigo": "EROG",
+  "pasta": "74",
+  "referencia": "BRASIL. Diretoria de Portos e Costas. Manual do Curso Especial de Radioperador Geral. Rio de Janeiro: DPC, 2012.",
+  "materia": "EROG",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/74 - EROG/EROG_2012.pdf",
+  "idioma": "pt",
+  "materia_2A": "VI – Comunicações",
+  "lote": "F7"
+ },
+ {
+  "codigo": "CIS",
+  "pasta": "75",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. International code of signals. London: IMO, 2005.",
+  "materia": "CIS",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/75 - CIS/CIS Inglês.pdf",
+  "idioma": "en",
+  "materia_2A": "VI – Comunicações",
+  "lote": "F7"
+ },
+ {
+  "codigo": "FAL14",
+  "pasta": "76",
+  "referencia": "INTERNATIONAL MARITIME ORGANIZATION – IMO. Ship/port interface: list of publications relevant to the ship/port interface. London: IMO, 2025. FAL.6/Circ.14/Rev.2.",
+  "materia": "IMO-LIST",
+  "arquivo": "Pilot 2027/Bibliografia Sugerida 24072026/76 - IMO-List/FAL14.pdf",
+  "idioma": "en",
+  "materia_2A": "VII – Conhecimentos gerais",
+  "lote": "F7"
+ }
+]

@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "plataforma",
+      "runtimeExecutable": "C:/Users/marce/ArquivosMarcelo/Pilot/Base_PSCPP/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "C:/Users/marce/ArquivosMarcelo/Pilot/Base_PSCPP/plataforma.py",
+        "--sem-navegador"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "plataforma-teste",
+      "runtimeExecutable": "C:/Users/marce/ArquivosMarcelo/Pilot/Base_PSCPP/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "C:/Users/marce/AppData/Local/Temp/claude/s/897460998523/scratchpad/servidor_teste.py"
+      ],
+      "port": 8766
+    }
+  ]
+}

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de desempenho – PSCPP 2027</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ring: rgba(11,11,11,0.10); --wash: rgba(37,125,224,0.08);
+  --s1: #257de0; --s1-soft: #b6d5f8; --s2: #f47230;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d; --neutral: #8a8a8a; --none: #d4d4d4;
+  --ok-text: #006c10; --bad-text: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,0.10); --wash: rgba(51,140,237,0.12);
+    --s1: #338ced; --s1-soft: #1757ac; --s2: #e76624; --neutral: #7a7a7a; --none: #3a3a3a;
+    --ok-text: #53c556; --bad-text: #f28b82;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 20px 28px 8px; }
+h1 { font-size: 20px; margin: 0 0 2px; font-weight: 600; }
+.sub { color: var(--ink2); font-size: 13px; }
+nav { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--grid); }
+nav button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--ink2); cursor: pointer; border-bottom: 2px solid transparent; }
+nav button.on { color: var(--ink); border-bottom-color: var(--s1); font-weight: 600; }
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 28px; }
+.filtros label { color: var(--ink2); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+select, input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; }
+main { padding: 0 28px 40px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.card .nota { color: var(--ink2); font-size: 12.5px; margin: 0 0 10px; }
+.tiles { display: grid; grid-template-columns: minmax(220px, 1.3fr) repeat(4, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.tile .lab { color: var(--ink2); font-size: 12.5px; }
+.tile .val { font-size: 26px; font-weight: 600; margin-top: 4px; }
+.tile.hero .val { font-size: 52px; line-height: 1.05; }
+.tile .det { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+.grid2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+@media (max-width: 1100px) { .grid2, .tiles { grid-template-columns: 1fr; } }
+svg text { fill: var(--ink2); font-size: 11px; font-family: inherit; }
+svg .tick { font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 16px; color: var(--ink2); font-size: 12px; margin: 4px 0 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring);
+  box-shadow: 0 4px 14px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; display: none; z-index: 50; max-width: 340px; }
+.tip b { font-size: 14px; }
+.tip .k { color: var(--ink2); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; color: var(--ink2); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--axis); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td { white-space: nowrap; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+td:first-child, td:nth-child(2) { white-space: normal; }
+tr.linha { cursor: pointer; }
+tr.linha:hover td { background: var(--wash); }
+tr.sel td { background: var(--wash); }
+.tw { max-height: 70vh; overflow: auto; }
+.seta { display: inline-block; width: 16px; color: var(--ink2); cursor: pointer; user-select: none; }
+.idt { color: var(--ink2); font-variant-numeric: tabular-nums; margin-right: 6px; font-size: 12px; }
+.meter { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--grid); position: relative; vertical-align: middle; margin-right: 8px; }
+.meter span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.meter em { position: absolute; top: -3px; bottom: -3px; border-left: 1px solid var(--ink2); border-right: 1px solid var(--ink2); opacity: .55; }
+.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
+.tag i { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; }
+.t-Forte i { background: var(--good); } .t-Adequado i { background: var(--neutral); }
+.t-Fraco i { background: var(--warning); color: #0b0b0b; } .t-Crítico i { background: var(--critical); }
+.t-Pouco i { background: none; border: 1.5px solid var(--neutral); color: var(--ink2); }
+.t-Sem i { background: var(--none); color: var(--ink2); }
+.up { color: var(--ok-text); } .down { color: var(--bad-text); } .muted { color: var(--ink2); }
+#gaveta { position: fixed; right: 0; top: 0; bottom: 0; width: min(620px, 96vw); background: var(--surface); border-left: 1px solid var(--ring);
+  box-shadow: -8px 0 30px rgba(0,0,0,.15); transform: translateX(105%); transition: transform .18s; z-index: 40; display: flex; flex-direction: column; }
+#gaveta.on { transform: none; }
+#gaveta .top { padding: 16px 18px 8px; border-bottom: 1px solid var(--grid); }
+#gaveta .corpo { padding: 10px 18px 30px; overflow: auto; }
+#gaveta h3 { margin: 0 0 4px; font-size: 16px; }
+.fechar { float: right; border: 0; background: none; font-size: 22px; color: var(--ink2); cursor: pointer; }
+.q { border-bottom: 1px solid var(--grid); padding: 8px 0; }
+.q .cab { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+.q .res { font-weight: 700; width: 18px; }
+.q .txt { white-space: pre-wrap; font-size: 12.5px; background: var(--page); border-radius: 6px; padding: 8px 10px; margin-top: 6px; display: none; }
+.q.aberta .txt { display: block; }
+.pill { font-size: 11px; border: 1px solid var(--axis); border-radius: 10px; padding: 0 6px; color: var(--ink2); }
+details summary { cursor: pointer; color: var(--ink2); font-size: 12.5px; margin-top: 6px; }
+.metodo p { margin: 6px 0; color: var(--ink2); font-size: 13px; }
+.oculto { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel de desempenho – PSCPP 2027</h1>
+  <div class="sub" id="sub">carregando…</div>
+</header>
+<nav>
+  <button data-aba="geral" class="on">Visão geral</button>
+  <button data-aba="edital">Conteúdo programático (Anexo 2-A)</button>
+  <button data-aba="obras">Obras e capítulos</button>
+  <button data-aba="prior">Prioridades</button>
+  <button data-aba="metodo">Como ler</button>
+</nav>
+<div class="filtros" id="filtros">
+  <label>Matéria <select id="fMat"><option value="">Todas</option></select></label>
+  <label>Situação <select id="fFaixa"><option value="">Todas</option><option>Crítico</option><option>Fraco</option><option>Adequado</option><option>Forte</option><option>Pouco dado</option><option>Sem dados</option></select></label>
+  <label>Mín. questões <input id="fMin" type="number" min="0" value="0" style="width:70px"></label>
+  <label>Buscar <input id="fBusca" type="search" placeholder="tópico, obra, capítulo…" style="width:220px"></label>
+</div>
+<main>
+  <section id="aba-geral">
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Acerto por simulado</h2>
+        <p class="nota">Simulados Práticos na ordem em que foram resolvidos. Linha: média móvel de 5 simulados.</p>
+        <div class="legend"><span><i style="width:16px;height:2px;background:var(--s1)"></i>Média móvel (5)</span><span><i style="width:8px;height:8px;border-radius:50%;background:var(--s1-soft)"></i>Cada simulado</span></div>
+        <div id="gSerie"></div>
+        <details><summary>Ver como tabela</summary><div class="tw" id="tSerie"></div></details>
+      </div>
+      <div class="card">
+        <h2>Domínio por matéria</h2>
+        <p class="nota">Barra: domínio estimado. Traço fino: faixa provável (80%). Clique para ver as questões.</p>
+        <div id="gMat"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Onde você mais perde pontos</h2>
+        <p class="nota">Itens do edital (até o 2º nível) por pontos esperados perdidos a cada 100 questões. Detalhes na aba Prioridades.</p>
+        <div id="gTop"></div>
+      </div>
+      <div class="card">
+        <h2>Cobertura do edital</h2>
+        <p class="nota">Quantos itens do Anexo 2-A já têm questões respondidas, por situação.</p>
+        <div id="gCob"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="aba-edital" class="oculto">
+    <div class="card">
+      <h2>Conteúdo programático – domínio item a item</h2>
+      <p class="nota">Cada linha soma as questões do item e de todos os seus subitens. Clique na seta para abrir, na linha para ver as questões.
+        <button id="abrirTudo">Abrir tudo</button> <button id="fecharTudo">Fechar tudo</button></p>
+      <div class="tw"><table id="tEdital"></table></div>
+    </div>
+  </section>
+
+  <section id="aba-obras" class="oculto">
+    <div class="card">
+      <h2>Obras e capítulos</h2>
+      <p class="nota">Pela referência citada no gabarito comentado de cada questão (obra, capítulo/item/regra). Clique na seta para ver os capítulos.</p>
+      <div class="tw"><table id="tObras"></table></div>
+    </div>
+  </section>
+
+  <section id="aba-prior" class="oculto">
+    <div class="card">
+      <h2>Prioridades de estudo</h2>
+      <p class="nota">Pontos esperados perdidos a cada 100 questões de prova = peso do tópico nos simulados × (1 − domínio) × 100. É o ponto de partida do caminho crítico.
+        <label style="margin-left:8px">Nível <select id="fNivel"><option value="1">Item principal</option><option value="2" selected>Subitem (2º nível)</option><option value="9">Mais específico com dados</option><option value="cap">Capítulo de obra</option></select></label>
+        <label style="margin-left:8px">Ordenar por <select id="fOrdem"><option value="prioridade">Pontos perdidos (peso × lacuna)</option><option value="dominio">Domínio mais baixo (mín. 8 questões)</option></select></label></p>
+      <div id="gPrior"></div>
+      <details open><summary>Tabela</summary><div class="tw" id="tPrior"></div></details>
+    </div>
+  </section>
+
+  <section id="aba-metodo" class="oculto">
+    <div class="card metodo">
+      <h2>Como os números são calculados</h2>
+      <p><b>Fonte.</b> A aba "Base Simulados" da sua planilha (lida sem alterar nada) dá acerto/erro de cada questão. O gabarito comentado de cada simulado dá o texto e a referência (obra, capítulo, página). Cada questão foi ligada a um item do Anexo 2-A.</p>
+      <p><b>Domínio.</b> Média dos seus acertos no tópico, dando mais peso ao que é recente: a cada 40 simulados o peso de uma resposta cai pela metade. Com poucas questões, o número é puxado para o domínio do nível acima (a matéria, ou o item pai), para não chamar de "crítico" um tópico com 1 erro. Por isso o domínio pode diferir do acerto bruto.</p>
+      <p><b>Faixa provável.</b> Onde o domínio verdadeiro deve estar, com 80% de chance. Faixa larga = poucos dados.</p>
+      <p><b>Situação.</b> Forte ≥ 85% · Adequado 70–85% · Fraco 55–70% · Crítico &lt; 55% · Pouco dado = menos de ~3 questões recentes.</p>
+      <p><b>Peso na prova.</b> Fração das questões dos simulados que caiu no tópico. É uma estimativa do quanto a banca cobra o assunto.</p>
+      <p><b>Prioridade.</b> Peso × (1 − domínio) × 100: quantos pontos, a cada 100 questões de prova, você tende a perder neste tópico. Um tópico pouco cobrado e mal dominado pode valer menos que um muito cobrado e "adequado".</p>
+      <p><b>Tendência.</b> Acerto da metade mais recente das questões menos o da metade mais antiga (só com 8+ questões).</p>
+      <p><b>Classificação no edital.</b> <span id="clsInfo"></span></p>
+      <p><b>Atualizar.</b> Depois de lançar novos simulados na planilha, rode <code>.venv\Scripts\python.exe scripts\desempenho.py tudo</code> (ou peça ao Claude) e recarregue esta página.</p>
+    </div>
+  </section>
+</main>
+
+<aside id="gaveta"><div class="top"><button class="fechar" id="fechar" aria-label="Fechar">×</button><div id="gTop2"></div></div><div class="corpo" id="gCorpo"></div></aside>
+<div class="tip" id="tip"></div>
+
+<script>
+const MATS = {I:"Manobrabilidade do navio",II:"Arte naval",III:"Navegação em águas restritas",IV:"Legislação e regulamentação",V:"Meteorologia e oceanografia",VI:"Comunicações",VII:"Conhecimentos gerais"};
+const FX_ICON = {"Forte":"✓","Adequado":"•","Fraco":"!","Crítico":"✕","Pouco dado":"?","Sem dados":"–"};
+let D, porNivel = {}, filhos = {}, abertos = new Set(["I","II","III","IV","V","VI","VII"]), obrasAbertas = new Set();
+const $ = s => document.querySelector(s);
+const pct = (x, d=0) => x == null ? "–" : (x*100).toFixed(d).replace(".", ",") + "%";
+const num = x => x == null ? "–" : Math.round(x).toLocaleString("pt-BR");
+const el = (tag, attrs={}, ...kids) => { const e = document.createElement(tag); for (const [k,v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k)); return e; };
+const svgEl = (tag, attrs={}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k,v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function tag(f) { return el("span", {class: "tag t-" + f.split(" ")[0]}, el("i", {}, FX_ICON[f] || ""), f); }
+function meter(r) {
+  const m = el("span", {class: "meter"});
+  if (r.dominio != null && r.n > 0) {
+    const cor = {Forte:"--good", Adequado:"--neutral", Fraco:"--warning", "Crítico":"--critical"}[r.faixa] || "--neutral";
+    const s = el("span"); s.style.width = (r.dominio*100) + "%"; s.style.background = `var(${cor})`; m.append(s);
+    if (r.ic_baixo != null) { const e = el("em"); e.style.left = (r.ic_baixo*100) + "%"; e.style.width = ((r.ic_alto - r.ic_baixo)*100) + "%"; m.append(e); }
+  }
+  return m;
+}
+function tend(t) { if (t == null) return el("span", {class:"muted"}, "–"); const s = (t >= 0 ? "▲ +" : "▼ ") + (t*100).toFixed(0) + " p.p."; return el("span", {class: Math.abs(t) < 0.03 ? "muted" : t > 0 ? "up" : "down"}, s); }
+
+// ---------- tooltip
+const tip = $("#tip");
+function showTip(ev, linhasTip) { tip.replaceChildren(...linhasTip); tip.style.display = "block"; const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8); const y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8); tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip() { tip.style.display = "none"; }
+const tl = (val, lab) => el("div", {}, el("b", {}, val), " ", el("span", {class:"k"}, lab));
+
+// ---------- filtros
+function passa(r) {
+  const fm = $("#fMat").value, ff = $("#fFaixa").value, mn = +$("#fMin").value || 0, b = $("#fBusca").value.trim().toLowerCase();
+  if (fm && r.materia !== fm && !(r.nivel === "edital" && r.chave.split(".")[0] === fm)) return false;
+  if (ff && r.faixa !== ff) return false;
+  if (r.n < mn) return false;
+  if (b && !((r.rotulo || "") + " " + r.chave).toLowerCase().includes(b)) return false;
+  return true;
+}
+
+// ---------- carga
+async function buscar(url, n = 4) { for (let i = 0; ; i++) { try { const r = await fetch(url, {signal: AbortSignal.timeout(6000)}); return await r.json(); } catch (e) { if (i >= n) throw e; await new Promise(ok => setTimeout(ok, 300)); } } }
+async function carregar() {
+  try { D = await buscar("/api/painel"); } catch (e) { $("#sub").textContent = "Não consegui ler os dados do servidor. O painel está aberto (abrir_painel.bat)? Recarregue a página."; return; }
+  if (D.erro) { $("#sub").textContent = "Erro: " + D.erro; return; }
+  for (const r of D.dominio) { (porNivel[r.nivel] ||= []).push(r); if (r.pai) (filhos[r.nivel + "|" + r.pai] ||= []).push(r); }
+  for (const k in filhos) filhos[k].sort((a, b) => a.ordem - b.ordem);
+  const g = porNivel.geral[0];
+  $("#sub").textContent = `${num(g.n)} questões respondidas · planilha importada em ${(D.meta.importado_em||"").replace("T"," ")} · cálculo em ${(D.meta.calculado_em||"").replace("T"," ")}`;
+  for (const [k, v] of Object.entries(MATS)) $("#fMat").append(el("option", {value: k}, `${k} – ${v}`));
+  const cls = D.classificacao, tot = Object.values(cls).reduce((a,b)=>a+b,0);
+  $("#clsInfo").textContent = `${num(cls.agente||0)} questões classificadas por agentes de IA (dentro dos itens que a obra cobre), ${num(cls.obra||0)} pela própria obra (obra com um só item), ${num((cls["obra+capítulo"]||0)+(cls["obra+embedding"]||0)+(cls.embedding||0))} por semelhança automática de texto; total ${num(tot)}. A ligação questão→obra/capítulo vem do gabarito e é a mais confiável; a ligação ao item do edital é uma estimativa – nos itens mais específicos pode haver erros pontuais.`;
+  desenharTudo();
+}
+function desenharTudo() { tiles(); serie(); materias(); topPerdas(); cobertura(); tabelaEdital(); tabelaObras(); prioridades(); }
+
+// ---------- visão geral
+function tiles() {
+  const g = porNivel.geral[0], ed = porNivel.edital.filter(r => r.chave.includes("."));
+  const com = ed.filter(r => r.n > 0).length, ruins = ed.filter(r => r.faixa === "Crítico" || r.faixa === "Fraco");
+  const serieD = D.serie, ult = serieD.slice(-10), acUlt = ult.reduce((a, r) => a + r.taxa * r.n, 0) / ult.reduce((a, r) => a + r.n, 0);
+  const box = $("#tiles"); box.replaceChildren(
+    el("div", {class:"tile hero"}, el("div", {class:"lab"}, "Domínio geral estimado"), el("div", {class:"val"}, pct(g.dominio)), el("div", {class:"det"}, `faixa provável ${pct(g.ic_baixo)}–${pct(g.ic_alto)} · acerto bruto ${pct(g.taxa,1)}`)),
+    el("div", {class:"tile"}, el("div", {class:"lab"}, "Últimos 10 simulados"), el("div", {class:"val"}, pct(acUlt,1)), el("div", {class:"det"}, `simulados ${ult[0]?.simulado}–${ult.at(-1)?.simulado}`)),
+    el("div", {class:"tile"}, el("div", {class:"lab"}, "Questões respondidas"), el("div", {class:"val"}, num(g.n)), el("div", {class:"det"}, `${serieD.length} simulados`)),
+    el("div", {class:"tile"}, el("div", {class:"lab"}, "Itens do edital com dados"), el("div", {class:"val"}, `${com}`), el("div", {class:"det"}, `de ${ed.length} itens e subitens`)),
+    el("div", {class:"tile"}, el("div", {class:"lab"}, "Itens fracos ou críticos"), el("div", {class:"val"}, `${ruins.length}`), el("div", {class:"det"}, "com dados suficientes")),
+  );
+}
+
+function serie() {
+  const s = D.serie; const W = 620, H = 240, m = {l: 40, r: 16, t: 10, b: 28};
+  const xs = s.map(r => r.simulado), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), lo = 0.4, Y = v => m.t + (1 - (v - lo) / (1 - lo)) * (H - m.t - m.b);
+  const mm = s.map((r, i) => { const j = s.slice(Math.max(0, i - 4), i + 1); return j.reduce((a, q) => a + q.taxa * q.n, 0) / j.reduce((a, q) => a + q.n, 0); });
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Acerto por simulado"});
+  for (const v of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) { svg.append(svgEl("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid")})); const t = svgEl("text", {x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tick"}); t.textContent = (v*100) + "%"; svg.append(t); }
+  for (let v = Math.ceil(x0 / 20) * 20; v <= x1; v += 20) { const t = svgEl("text", {x: X(v), y: H - 8, "text-anchor": "middle", class: "tick"}); t.textContent = v; svg.append(t); }
+  svg.append(svgEl("line", {x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: css("--axis")}));
+  for (const r of s) svg.append(svgEl("circle", {cx: X(r.simulado), cy: Y(r.taxa), r: 3, fill: css("--s1-soft")}));
+  svg.append(svgEl("path", {d: mm.map((v, i) => (i ? "L" : "M") + X(s[i].simulado) + " " + Y(v)).join(""), fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+  const lastI = s.length - 1;
+  svg.append(svgEl("circle", {cx: X(s[lastI].simulado), cy: Y(mm[lastI]), r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2}));
+  const lt = svgEl("text", {x: X(s[lastI].simulado) - 6, y: Y(mm[lastI]) - 9, "text-anchor": "end"}); lt.textContent = pct(mm[lastI], 1); lt.style.fill = css("--ink"); svg.append(lt);
+  const cross = svgEl("line", {y1: m.t, y2: H - m.b, stroke: css("--axis"), visibility: "hidden"}); svg.append(cross);
+  const hit = svgEl("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0}); svg.append(hit);
+  const mover = ev => { const p = svg.getBoundingClientRect(); const vx = (ev.clientX - p.left) / p.width * W; let i = 0, best = 1e9; s.forEach((r, k) => { const d = Math.abs(X(r.simulado) - vx); if (d < best) { best = d; i = k; } }); cross.setAttribute("x1", X(s[i].simulado)); cross.setAttribute("x2", X(s[i].simulado)); cross.setAttribute("visibility", "visible"); showTip(ev, [el("div", {class:"k"}, `Simulado ${s[i].simulado}`), tl(pct(s[i].taxa, 1), `acerto (${s[i].n} questões)`), tl(pct(mm[i], 1), "média móvel de 5")]); };
+  hit.addEventListener("pointermove", mover); hit.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
+  $("#gSerie").replaceChildren(svg);
+  const t = el("table", {}, el("tr", {}, el("th", {}, "Simulado"), el("th", {class:"num"}, "Questões"), el("th", {class:"num"}, "Acerto"), el("th", {class:"num"}, "Média móvel")));
+  s.forEach((r, i) => t.append(el("tr", {}, el("td", {}, String(r.simulado)), el("td", {class:"num"}, String(r.n)), el("td", {class:"num"}, pct(r.taxa, 1)), el("td", {class:"num"}, pct(mm[i], 1)))));
+  $("#tSerie").replaceChildren(t);
+}
+
+function barras(alvo, rows, opts) {
+  // barras horizontais de um só tom; valor na ponta; clique abre a gaveta
+  const W = opts.W || 520, lw = opts.lw || 210, bh = 18, gap = 10, top = 4, H = top + rows.length * (bh + gap) + 22;
+  const vmax = opts.max ?? Math.max(...rows.map(opts.val)) * 1.12, X = v => lw + v / vmax * (W - lw - 60);
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, width: W, style: "max-width:100%;height:auto", role: "img", "aria-label": opts.titulo});
+  const ticks = opts.ticks || [0, vmax / 2, vmax];
+  for (const v of ticks) { svg.append(svgEl("line", {x1: X(v), x2: X(v), y1: 0, y2: H - 18, stroke: css("--grid")})); const t = svgEl("text", {x: X(v), y: H - 4, "text-anchor": "middle", class: "tick"}); t.textContent = opts.fmtTick(v); svg.append(t); }
+  rows.forEach((r, i) => {
+    const y = top + i * (bh + gap), v = opts.val(r), w = Math.max(2, X(v) - lw);
+    const lab = svgEl("text", {x: lw - 8, y: y + bh / 2 + 4, "text-anchor": "end"}); lab.textContent = opts.rotulo(r); lab.style.fill = css("--ink"); svg.append(lab);
+    svg.append(svgEl("path", {d: `M${lw} ${y}h${w - 4}a4 4 0 0 1 4 4v${bh - 8}a4 4 0 0 1 -4 4h-${w - 4}z`, fill: css("--s1")}));
+    if (opts.ic && r.ic_baixo != null) { svg.append(svgEl("line", {x1: X(r.ic_baixo), x2: X(r.ic_alto), y1: y + bh / 2, y2: y + bh / 2, stroke: css("--ink"), "stroke-width": 1.5, opacity: .7})); }
+    const vt = svgEl("text", {x: Math.max(X(v), opts.ic && r.ic_alto ? X(r.ic_alto) : 0) + 6, y: y + bh / 2 + 4}); vt.textContent = opts.fmt(v); vt.style.fill = css("--ink"); svg.append(vt);
+    const hit = svgEl("rect", {x: 0, y: y - gap / 2, width: W, height: bh + gap, fill: "transparent", tabindex: 0, style: "cursor:pointer"});
+    hit.addEventListener("pointermove", ev => showTip(ev, opts.tip(r))); hit.addEventListener("pointerleave", hideTip);
+    hit.addEventListener("click", () => abrirGaveta(r)); hit.addEventListener("keydown", e => { if (e.key === "Enter") abrirGaveta(r); });
+    svg.append(hit);
+  });
+  $(alvo).replaceChildren(svg);
+}
+const tipTopico = r => [el("div", {class:"k"}, `${r.nivel === "edital" ? r.chave + " – " : ""}${r.rotulo}`), tl(pct(r.dominio), "domínio estimado"), tl(pct(r.taxa, 1), `acerto bruto em ${r.n} questões`), tl(r.prioridade.toFixed(2).replace(".", ","), "pontos perdidos / 100 questões"), el("div", {}, tag(r.faixa))];
+
+function materias() {
+  const rows = porNivel.edital.filter(r => !r.chave.includes("."));
+  barras("#gMat", rows, {titulo: "Domínio por matéria", W: 460, lw: 190, max: 1, ticks: [0, .5, .7, .85, 1], ic: true, val: r => r.dominio || 0, fmt: v => pct(v), fmtTick: v => (v*100) + "%", rotulo: r => `${r.chave} ${r.rotulo.length > 24 ? r.rotulo.slice(0, 23) + "…" : r.rotulo}`, tip: tipTopico});
+}
+function topPerdas() {
+  const rows = porNivel.edital.filter(r => r.chave.split(".").length === 2 && r.n > 0).sort((a, b) => b.prioridade - a.prioridade).slice(0, 12);
+  barras("#gTop", rows, {titulo: "Maiores perdas", W: 620, lw: 300, val: r => r.prioridade, fmt: v => v.toFixed(2).replace(".", ","), fmtTick: v => v.toFixed(1).replace(".", ","), rotulo: r => { const t = `${r.chave} ${r.rotulo}`; return t.length > 46 ? t.slice(0, 45) + "…" : t; }, tip: tipTopico});
+}
+function cobertura() {
+  const t = el("table", {}, el("tr", {}, el("th", {}, "Matéria"), ...["Forte","Adequado","Fraco","Crítico","Pouco dado","Sem dados"].map(f => el("th", {class:"num"}, tag(f)))));
+  for (const m of Object.keys(MATS)) {
+    const it = porNivel.edital.filter(r => r.chave.startsWith(m + "."));
+    const c = f => it.filter(r => r.faixa === f).length;
+    t.append(el("tr", {}, el("td", {}, `${m} – ${MATS[m]}`), ...["Forte","Adequado","Fraco","Crítico","Pouco dado","Sem dados"].map(f => el("td", {class:"num"}, String(c(f))))));
+  }
+  $("#gCob").replaceChildren(t);
+}
+
+// ---------- tabela do edital (árvore)
+const cabecalho = () => el("tr", {}, el("th", {}, "Tópico"), el("th", {class:"num"}, "Questões"), el("th", {class:"num"}, "Acerto bruto"), el("th", {}, "Domínio (faixa provável)"), el("th", {class:"num"}, "Últimas 15"), el("th", {}, "Tendência"), el("th", {class:"num", title:"fração das questões dos simulados"}, "Peso"), el("th", {class:"num", title:"pontos perdidos a cada 100 questões"}, "Prioridade"), el("th", {}, "Situação"));
+function celulas(r) {
+  return [el("td", {class:"num"}, num(r.n)), el("td", {class:"num"}, r.n ? pct(r.taxa, 1) : "–"), el("td", {}, meter(r), el("span", {}, r.n ? `${pct(r.dominio)} ` : "–"), r.n ? el("span", {class:"muted"}, `(${pct(r.ic_baixo)}–${pct(r.ic_alto)})`) : null),
+    el("td", {class:"num"}, r.n ? pct(r.recente) : "–"), el("td", {}, tend(r.tendencia)), el("td", {class:"num"}, r.n ? pct(r.peso_prova, 1) : "–"), el("td", {class:"num"}, r.n ? r.prioridade.toFixed(2).replace(".", ",") : "–"), el("td", {}, tag(r.faixa))];
+}
+function tabelaEdital() {
+  const t = $("#tEdital"); t.replaceChildren(cabecalho());
+  const filtrando = $("#fFaixa").value || +$("#fMin").value || $("#fBusca").value.trim();
+  const visivelSub = r => passa(r) || (filhos["edital|" + r.chave] || []).some(visivelSub);
+  const linhaDe = (r, prof) => {
+    const fs = filhos["edital|" + r.chave] || [];
+    const aberto = abertos.has(r.chave) || (filtrando && fs.some(visivelSub));
+    const seta = el("span", {class:"seta"}, fs.length ? (aberto ? "▾" : "▸") : "");
+    seta.addEventListener("click", ev => { ev.stopPropagation(); aberto ? abertos.delete(r.chave) : abertos.add(r.chave); tabelaEdital(); });
+    const td = el("td", {}, seta, el("span", {class:"idt"}, r.chave.split(".").slice(1).join(".") || r.chave), r.rotulo);
+    td.style.paddingLeft = (8 + prof * 18) + "px"; if (prof === 0) td.style.fontWeight = "600";
+    const tr = el("tr", {class:"linha", tabindex: 0}, td, ...celulas(r)); tr.addEventListener("click", () => abrirGaveta(r)); t.append(tr);
+    if (aberto) for (const f of fs) if (visivelSub(f)) linhaDe(f, prof + 1);
+  };
+  for (const r of porNivel.edital.filter(r => !r.pai).sort((a, b) => a.ordem - b.ordem)) if (visivelSub(r)) linhaDe(r, 0);
+}
+function tabelaObras() {
+  const t = $("#tObras"); t.replaceChildren(cabecalho());
+  const obras = porNivel.obra.filter(r => passa(r) || (filhos["capitulo|" + r.chave] || []).some(passa)).sort((a, b) => b.n - a.n);
+  for (const r of obras) {
+    const caps = (filhos["capitulo|" + r.chave] || []); const ab = obrasAbertas.has(r.chave);
+    const seta = el("span", {class:"seta"}, caps.length ? (ab ? "▾" : "▸") : "");
+    seta.addEventListener("click", ev => { ev.stopPropagation(); ab ? obrasAbertas.delete(r.chave) : obrasAbertas.add(r.chave); tabelaObras(); });
+    const tr = el("tr", {class:"linha"}, el("td", {style:"font-weight:600"}, seta, el("span", {class:"idt"}, r.chave), r.rotulo), ...celulas(r)); tr.addEventListener("click", () => abrirGaveta(r)); t.append(tr);
+    if (ab) for (const c of caps) { if (!passa(c) && $("#fFaixa").value) continue; const tr2 = el("tr", {class:"linha"}, el("td", {style:"padding-left:40px"}, c.rotulo), ...celulas(c)); tr2.addEventListener("click", () => abrirGaveta(c)); t.append(tr2); }
+  }
+}
+
+// ---------- prioridades
+function prioridades() {
+  const nv = $("#fNivel").value; let rows;
+  if (nv === "cap") rows = porNivel.capitulo.filter(r => r.n > 0 && passa(r));
+  else if (nv === "9") { rows = porNivel.edital.filter(r => r.chave.includes(".") && r.n >= 3 && passa(r)); const ch = new Set(rows.map(r => r.chave)); rows = rows.filter(r => !(filhos["edital|" + r.chave] || []).some(f => ch.has(f.chave) && f.n >= 3)); }
+  else rows = porNivel.edital.filter(r => r.chave.split(".").length === +nv + 1 && r.n > 0 && passa(r));
+  if ($("#fOrdem").value === "dominio") { rows = rows.filter(r => r.n >= 8); rows.sort((a, b) => a.dominio - b.dominio); } else rows.sort((a, b) => b.prioridade - a.prioridade);
+  const nome = r => r.nivel === "capitulo" ? `${r.pai} · ${r.rotulo}` : `${r.chave} ${r.rotulo}`;
+  barras("#gPrior", rows.slice(0, 25), {titulo: "Prioridades", W: 760, lw: 380, val: r => r.prioridade, fmt: v => v.toFixed(2).replace(".", ","), fmtTick: v => v.toFixed(1).replace(".", ","), rotulo: r => { const t = nome(r); return t.length > 60 ? t.slice(0, 59) + "…" : t; }, tip: tipTopico});
+  const t = el("table", {}, el("tr", {}, el("th", {class:"num"}, "#"), el("th", {}, "Tópico"), el("th", {class:"num"}, "Questões"), el("th", {}, "Domínio"), el("th", {class:"num"}, "Peso"), el("th", {class:"num"}, "Prioridade"), el("th", {}, "Situação")));
+  rows.slice(0, 150).forEach((r, i) => { const tr = el("tr", {class:"linha"}, el("td", {class:"num"}, String(i + 1)), el("td", {}, nome(r)), el("td", {class:"num"}, num(r.n)), el("td", {}, meter(r), pct(r.dominio)), el("td", {class:"num"}, pct(r.peso_prova, 1)), el("td", {class:"num"}, r.prioridade.toFixed(2).replace(".", ",")), el("td", {}, tag(r.faixa))); tr.addEventListener("click", () => abrirGaveta(r)); t.append(tr); });
+  $("#tPrior").replaceChildren(t);
+}
+
+// ---------- gaveta de detalhes
+async function abrirGaveta(r) {
+  $("#gaveta").classList.add("on");
+  const titulo = r.nivel === "edital" ? `${r.chave} – ${r.rotulo}` : r.nivel === "capitulo" ? `${r.pai} · ${r.rotulo}` : r.rotulo;
+  $("#gTop2").replaceChildren(el("h3", {}, titulo), el("div", {class:"sub"}, `${num(r.n)} questões · acerto bruto ${pct(r.taxa, 1)} · domínio ${pct(r.dominio)} (${pct(r.ic_baixo)}–${pct(r.ic_alto)}) · últimas 15: ${pct(r.recente)} · `, tag(r.faixa)));
+  const corpo = $("#gCorpo"); corpo.replaceChildren(el("div", {class:"muted"}, "carregando questões…"));
+  const res = await buscar(`/api/questoes?nivel=${r.nivel}&chave=${encodeURIComponent(r.chave)}`);
+  const qs = res.questoes || []; const erros = qs.filter(q => q.acerto < 1);
+  corpo.replaceChildren(el("p", {class:"sub"}, `${erros.length} erros de ${qs.length}. Mais recentes primeiro. Clique numa questão para ver o enunciado e o comentário do gabarito.`));
+  const sub = new Map();
+  if (r.nivel !== "edital" || true) for (const q of qs) { const k = r.nivel === "edital" ? q.edital + " " + (q.edital_titulo || "") : q.obra + " " + (q.secao || ""); const s = sub.get(k) || [0, 0]; s[0]++; s[1] += q.acerto; sub.set(k, s); }
+  if (sub.size > 1) {
+    const t = el("table", {}, el("tr", {}, el("th", {}, r.nivel === "edital" ? "Item mais específico" : "Obra e capítulo"), el("th", {class:"num"}, "Questões"), el("th", {class:"num"}, "Acerto")));
+    [...sub].sort((a, b) => b[1][0] - a[1][0]).forEach(([k, s]) => t.append(el("tr", {}, el("td", {}, k), el("td", {class:"num"}, String(s[0])), el("td", {class:"num"}, pct(s[1] / s[0])))));
+    corpo.append(el("details", {}, el("summary", {}, "Distribuição"), t));
+  }
+  for (const q of qs) {
+    const ok = q.acerto >= 1, txt = el("div", {class:"txt"}, "…");
+    const info = [q.obra, q.secao, q.paginas ? "p. " + q.paginas : null].filter(Boolean).join(" · ");
+    const box = el("div", {class:"q"},
+      el("div", {class:"cab"}, el("span", {class:"res " + (ok ? "up" : "down"), title: ok ? "acertou" : "errou"}, ok ? "✓" : "✕"),
+        el("span", {}, el("b", {}, `Simulado ${q.simulado}, Q${q.numero}`), " ", el("span", {class:"muted"}, info), " ",
+          q.status_revisao ? el("span", {class:"pill"}, q.status_revisao) : null, " ", q.obs ? el("span", {class:"pill"}, q.obs) : null,
+          el("div", {class:"muted", style:"font-size:12px"}, (q.inicio || "").replace(/\s+/g, " ").slice(0, 180) + "…"))),
+      txt);
+    box.querySelector(".cab").addEventListener("click", async () => {
+      box.classList.toggle("aberta");
+      if (txt.textContent === "…") { const d = await buscar(`/api/questao?id=${q.id}`); txt.textContent = `${d.texto}\n\nGabarito: ${d.gabarito || "?"} · Referência: ${d.referencia}\nItem do edital: ${q.edital} – ${q.edital_titulo || ""} (${q.edital_fonte || ""})\n\n${(d.comentario || "").slice(0, 2500)}`; }
+    });
+    corpo.append(box);
+  }
+}
+$("#fechar").addEventListener("click", () => $("#gaveta").classList.remove("on"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#gaveta").classList.remove("on"); });
+
+// ---------- navegação e filtros
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("oculto", s.id !== "aba-" + b.dataset.aba));
+}));
+for (const id of ["#fMat", "#fFaixa", "#fMin", "#fBusca", "#fNivel", "#fOrdem"]) $(id).addEventListener("input", () => { if (!porNivel.edital) return; tabelaEdital(); tabelaObras(); prioridades(); });
+$("#abrirTudo").addEventListener("click", () => { porNivel.edital.forEach(r => abertos.add(r.chave)); tabelaEdital(); });
+$("#fecharTudo").addEventListener("click", () => { abertos = new Set(); tabelaEdital(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => D && desenharTudo());
+carregar();
+</script>
+</body>
+</html>
