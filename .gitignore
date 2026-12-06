@@ -20,3 +20,5 @@ desempenho/curso/
 desempenho/*.csv
 bibliografia_ppt/
 piloto/questoes_piloto.md
+.organon/
+*.egg-info/

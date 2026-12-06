@@ -1,0 +1,200 @@
+import json
+import logging
+import queue
+import secrets
+import sqlite3
+import threading
+import time
+from collections.abc import Callable
+from enum import StrEnum
+from typing import Any
+
+from pydantic import BaseModel, JsonValue
+
+from organon import clock
+from organon.errors import ErrorCode, Invalid, NotFound, OrganonError
+from organon.settings import Settings
+from organon.store.db import open_subject
+from organon.store.registry_file import RegistryFile
+
+JOB_ID_PREFIX = "j-"
+JOB_ID_BYTES = 6
+POLL_SECONDS = 0.5
+DONE_PROGRESS = 1.0
+
+LOGGER = logging.getLogger(__name__)
+
+ProgressReporter = Callable[[float], None]
+JobHandler = Callable[[sqlite3.Connection, Any, ProgressReporter], JsonValue]
+
+
+class JobState(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class JobRecord(BaseModel):
+    job_id: str
+    kind: str
+    state: JobState
+    progress: float
+    result: JsonValue = None
+    error: dict[str, str] | None = None
+
+
+def _load(value: str | None) -> Any:
+    return None if value is None else json.loads(value)
+
+
+def _record(row: sqlite3.Row) -> JobRecord:
+    return JobRecord(
+        job_id=row["id"],
+        kind=row["kind"],
+        state=JobState(row["state"]),
+        progress=row["progress"],
+        result=_load(row["result_json"]),
+        error=_load(row["error_json"]),
+    )
+
+
+def _error_of(exc: Exception) -> dict[str, str]:
+    if isinstance(exc, OrganonError):
+        return {"code": exc.code, "message": exc.message}
+    return {"code": ErrorCode.JOB_FAILED, "message": str(exc)}
+
+
+class JobRunner:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self._handlers: dict[str, JobHandler] = {}
+        self._wakeups: queue.Queue[tuple[str, str]] = queue.Queue()
+        self._stopping = threading.Event()
+        self._threads: list[threading.Thread] = []
+
+    def register(self, kind: str, handler: JobHandler) -> None:
+        self._handlers = {**self._handlers, kind: handler}
+
+    def submit(self, subject_id: str, kind: str, args: JsonValue) -> str:
+        if kind not in self._handlers:
+            raise Invalid(code=ErrorCode.UNKNOWN_JOB_KIND, message=f"no handler for job kind {kind}")
+        job_id = JOB_ID_PREFIX + secrets.token_hex(JOB_ID_BYTES)
+        conn = open_subject(self.settings.home, subject_id)
+        try:
+            conn.execute(
+                "INSERT INTO job (id, kind, args_json, state, progress, created_at) VALUES (?, ?, ?, ?, 0, ?)",
+                (job_id, kind, json.dumps(args), JobState.QUEUED, clock.now().isoformat()),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        self._wakeups.put((subject_id, job_id))
+        return job_id
+
+    def get(self, job_id: str) -> JobRecord:
+        for subject_id in self._subject_ids():
+            conn = open_subject(self.settings.home, subject_id)
+            try:
+                row = conn.execute("SELECT * FROM job WHERE id = ?", (job_id,)).fetchone()
+            finally:
+                conn.close()
+            if row is not None:
+                return _record(row)
+        raise NotFound(code=ErrorCode.UNKNOWN_JOB, message=f"no job {job_id}", field="job_id")
+
+    def wait(self, job_id: str, timeout_s: float) -> JobRecord:
+        deadline = time.monotonic() + timeout_s
+        record = self.get(job_id)
+        while record.state in (JobState.QUEUED, JobState.RUNNING) and time.monotonic() < deadline:
+            time.sleep(POLL_SECONDS / 10)
+            record = self.get(job_id)
+        return record
+
+    def run_all_queued(self) -> int:
+        ran = 0
+        for subject_id, job_id in self._queued():
+            ran += self._run(subject_id, job_id)
+        return ran
+
+    def start(self) -> None:
+        self._stopping.clear()
+        for subject_id, job_id in self._queued():
+            self._wakeups.put((subject_id, job_id))
+        self._threads = [
+            threading.Thread(target=self._loop, name=f"organon-job-{n}", daemon=True)
+            for n in range(self.settings.job_threads)
+        ]
+        for thread in self._threads:
+            thread.start()
+
+    def stop(self) -> None:
+        self._stopping.set()
+        for thread in self._threads:
+            thread.join()
+        self._threads = []
+
+    def _loop(self) -> None:
+        while not self._stopping.is_set():
+            try:
+                subject_id, job_id = self._wakeups.get(timeout=POLL_SECONDS)
+            except queue.Empty:
+                continue
+            self._run(subject_id, job_id)
+
+    def _subject_ids(self) -> list[str]:
+        return [entry.subject_id for entry in RegistryFile(self.settings.home).subjects()]
+
+    def _queued(self) -> list[tuple[str, str]]:
+        found: list[tuple[str, str]] = []
+        for subject_id in self._subject_ids():
+            conn = open_subject(self.settings.home, subject_id)
+            try:
+                rows = conn.execute(
+                    "SELECT id FROM job WHERE state = ? ORDER BY created_at, rowid", (JobState.QUEUED,)
+                ).fetchall()
+            finally:
+                conn.close()
+            found = [*found, *((subject_id, row["id"]) for row in rows)]
+        return found
+
+    def _run(self, subject_id: str, job_id: str) -> int:
+        conn = open_subject(self.settings.home, subject_id)
+        try:
+            claimed = conn.execute(
+                "UPDATE job SET state = ? WHERE id = ? AND state = ?", (JobState.RUNNING, job_id, JobState.QUEUED)
+            ).rowcount
+            conn.commit()
+            if not claimed:
+                return 0
+            self._execute(conn, subject_id, job_id)
+            return 1
+        finally:
+            conn.close()
+
+    def _execute(self, conn: sqlite3.Connection, subject_id: str, job_id: str) -> None:
+        row = conn.execute("SELECT kind, args_json FROM job WHERE id = ?", (job_id,)).fetchone()
+
+        def report_progress(fraction: float) -> None:
+            conn.execute("UPDATE job SET progress = ? WHERE id = ?", (min(max(fraction, 0.0), 1.0), job_id))
+            conn.commit()
+
+        try:
+            handler = self._handlers.get(row["kind"])
+            if handler is None:
+                raise Invalid(code=ErrorCode.UNKNOWN_JOB_KIND, message=f"no handler for job kind {row['kind']}")
+            result = handler(conn, json.loads(row["args_json"]), report_progress)
+        except Exception as exc:
+            conn.rollback()
+            LOGGER.exception("job failed", extra={"job_id": job_id, "subject_id": subject_id, "kind": row["kind"]})
+            conn.execute(
+                "UPDATE job SET state = ?, error_json = ?, ended_at = ? WHERE id = ?",
+                (JobState.FAILED, json.dumps(_error_of(exc)), clock.now().isoformat(), job_id),
+            )
+            conn.commit()
+            return
+        conn.execute(
+            "UPDATE job SET state = ?, progress = ?, result_json = ?, ended_at = ? WHERE id = ?",
+            (JobState.DONE, DONE_PROGRESS, json.dumps(result), clock.now().isoformat(), job_id),
+        )
+        conn.commit()

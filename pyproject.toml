@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "organon"
+version = "0.1.0"
+description = "Local study platform with an HTTP API for agents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.1",
+    "uvicorn==0.55.0",
+    "pydantic==2.14.4",
+    "httpx==0.29.0",
+    "typer==0.29.3",
+    "python-multipart==0.0.34",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "playwright==1.65.3",
+    "jsonschema==4.26.0",
+    "numpy==2.5.5",
+    "python-pptx==1.0.2",
+    "fsrs==6.3.4",
+]
+docling = []
+optimizer = []
+
+[project.scripts]
+organon = "organon.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["organon*"]
+
+[tool.setuptools.package-data]
+organon = ["web/static/**/*", "store/migrations/*.sql"]
