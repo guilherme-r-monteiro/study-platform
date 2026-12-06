@@ -95,7 +95,7 @@ An item of a unit that leaves the path gets `status = retired`. Its records stay
 | `path_plugin` | `path_id`, `plugin_id`, `major`, `enabled_at`, `disabled_at` |
 | `job` | `id`, `kind`, `args_json`, `state`, `progress`, `result_json`, `error_json`, `created_at`, `ended_at` |
 | `param` | `key`, `value_json`, `changed_at` |
-| `study_migration` | Applied migrations of the new track |
+| `organon_migration` | Applied migrations of the new track |
 | `migration_audit` | Row counts before and after each migration |
 
 ## 3. Rules

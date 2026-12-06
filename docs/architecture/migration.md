@@ -8,9 +8,9 @@ Decision: [0004](../decisions/0004-evolve-in-place-with-views.md).
 
 ## 1. Rules for every step
 
-1. **Two programs, one database file.** The existing server keeps its port and its code. The new server (`study serve`) runs on its own port until the switch in §4. SQLite in WAL mode lets both read; each write uses a busy timeout.
+1. **Two programs, one database file.** The existing server keeps its port and its code. The new server (`organon serve`) runs on its own port until the switch in §4. SQLite in WAL mode lets both read; each write uses a busy timeout.
 2. **Backup first.** Before a migration, the store copies the database with the SQLite online backup API and runs `PRAGMA integrity_check` on the copy. A failed check stops the migration.
-3. **Separate migration tracks.** New migrations are recorded in `study_migration`. The existing table `migracao` and the folder `pscpp/migracoes/` stay as they are.
+3. **Separate migration tracks.** New migrations are recorded in `organon_migration`. The existing table `migracao` and the folder `pscpp/migracoes/` stay as they are.
 4. **Additive first.** Phases A and B add views and tables. They change no existing table.
 5. **Audit.** Each migration writes the row counts of the tables that it touches, before and after, to `migration_audit`.
 6. **Contract tests.** For each group of tables, a test builds a fixture database with the existing code (`testes/apoio.py`) and checks that the new services give the same numbers as the existing functions.
@@ -41,7 +41,7 @@ flowchart TB
 
 ### Switch
 
-When the new interface covers each section that the learner uses each day, `plataforma.bat` starts `study serve` on the main port, and the existing server moves to another port for the screens that are not yet ported.
+When the new interface covers each section that the learner uses each day, `plataforma.bat` starts `organon serve` on the main port, and the existing server moves to another port for the screens that are not yet ported.
 The learner decides the date. The switch is one line in `plataforma.bat`, so it is reversible.
 
 ### Phase C: copy, one group at a time

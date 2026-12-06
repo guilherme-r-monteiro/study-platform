@@ -78,8 +78,8 @@ flowchart TB
 | Subject files | Folders next to the database | Raw corpus, extracted figures, input files, generated speech | [0013](../decisions/0013-one-database-per-subject.md) |
 | Plugin folder | Folders with a manifest, one per plugin version | Installed plugins | [0015](../decisions/0015-plugin-contracts-and-kit.md) |
 | Model files | Local files downloaded at install | Embedding model, whisper model, text-to-speech model | [0014](../decisions/0014-structure-first-hybrid-retrieval.md), [0018](../decisions/0018-local-text-to-speech.md) |
-| Plugin kit | Folder `plugin-kit/` in the repository, and the `study plugin` commands | Templates, contract documents, offline test tool | [0015](../decisions/0015-plugin-contracts-and-kit.md) |
-| Command line | `study` command from the same operation registry | Start, plugin check, and every API operation for scripts | [0012](../decisions/0012-http-api-from-one-operation-registry.md) |
+| Plugin kit | Folder `plugin-kit/` in the repository, and the `organon plugin` commands | Templates, contract documents, offline test tool | [0015](../decisions/0015-plugin-contracts-and-kit.md) |
+| Command line | `organon` command from the same operation registry | Start, plugin check, and every API operation for scripts | [0012](../decisions/0012-http-api-from-one-operation-registry.md) |
 
 ## 3. Main flows
 
@@ -128,9 +128,9 @@ sequenceDiagram
     participant A as Agent
     participant K as Plugin kit
     participant S as Platform server
-    A->>K: study plugin new --kind tool
+    A->>K: organon plugin new --kind tool
     A->>A: write the plugin from the template
-    A->>K: study plugin check (offline)
+    A->>K: organon plugin check (offline)
     K-->>A: report: each check passed or failed
     A->>S: install_plugin (folder or archive)
     S->>S: same checks as the kit

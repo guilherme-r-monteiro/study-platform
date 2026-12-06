@@ -1,4 +1,4 @@
-# Study platform: architecture
+# Organon: architecture
 
 Status: proposal for review. Date: 2026-12-06.
 
@@ -7,7 +7,7 @@ It replaces the earlier design of 2026-12-06 (learning-path blueprint, setup-onl
 
 ## Purpose
 
-The platform helps one learner study any subject on a computer and on a phone.
+Organon is the name of the platform: in Aristotle, the organon is the set of tools of thought. The platform helps one learner study any subject on a computer and on a phone.
 An AI agent of any vendor collects the corpus, writes the learning path and the learning items, and reads the records through an HTTP API.
 The platform runs every study session without the agent and without a language model.
 

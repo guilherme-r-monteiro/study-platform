@@ -15,7 +15,7 @@ The existing server already uses FastAPI and Pydantic.
 ## Decision
 
 - Each operation is one function with Pydantic input and output models, in one registry.
-- The registry generates the HTTP routes under `/api/v1`, the OpenAPI 3.1 description and the `study` command line.
+- The registry generates the HTTP routes under `/api/v1`, the OpenAPI 3.1 description and the `organon` command line.
 - A request that breaks its schema gets status 422 with `{"errors": [{"field", "code", "message"}]}`. Domain errors use the same shape with a typed code.
 - Long work returns a job id.
 - The web interface uses the same API.

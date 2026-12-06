@@ -22,6 +22,7 @@ The architecture that uses these decisions is in [../architecture/](../architect
 | [0020](0020-fsrs-for-items-and-units.md) | FSRS for items and for leaf units, with idea-unit recall | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_IdeaUnitRecall` and the scheduling requirements | proposed |
 | [0021](0021-plan-from-measured-time-and-simulation.md) | Plan from the measured time, with retention and new work from a workload simulation | The time and roadmap requirements | proposed |
 | [0022](0022-phone-access-over-tailscale.md) | Phone access through Tailscale; agent writes only from the computer | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess` | proposed |
+| [0023](0023-name-organon-and-apache-license.md) | The project is named Organon and is licensed under Apache-2.0 | Repository convention; `SYS_STUDY_InstallFromRepo` | accepted |
 
 ## Superseded decisions
 

@@ -120,12 +120,12 @@ The learning-path document ([decision 0011](../decisions/0011-path-as-json-docum
 
 ## 3. Command line
 
-The `study` command exposes each operation of the registry with the same names and JSON input and output, for scripts and for agents that prefer a shell:
+The `organon` command exposes each operation of the registry with the same names and JSON input and output, for scripts and for agents that prefer a shell:
 
 ```text
-study serve
-study api add_source --json '{"subject": "s1", "url": "https://example.org/book.pdf"}'
-study plugin check ./circuit-board
+organon serve
+organon api add_source --json '{"subject": "s1", "url": "https://example.org/book.pdf"}'
+organon plugin check ./circuit-board
 ```
 
 ## 4. Agent guide

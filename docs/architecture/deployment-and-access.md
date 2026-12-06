@@ -13,7 +13,7 @@ Decisions: [0013](../decisions/0013-one-database-per-subject.md), [0022](../deci
 flowchart TB
     clone[git clone of the repository] --> install[Install command: Python environment and pinned packages]
     install --> models[Model download: embeddings, whisper, text-to-speech, headless browser for the plugin kit]
-    models --> start[study serve]
+    models --> start[organon serve]
     start --> server[Server on 127.0.0.1:8765 with the web interface and the API]
     server --> jobs[Job runner starts with the server]
 ```
@@ -21,15 +21,15 @@ flowchart TB
 | Step | Command | Requirement |
 |---|---|---|
 | Install | `python -m venv .venv`, then `pip install -e .` with pinned versions; documented in `README.md` for Windows, macOS and Linux | `SYS_STUDY_InstallFromRepo` |
-| Models | `study setup` downloads the model files once and checks their hashes | `SYS_STUDY_InstallFromRepo` |
-| Start | `study serve` starts the server, the web interface and the job runner. On Windows, a `.bat` file runs the same command | `SYS_STUDY_SingleCommandStart` |
+| Models | `organon setup` downloads the model files once and checks their hashes | `SYS_STUDY_InstallFromRepo` |
+| Start | `organon serve` starts the server, the web interface and the job runner. On Windows, a `.bat` file runs the same command | `SYS_STUDY_SingleCommandStart` |
 
 The platform has no Docker image and no service that the learner must start apart.
 
 ## 2. Local data
 
 ```text
-<data home>/                     STUDY_HOME, default: a folder in the home of the user
+<data home>/                     ORGANON_HOME, default: a folder in the home of the user
   registry.json                  subjects and the active path
   plugins/<id>/<version>/        installed plugins
   models/                        model files

@@ -242,7 +242,7 @@ A server part is code that the learner installs on purpose, like an editor exten
 
 ## 7. The plugin kit
 
-The plugin kit is the folder `plugin-kit/` in the repository and the `study plugin` commands (`SYS_STUDY_PluginKit`).
+The plugin kit is the folder `plugin-kit/` in the repository and the `organon plugin` commands (`SYS_STUDY_PluginKit`).
 
 ```text
 plugin-kit/
@@ -273,9 +273,9 @@ plugin-kit/
 
 | Command | What it does |
 |---|---|
-| `study plugin new --kind <kind> --id <id>` | Copies the template of the kind into a new folder |
-| `study plugin check <folder>` | Runs the offline test tool and writes a JSON report |
-| `study plugin pack <folder>` | Makes an archive with a content hash, for install |
+| `organon plugin new --kind <kind> --id <id>` | Copies the template of the kind into a new folder |
+| `organon plugin check <folder>` | Runs the offline test tool and writes a JSON report |
+| `organon plugin pack <folder>` | Makes an archive with a content hash, for install |
 
 ### 7.1 The offline test tool
 
@@ -322,9 +322,9 @@ flowchart TB
     ask[Learner asks for a new way to practice] --> cat[Agent reads the catalog: is a plugin already installed?]
     cat -->|yes| enable[Enable it for the path]
     cat -->|no| kind[Agent chooses the plugin kind from the kit README]
-    kind --> new[study plugin new]
+    kind --> new[organon plugin new]
     new --> write[Agent writes the schemas, the frame, the checks and the fixtures]
-    write --> check[study plugin check]
+    write --> check[organon plugin check]
     check -->|a check fails| write
     check -->|all pass| install[install_plugin through the API]
     install --> enable
