@@ -35,3 +35,30 @@ def test_importa_secoes_e_cores(tmp_path):
     assert secs[1][2:5] == ("Secao B", 0, len("pulado"))
     assert bibliografia.importar(con, pasta, aviso=None) == 0          # sem mudança, não reimporta
     assert 'class="c-azul"' in con.execute("SELECT html FROM biblio_paragrafo WHERE texto = 'lido e gravado'").fetchone()[0]
+
+
+def test_caixa_dentro_de_alternatecontent(tmp_path):
+    """Caixa com equação fica em <mc:AlternateContent> (SRF.pptx, caps 7 e 8): o texto tem de ser lido."""
+    from lxml import etree
+    p = Presentation()
+    s = p.slides.add_slide(p.slide_layouts[6])
+    tf = s.shapes.add_textbox(Inches(0), Inches(0), Inches(8), Inches(6)).text_frame
+    r = tf.paragraphs[0].add_run()
+    r.text = "Chapter 7"
+    r.font.bold = True
+    r2 = tf.add_paragraph().add_run()
+    r2.text = "texto gravado"
+    r2.font.color.rgb = RGBColor.from_string("0000FF")
+    sp = s.shapes[0]._element
+    arvore = sp.getparent()
+    mc = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    ac = etree.SubElement(arvore, f"{{{mc}}}AlternateContent", nsmap={"mc": mc})
+    escolha = etree.SubElement(ac, f"{{{mc}}}Choice", Requires="a14")
+    escolha.append(sp)                     # a caixa sai do spTree e vai para dentro do Choice
+    etree.SubElement(ac, f"{{{mc}}}Fallback")
+    caminho = tmp_path / "eq.pptx"
+    p.save(caminho)
+    assert len(Presentation(caminho).slides[0].shapes) == 0      # o python-pptx sozinho não vê a caixa
+    pars, _ = bibliografia.ler_pptx(caminho)
+    assert [x["texto"] for x in pars] == ["Chapter 7", "texto gravado"]
+    assert pars[1]["azul"] == len("texto gravado")

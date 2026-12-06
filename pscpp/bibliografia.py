@@ -81,8 +81,36 @@ def obra_de(pasta, arquivo):
     return obra, int(obra in INCERTAS)
 
 
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+
+
+def _desembrulhar(arvore):
+    """Caixa com equação fica dentro de <mc:AlternateContent> (o python-pptx não a vê): usa o conteúdo de <mc:Choice>,
+    ou de <mc:Fallback> se não houver Choice. Só na memória; o arquivo não é alterado."""
+    for ac in list(arvore.iter(f"{MC}AlternateContent")):
+        ramo = ac.find(f"{MC}Choice")
+        if ramo is None or not len(ramo):
+            ramo = ac.find(f"{MC}Fallback")
+        pai = ac.getparent()
+        if ramo is None or pai is None:
+            continue
+        pos = pai.index(ac)
+        for j, filho in enumerate(list(ramo)):
+            pai.insert(pos + j, filho)
+        pai.remove(ac)
+
+
+def _com_texto(shapes):
+    for sh in shapes:
+        if sh.shape_type == 6:  # grupo
+            yield from _com_texto(sh.shapes)
+        elif sh.has_text_frame:
+            yield sh
+
+
 def _caixas(slide):
-    cx = [sh for sh in slide.shapes if sh.has_text_frame]
+    _desembrulhar(slide.shapes._spTree)
+    cx = list(_com_texto(slide.shapes))
     return sorted(cx, key=lambda s: ((s.top or 0) // 200000, s.left or 0))
 
 
