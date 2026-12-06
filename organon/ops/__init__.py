@@ -1,3 +1,3 @@
-from organon.ops import subjects, testing
+from organon.ops import sources, subjects, testing
 
-__all__ = ["subjects", "testing"]
+__all__ = ["sources", "subjects", "testing"]

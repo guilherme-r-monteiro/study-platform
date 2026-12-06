@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -7,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import organon.ops  # noqa: F401
+from organon.api.media import install_media_route
 from organon.api.error_shape import install_error_handlers
 from organon.api.network_guard import (
     PRIVATE_NETWORK_WRITE_MESSAGE,
@@ -14,6 +16,7 @@ from organon.api.network_guard import (
     is_agent_write,
 )
 from organon.api.registry import OperationSpec, OpContext, invoke, visible_operations
+from organon.corpus.intake import ADD_SOURCE_JOB, add_source_job
 from organon.errors import ErrorCode, Forbidden, NotFound
 from organon.jobs.runner import JobRunner
 from organon.settings import Settings
@@ -53,6 +56,7 @@ def _health() -> Health:
 
 def create_app(settings: Settings) -> FastAPI:
     runner = JobRunner(settings)
+    runner.register(ADD_SOURCE_JOB, partial(add_source_job, settings))
     context = OpContext(settings=settings, runner=runner)
 
     @asynccontextmanager
@@ -83,6 +87,7 @@ def create_app(settings: Settings) -> FastAPI:
             operation_id=spec.name,
             include_in_schema=not spec.test,
         )
+    install_media_route(app, settings)
     app.add_api_route(f"{API_PREFIX}/{{rest:path}}", _unknown_route, methods=ALL_METHODS, include_in_schema=False)
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
     return app

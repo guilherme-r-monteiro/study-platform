@@ -45,6 +45,6 @@ def test_writes_audit_rows(tmp_path: Path) -> None:
 
 def test_foundation_migration_creates_tables(tmp_path: Path) -> None:
     conn, subject_dir = open_fresh(tmp_path / "home")
-    assert migrate(conn, subject_dir) == ["0001_foundation"]
+    assert migrate(conn, subject_dir)[:1] == ["0001_foundation"]
     tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"organon_migration", "migration_audit", "job", "param"} <= tables
