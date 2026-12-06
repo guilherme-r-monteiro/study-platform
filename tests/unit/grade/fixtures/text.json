@@ -1,0 +1,79 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "accepted": [
+        "Mancha"
+      ]
+    },
+    "given": {
+      "text": "  mánchá "
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {
+      "ignore_accents": false
+    },
+    "body": {},
+    "answer": {
+      "accepted": [
+        "Mancha"
+      ]
+    },
+    "given": {
+      "text": "mánchá"
+    },
+    "score": 0,
+    "feedback_contains": "Accepted answer: Mancha"
+  },
+  {
+    "params": {
+      "similarity": 0.8
+    },
+    "body": {},
+    "answer": {
+      "accepted": [
+        "hidalgo"
+      ]
+    },
+    "given": {
+      "text": "hidalgos"
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {
+      "similarity": 0.8
+    },
+    "body": {},
+    "answer": {
+      "accepted": [
+        "hidalgo"
+      ]
+    },
+    "given": {
+      "text": "caballero"
+    },
+    "score": 0,
+    "feedback_contains": "Accepted answer: hidalgo"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "accepted": [
+        "a b",
+        "c"
+      ]
+    },
+    "given": {
+      "text": "A   B"
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  }
+]

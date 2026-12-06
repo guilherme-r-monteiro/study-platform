@@ -1,0 +1,103 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "checks": [
+        {
+          "check": "a"
+        },
+        {
+          "check": "b"
+        }
+      ]
+    },
+    "given": {
+      "results": [
+        {
+          "check": "a",
+          "passed": true,
+          "message": "fine"
+        },
+        {
+          "check": "b",
+          "passed": true,
+          "message": ""
+        }
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "✓ a"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "checks": [
+        {
+          "check": "a"
+        },
+        {
+          "check": "b"
+        }
+      ]
+    },
+    "given": {
+      "results": [
+        {
+          "check": "a",
+          "passed": true,
+          "message": ""
+        },
+        {
+          "check": "b",
+          "passed": false,
+          "message": "low"
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "✗ b: low"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "checks": [
+        {
+          "check": "a"
+        },
+        {
+          "check": "b"
+        }
+      ]
+    },
+    "given": {
+      "results": [
+        {
+          "check": "a",
+          "passed": true,
+          "message": ""
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "✗ b"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "checks": [
+        {
+          "check": "a"
+        }
+      ]
+    },
+    "given": {
+      "results": []
+    },
+    "score": 0,
+    "feedback_contains": "✗ a"
+  }
+]

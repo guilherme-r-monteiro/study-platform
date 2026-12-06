@@ -1,0 +1,72 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "value": 7
+    },
+    "given": {
+      "value": 7
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "value": 7
+    },
+    "given": {
+      "value": "7"
+    },
+    "score": 0,
+    "feedback_contains": "The correct answer is: 7"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "value": {
+        "a": [
+          1,
+          2
+        ]
+      }
+    },
+    "given": {
+      "value": {
+        "a": [
+          1,
+          2
+        ]
+      }
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "value": true
+    },
+    "given": {
+      "value": 1
+    },
+    "score": 0,
+    "feedback_contains": "The correct answer is: true"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "value": "Paris"
+    },
+    "given": {
+      "value": "Lyon"
+    },
+    "score": 0,
+    "feedback_contains": "The correct answer is: Paris"
+  }
+]

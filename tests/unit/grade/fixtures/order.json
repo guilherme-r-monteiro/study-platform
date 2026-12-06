@@ -1,0 +1,133 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 1
+        },
+        {
+          "id": "c",
+          "indent": 0
+        }
+      ]
+    },
+    "given": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 1
+        },
+        {
+          "id": "c",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "3 of 3 lines in place."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 1
+        },
+        {
+          "id": "c",
+          "indent": 0
+        }
+      ]
+    },
+    "given": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "x",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 1
+        },
+        {
+          "id": "c",
+          "indent": 1
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "2 of 4 lines in place."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 0
+        }
+      ]
+    },
+    "given": {
+      "lines": [
+        {
+          "id": "b",
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 lines in place."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "lines": [
+        {
+          "id": "a",
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "indent": 0
+        }
+      ]
+    },
+    "given": {
+      "lines": []
+    },
+    "score": 0,
+    "feedback_contains": "0 of 2 lines in place."
+  }
+]

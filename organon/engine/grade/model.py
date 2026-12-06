@@ -1,0 +1,205 @@
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, Strict, StrictBool, StrictInt, StrictStr
+
+JsonObject = dict[str, JsonValue]
+Number = Annotated[float, Strict()]
+Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
+
+
+class Recipe(StrEnum):
+    exact = "exact"
+    choice = "choice"
+    set = "set"
+    text = "text"
+    order = "order"
+    regions = "regions"
+    tests = "tests"
+    checks = "checks"
+    steps = "steps"
+    rubric = "rubric"
+    self = "self"
+
+
+class StepScore(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    step: int
+    score: Fraction
+
+
+class CriterionLevel(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    criterion: str
+    level: str
+    points: float
+    max_points: float
+
+
+class GradeResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    score: Fraction
+    feedback: str
+    steps: list[StepScore] | None = None
+    criteria: list[CriterionLevel] | None = None
+
+
+class GradeInputError(Exception):
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(f"{field}: {message}")
+        self.field = field
+        self.message = message
+
+
+class Shape(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class ExactAnswer(Shape):
+    value: JsonValue
+
+
+class ChoiceAnswer(Shape):
+    correct: list[StrictInt]
+
+
+class ChoiceGiven(Shape):
+    selected: list[StrictInt]
+
+
+class ValueList(Shape):
+    values: list[StrictStr]
+
+
+class TextAnswer(Shape):
+    accepted: list[StrictStr]
+
+
+class TextGiven(Shape):
+    text: StrictStr
+
+
+class TextParams(Shape):
+    ignore_accents: StrictBool = True
+    similarity: Annotated[Number, Field(ge=0.0, le=1.0)] | None = None
+
+
+class OrderLine(Shape):
+    id: StrictStr
+    indent: StrictInt
+
+
+class OrderShape(Shape):
+    lines: list[OrderLine]
+
+
+class Region(Shape):
+    label: StrictStr
+    box: Annotated[list[Number], Field(min_length=4, max_length=4)]
+
+
+class RegionsAnswer(Shape):
+    regions: list[Region]
+
+
+class Mark(Shape):
+    label: StrictStr
+    point: Annotated[list[Number], Field(min_length=2, max_length=2)]
+
+
+class RegionsGiven(Shape):
+    marks: list[Mark]
+
+
+class TestSpec(Shape):
+    name: StrictStr
+    hidden: StrictBool = False
+
+
+class TestsAnswer(Shape):
+    tests: list[TestSpec]
+
+
+class TestOutcome(Shape):
+    name: StrictStr
+    passed: StrictBool
+    message: StrictStr = ""
+
+
+class CodeRunResult(Shape):
+    tests: list[TestOutcome]
+    timed_out: StrictBool = False
+    memory_exceeded: StrictBool = False
+
+
+class TestsGiven(Shape):
+    result: CodeRunResult
+
+
+class CheckSpec(Shape):
+    check: StrictStr
+
+
+class ChecksAnswer(Shape):
+    checks: list[CheckSpec]
+
+
+class CheckOutcome(Shape):
+    check: StrictStr
+    passed: StrictBool
+    message: StrictStr = ""
+
+
+class ChecksGiven(Shape):
+    results: list[CheckOutcome]
+
+
+class StepSpec(Shape):
+    weight: Annotated[Number, Field(gt=0.0)]
+    recipe: Recipe
+    params: JsonObject = Field(default_factory=dict)
+    answer: JsonObject = Field(default_factory=dict)
+
+
+class StepsAnswer(Shape):
+    steps: Annotated[list[StepSpec], Field(min_length=1)]
+
+
+class StepsGiven(Shape):
+    steps: list[JsonObject]
+
+
+class RubricLevel(Shape):
+    level: StrictStr
+    points: Annotated[Number, Field(ge=0.0)]
+
+
+class RubricCriterion(Shape):
+    id: StrictStr
+    weight: Annotated[Number, Field(gt=0.0)]
+    levels: Annotated[list[RubricLevel], Field(min_length=1)]
+
+
+class RubricAnswer(Shape):
+    criteria: Annotated[list[RubricCriterion], Field(min_length=1)]
+
+
+class RubricGiven(Shape):
+    levels: dict[StrictStr, StrictStr]
+
+
+class SelfGiven(Shape):
+    rating: Annotated[StrictInt, Field(ge=1, le=4)]
+
+
+def json_equal(left: JsonValue, right: JsonValue) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left == right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(json_equal(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right, strict=True))
+    return type(left) in (type(right), int, float) and type(right) in (type(left), int, float) and left == right
