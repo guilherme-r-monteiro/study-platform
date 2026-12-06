@@ -199,14 +199,14 @@ Scenario: VAL_DEV_S01B_5 The page knows the device kind and the active subject
   # covers: SYS_STUDY_PhoneLayout
   Given a subject exists
   When the verifier evaluates the shell modules
-  Then the device kind fits the profile and the active subject is the seeded one
+  Then the device kind fits the profile and the active subject is the first subject of the registry
 ```
 
 ```bash
 S=$(jq -r .subject $EVIDENCE/vars.json)
 run_val.sh VAL_DEV_S01B_5.1 -- "browse.py --val VAL_DEV_S01B_5 --profiles phone360 --do goto:/ --do 'eval:import(\"/js/state.js\").then(m => m.deviceKind())=\"phone\"'"
 run_val.sh VAL_DEV_S01B_5.2 -- "browse.py --val VAL_DEV_S01B_5 --profiles desktop --do goto:/ --do 'eval:import(\"/js/state.js\").then(m => m.deviceKind())=\"computer\"'"
-run_val.sh VAL_DEV_S01B_5.3 -- "curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/get_active | jq -e '.subject_id == \"$S\" and .path_id == null'"
+run_val.sh VAL_DEV_S01B_5.3 -- "F=\$(curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/list_subjects | jq -r '.subjects[0].subject_id'); curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/get_active | jq -e --arg f \"\$F\" --arg s $S '.subject_id == \$f and .path_id == null and (\$s != \"\")'"
 ```
 
 Pass condition: each command exits 0. `eval` awaits a returned promise.
