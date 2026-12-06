@@ -2,14 +2,19 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import organon.ops  # noqa: F401
 from organon.api.error_shape import install_error_handlers
+from organon.api.network_guard import (
+    PRIVATE_NETWORK_WRITE_MESSAGE,
+    came_through_private_network,
+    is_agent_write,
+)
 from organon.api.registry import OperationSpec, OpContext, invoke, visible_operations
-from organon.errors import ErrorCode, NotFound
+from organon.errors import ErrorCode, Forbidden, NotFound
 from organon.jobs.runner import JobRunner
 from organon.settings import Settings
 
@@ -28,6 +33,14 @@ def _endpoint(spec: OperationSpec, context: OpContext) -> Callable[..., BaseMode
 
     endpoint.__name__ = spec.name.replace("/", "_")
     return endpoint
+
+
+def _private_network_guard(spec: OperationSpec) -> Callable[[Request], None]:
+    def guard(request: Request) -> None:
+        if is_agent_write(spec) and came_through_private_network(request.headers):
+            raise Forbidden(code=ErrorCode.PRIVATE_NETWORK_WRITE, message=PRIVATE_NETWORK_WRITE_MESSAGE)
+
+    return guard
 
 
 def _unknown_route(rest: str) -> None:
@@ -65,6 +78,7 @@ def create_app(settings: Settings) -> FastAPI:
             f"{API_PREFIX}/{spec.name}",
             _endpoint(spec, context),
             methods=["POST"],
+            dependencies=[Depends(_private_network_guard(spec))],
             response_model=spec.output_model,
             operation_id=spec.name,
             include_in_schema=not spec.test,
