@@ -3,7 +3,7 @@
 The design follows one chain. Each level traces to the level above it.
 
 ```mermaid
-flowchart LR
+flowchart TB
     stk[Stakeholder requirements: REQ_STUDY_*] --> val[Acceptance scenarios: VAL_STUDY_*]
     stk --> sys[System requirements: SYS_STUDY_*]
     sys --> arch[Architecture components: CMP_*]

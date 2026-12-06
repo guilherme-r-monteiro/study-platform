@@ -100,7 +100,7 @@ Question ids have no colon, so they do not collide with the prefixed ids. `trech
 The path has three phases. Each step is a release that the learner can use. Each step can stop for weeks without harm.
 
 ```mermaid
-flowchart LR
+flowchart TB
     a[Phase A: register and read through views] --> b[Phase B: new features in new tables]
     b --> c[Phase C: flip storage per group]
     c --> d[PSCPP code moves into CMP_PscppParts]

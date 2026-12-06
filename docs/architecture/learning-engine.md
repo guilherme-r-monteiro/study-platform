@@ -5,7 +5,7 @@ The learning engine is shared by all learning paths. It contains no path-specifi
 The engine has five parts.
 
 ```mermaid
-flowchart LR
+flowchart TB
     reading[Active reading] --> activity[Activity log]
     recall[Active recall on review cycles] --> activity
     items[Item review: FSRS] --> activity

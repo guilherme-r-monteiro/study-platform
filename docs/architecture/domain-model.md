@@ -37,7 +37,7 @@ The manifest is validated with a schema at load time. An invalid manifest stops 
 ## 2. Content: corpus, source, unit, passage
 
 ```mermaid
-flowchart LR
+flowchart TB
     corpus[Corpus folder] --> source[Source]
     source --> unit[Unit: chapter or section]
     unit --> passage[Passage]

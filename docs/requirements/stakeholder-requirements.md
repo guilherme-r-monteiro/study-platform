@@ -14,7 +14,7 @@ The learner uses the platform on a computer and on a phone to study.
 ## 2. Workflow
 
 ```mermaid
-flowchart LR
+flowchart TB
     install[Install from GitHub] --> collect[Agent collects the corpus]
     collect --> structure[Platform structures the corpus]
     structure --> path[Learner and agent define the learning path]
