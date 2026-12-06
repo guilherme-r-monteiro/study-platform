@@ -24,6 +24,7 @@ class ErrorCode(StrEnum):
     FILE_NOT_FOUND = "file_not_found"
     DOWNLOAD_FAILED = "download_failed"
     INVALID_CURSOR = "invalid_cursor"
+    DUPLICATE = "duplicate"
 
 
 class OrganonError(Exception):
