@@ -44,6 +44,18 @@ organon serve
 - `organon api <operation> --json '<body>'` runs one operation without the server.
 - For the tests, install the extra: `pip install -e ".[dev]"`, then run `python -m pytest`.
 
+## Use on the phone
+
+Use Tailscale to open Organon on the phone. Tailscale is a private network.
+
+1. Install Tailscale on the computer and on the phone. Use the same account on both.
+2. On the computer, start the share: `tailscale serve --bg 8770`.
+3. On the phone, open the address that `tailscale serve status` shows.
+4. To stop the share, run `tailscale serve --https=443 off`.
+
+- Warning: do not open the port on the local network or the internet. Do not bind the server to another address. Organon has no password.
+- Requests through Tailscale can study. They cannot change the corpus, the paths or the plugins.
+
 ## O que este repositório tem, e o que fica fora
 
 Este repositório tem o código, os testes, as migrações, os documentos de conceito e os prompts.

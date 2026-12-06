@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+STATUS_FORBIDDEN = 403
 STATUS_NOT_FOUND = 404
 STATUS_CONFLICT = 409
 STATUS_INVALID = 422
@@ -14,6 +15,7 @@ class ErrorCode(StrEnum):
     JOB_FAILED = "job_failed"
     BACKUP_FAILED = "backup_failed"
     INVALID_JSON = "invalid_json"
+    PRIVATE_NETWORK_WRITE = "private_network_write"
 
 
 class OrganonError(Exception):
@@ -43,3 +45,8 @@ class Invalid(OrganonError):
 class BackupFailed(OrganonError):
     def __init__(self, message: str) -> None:
         super().__init__(ErrorCode.BACKUP_FAILED, message, None, STATUS_INTERNAL)
+
+
+class Forbidden(OrganonError):
+    def __init__(self, code: str, message: str, field: str | None = None) -> None:
+        super().__init__(code, message, field, STATUS_FORBIDDEN)
