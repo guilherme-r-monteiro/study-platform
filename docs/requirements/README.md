@@ -32,5 +32,6 @@ Rules:
 
 | Input | State | Effect |
 |---|---|---|
-| Research report on the state of the art in learning (spaced repetition, retrieval practice, interleaving and related methods) | Expected; not yet received | Can add stakeholder needs and system requirements, for example new review policies or item kinds. A new requirement enters this chain at the correct level and gets its trace, allocation and slice. |
+| Research report on the state of the art in learning (spaced repetition, retrieval practice, interleaving and related methods), 2026-12-06 | Received; used in [system-requirements.md](system-requirements.md) | The system requirements marked "(research)" come from it. The methods and their evidence are in [../learning-methods.md](../learning-methods.md). |
+| [../learning-methods.md](../learning-methods.md) | Next review on the date in the document | A review can change methods and system requirements. A new requirement enters this chain at the correct level and gets its trace, allocation and slice. |
 | Answers to the open questions in [../architecture/implementation-slices.md](../architecture/implementation-slices.md) | Open | Can change parameters or add system requirements |

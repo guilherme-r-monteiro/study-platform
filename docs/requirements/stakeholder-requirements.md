@@ -81,6 +81,12 @@ Each requirement is an EARS statement.
 |---|---|
 | `REQ_STUDY_LearnerRecord` | The platform shall keep a record of the subject and of the learner (goal, inputs, progress), and shall give the agent access to both through the API. |
 
+### Learning methods
+
+| Id | Requirement |
+|---|---|
+| `REQ_STUDY_CurrentLearningMethods` | The platform shall keep its learning methods and strategies current with the evidence, shall document them, and shall set a target date for their next review. |
+
 ## 4. Acceptance scenarios
 
 Each scenario names the requirements it validates.
@@ -191,6 +197,18 @@ Feature: Records for the agent
     Then the agent gets the corpus, the goal, the inputs and the progress of the learner
     When the agent adds questions about the weak points through the API
     Then the browser shows the new questions in the next session
+
+Feature: Learning methods
+
+  # VAL_STUDY_LearningMethodsCurrent validates REQ_STUDY_CurrentLearningMethods
+  Scenario: VAL_STUDY_LearningMethodsCurrent
+    Given the repository of the platform
+    When the learner opens the learning methods document in the browser
+    Then the document lists each learning method and strategy that the platform uses
+    And each method shows its evidence source
+    And the document shows the target date of its next review
+    When the target review date is reached
+    Then the platform shows a notice that the review is due
 ```
 
 ## 5. Coverage
@@ -217,3 +235,4 @@ Feature: Records for the agent
 | `REQ_STUDY_AdaptRoadmap` | `VAL_STUDY_ShortfallRestructures` |
 | `REQ_STUDY_DeadlineWarning` | `VAL_STUDY_DeadlineWarning` |
 | `REQ_STUDY_LearnerRecord` | `VAL_STUDY_AgentReadsRecords` |
+| `REQ_STUDY_CurrentLearningMethods` | `VAL_STUDY_LearningMethodsCurrent` |
