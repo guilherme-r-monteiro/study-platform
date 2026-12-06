@@ -1,0 +1,43 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-correct",
+    "files": {
+      "solution.js": "function total(xs) {\n  return xs.reduce((sum, x) => sum + x, 0);\n}\n"
+    },
+    "entry": "solution.js",
+    "tests": [
+      {
+        "name": "empty list",
+        "code": "if (total([]) !== 0) throw new Error('total([]) must be 0');",
+        "hidden": false
+      },
+      {
+        "name": "three numbers",
+        "code": "if (total([1, 2, 3]) !== 6) throw new Error('total([1, 2, 3]) must be 6');",
+        "hidden": false
+      },
+      {
+        "name": "negative numbers",
+        "code": "if (total([-1, 1]) !== 0) throw new Error('total([-1, 1]) must be 0');",
+        "hidden": true
+      }
+    ],
+    "limits": {
+      "time_ms": 2000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [
+      "empty list",
+      "three numbers",
+      "negative numbers"
+    ],
+    "tests_failed": [],
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}

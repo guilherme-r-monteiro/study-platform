@@ -1,0 +1,619 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:organon:plugin-kit:contracts:messages.schema.json",
+  "title": "Messages between the frame host and a plugin frame, contract major version 1",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "init",
+        "ready",
+        "resize",
+        "get_state",
+        "state",
+        "submit",
+        "activity",
+        "show_feedback",
+        "error",
+        "run",
+        "result"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "init"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/init"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ready"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/ready"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "resize"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/resize"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "get_state"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/get_state"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "state"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/state"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "submit"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/submit"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "activity"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/activity"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "show_feedback"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/show_feedback"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "error"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/error"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/run"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/result"
+      }
+    }
+  ],
+  "$defs": {
+    "init": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "locale",
+        "theme"
+      ],
+      "properties": {
+        "type": {
+          "const": "init"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locale": {
+          "type": "string"
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "body": {
+          "type": "object"
+        },
+        "state": {
+          "type": "object"
+        },
+        "block": {
+          "$ref": "#/$defs/block"
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "time_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "output_kb": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "ready": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "ready"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "resize": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "height"
+      ],
+      "properties": {
+        "type": {
+          "const": "resize"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "get_state": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "get_state"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "const": "state"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object"
+        }
+      }
+    },
+    "submit": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "const": "submit"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object"
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "activity"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string"
+        }
+      }
+    },
+    "show_feedback": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "score",
+        "feedback"
+      ],
+      "properties": {
+        "type": {
+          "const": "show_feedback"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "feedback": {
+          "type": "string"
+        },
+        "correct_answer": {
+          "type": "object"
+        },
+        "source_link": {
+          "type": "object"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "files",
+        "entry",
+        "tests",
+        "limits"
+      ],
+      "properties": {
+        "type": {
+          "const": "run"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "entry": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "code",
+              "hidden"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "hidden": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "time_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "output_kb": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id",
+        "tests",
+        "stdout",
+        "stderr",
+        "timed_out",
+        "memory_exceeded"
+      ],
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "passed",
+              "message"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "memory_exceeded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "language",
+        "source"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

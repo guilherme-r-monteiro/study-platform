@@ -1,0 +1,8 @@
+= Wind
+Wind is air in motion.
+It moves from high to low pressure.
+
+The Beaufort scale gives the force of the wind.
+
+= Tide
+The tide is the rise and fall of the sea.

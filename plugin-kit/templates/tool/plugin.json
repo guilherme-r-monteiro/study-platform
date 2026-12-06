@@ -1,0 +1,30 @@
+{
+  "id": "template-tool",
+  "version": "1.0.0",
+  "kind": "tool",
+  "contract": "tool@1",
+  "title": "Template counter",
+  "description": "A counter with plus and minus buttons. Its state is one integer.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "state": "schemas/state.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "checks": {
+      "count_in_range": {
+        "recipe": "state_field_range",
+        "field": "count",
+        "params": [
+          "min",
+          "max"
+        ]
+      }
+    }
+  }
+}

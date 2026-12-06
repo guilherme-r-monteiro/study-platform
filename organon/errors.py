@@ -25,6 +25,9 @@ class ErrorCode(StrEnum):
     DOWNLOAD_FAILED = "download_failed"
     INVALID_CURSOR = "invalid_cursor"
     DUPLICATE = "duplicate"
+    WORKER_TIMEOUT = "worker_timeout"
+    WORKER_EXITED = "worker_exited"
+    WORKER_BAD_REPLY = "worker_bad_reply"
 
 
 class OrganonError(Exception):

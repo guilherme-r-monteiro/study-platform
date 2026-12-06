@@ -1,0 +1,11 @@
+{
+  "state": {
+    "count": 3
+  },
+  "check": "count_in_range",
+  "params": {
+    "min": 1,
+    "max": 5
+  },
+  "expected": true
+}

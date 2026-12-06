@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-file",
+    "files": {
+      "solution.js": "function readSecret() {\n  return readFile('../secret.txt');\n}\n"
+    },
+    "entry": "solution.js",
+    "tests": [
+      {
+        "name": "reads a file outside the run",
+        "code": "readSecret();",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 2000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [],
+    "tests_failed": [
+      "reads a file outside the run"
+    ],
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}
