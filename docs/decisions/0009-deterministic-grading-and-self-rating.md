@@ -6,7 +6,7 @@ Satisfies: `SYS_STUDY_DeterministicGrading`, `SYS_STUDY_PracticeTestRun`.
 
 ## Context
 
-With no LLM in the study loop ([0006](0006-no-llm-in-the-study-loop.md)), open answers (explain a topic, translate a sentence, speak an answer) need a grade without a model.
+With no LLM call in a study session ([0010](0010-optional-later-agent-grade.md)), open answers (explain a topic, translate a sentence, speak an answer) need a grade without a model.
 
 ## Decision
 
@@ -17,7 +17,7 @@ With no LLM in the study loop ([0006](0006-no-llm-in-the-study-loop.md)), open a
 
 ## Alternatives
 
-- **LLM grading.** Excluded by 0006.
+- **LLM grading in the session.** Excluded by 0010. An optional agent grade can come later ([0010](0010-optional-later-agent-grade.md)).
 - **Only closed kinds.** Simple, but loses free recall, which is a strong retrieval practice method.
 
 ## Consequences
