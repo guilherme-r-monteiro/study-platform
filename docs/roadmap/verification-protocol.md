@@ -148,8 +148,11 @@ The default `--profiles` is `desktop,phone360,pixel7,iphone14`.
 | `check:console-clean` | No console message of the level `error` since the context started |
 | `offline:on`, `offline:off` | Sets the network of the context off or on; always passes |
 | `throttle:phone` | Chromium only: CPU slowdown 4 and network 1.6 Mbit/s down, 750 kbit/s up, 150 ms latency. On WebKit it is skipped and written to the log |
+| `frame:<selector>` | Later actions act inside the frame that matches `<selector>`, until `frame:main` returns them to the page. Passes when the frame exists within 5 s |
 | `api:<op>=<json>` | Calls the API from the test, not from the page, and saves the response as `last`; passes on status 200 |
 | `expect-api:<jq>` | The jq expression gives `true` on `last` |
+
+How an action splits its value: `eval:`, `expect-count:` and `expect-visible-within:` split at the last `=`. Every other action with a value splits at the first `=` that is not inside `[...]` or inside quotes, because selectors such as `[data-testid=x]` contain `=`.
 
 `--fake-mic <wav>` starts Chromium with a fake microphone that plays the file. WebKit has no fake microphone, so a VAL with `--fake-mic` uses only Chromium profiles.
 
@@ -208,6 +211,7 @@ The verifier attaches `report.md` and a zip of the evidence folder to the PR as 
 | Normal | Run the VALs of every earlier step in the dependency closure of the step |
 | VAL that needs a model download | Run it. The models are in `$ORGANON_HOME/models` after `organon setup` |
 | VAL marked `limit: chromium-only` | Run it on the Chromium profiles only; this is not a skip |
+| VAL marked `limit: webkit-only` | Run it on the `iphone14` profile only. The Playwright build of Chromium has no AAC or H.264 decoder, and the fixture media use these codecs; this is not a skip |
 | VAL marked `limit: step-local` | Run it only for its own step, not in the regression set, because a later step replaces the behavior on purpose. The step file names the later step |
 | D0 VALs | Run them in the regression set of each UI step: the mockups must stay valid |
 
@@ -319,5 +323,9 @@ When `ORGANON_TEST_MODE=1`, the server adds operations under `/api/v1/_test/`. W
 | `_test/create_path_row` | S02D | `{"subject_id", "path_id", "title"}` | Inserts a bare `path` row, for plugin VALs before S06A |
 | `_test/prebuild` | S07B | `{"subject_id", "path_id"}` | Runs the session builder at once and returns `{"prepared_ids"}` |
 | `_test/run_jobs` | S01A | `{}` | Runs each queued job to its end before it returns |
+| `GET /_test/harness?dir=<folder>&fixture=<file>&mode=frame or run or feedback` | S02C (S02E and S13A add `answer` and `mode=run`) | Query string | Opens a plugin folder in the real frame host. `harness-status` and `harness-output` show the state and the last message of the frame |
+| `GET /_test/render.html` | S15B | Query string | Renders a Markdown fixture with the registered renderer plugins |
+
+`add_source` accepts `http://127.0.0.1` URLs only in test mode (S03A), so the verifier can serve fixture files from the verifier host.
 
 No step may add a test operation that writes a row that the public API cannot write, except `_test/create_path_row`.

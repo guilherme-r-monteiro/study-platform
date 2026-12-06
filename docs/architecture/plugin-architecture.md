@@ -214,7 +214,7 @@ flowchart TB
 
 **Browser parts** (item views, tools, code runners, renderers) run in an `iframe` with `sandbox="allow-scripts"`.
 The frame has an opaque origin. It cannot read the page, the cookies or the storage of the platform.
-The server sends plugin files with a content security policy that blocks network access (`connect-src 'none'`) and loads scripts only from the plugin folder.
+The server sends plugin files with a content security policy that blocks network access and loads scripts only from the plugin folder. `connect-src` allows only the folder of the plugin itself, because a code runner such as Pyodide fetches its own WebAssembly and library files; code runners also get `'wasm-unsafe-eval'`. The API stays closed to frames, because the server refuses the origin `null` (step S02C of the [roadmap](../roadmap/README.md)).
 The server also rejects API requests with the origin `null`, so a frame cannot call the API.
 Learner code runs in a web worker inside the runner frame. The runner sets a memory maximum, and the host stops the worker at the time limit (`SYS_STUDY_CodeSandbox`).
 The learner code sees only the files of the run message, in a virtual file system.
