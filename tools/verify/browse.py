@@ -244,8 +244,10 @@ def do_shot(session: Session, value: str) -> None:
 
 def do_fits_width(session: Session, value: str) -> None:
     sizes = session.scope.evaluate("({scroll: document.documentElement.scrollWidth, inner: window.innerWidth})")
-    if sizes["scroll"] > sizes["inner"]:
-        raise ActionFailed(f"scrollWidth {sizes['scroll']} is wider than innerWidth {sizes['inner']}")
+    device_width = session.page.viewport_size["width"]
+    limit = min(sizes["inner"], device_width)
+    if sizes["scroll"] > limit:
+        raise ActionFailed(f"scrollWidth {sizes['scroll']} is wider than {limit} (innerWidth {sizes['inner']}, device {device_width})")
 
 
 def do_touch_targets(session: Session, value: str) -> None:

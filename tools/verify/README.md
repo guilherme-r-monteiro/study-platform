@@ -29,7 +29,7 @@ Set `EVIDENCE` (evidence folder), `WORK` (scratch folder), `STEP`, `BRANCH` and 
 ## Behavior to know
 
 - `apiseq.py`: `${name}` takes a saved variable first, then an environment variable; an unknown name fails the step. A string that is only `${name}` keeps the type of the value. `expect` and `until` must print exactly `true` under `jq -e`. A `save` expression that gives `null` fails the step.
-- `browse.py`: selectors for `click`, `tap`, `fill`, `upload` and `expect-text` must match one element (Playwright strict mode). `expect-visible`, `expect-visible-within` and `expect-hidden` use the first match. `--fake-mic` with a WebKit profile is a usage error (exit 2). `check:axe` injects `vendor/axe.min.js` (axe-core 4.14.1, MPL-2.0, license in `vendor/axe-core-LICENSE.txt`) and fails on `serious` or `critical` violations.
+- `browse.py`: selectors for `click`, `tap`, `fill`, `upload` and `expect-text` must match one element (Playwright strict mode). `expect-visible`, `expect-visible-within` and `expect-hidden` use the first match. `--fake-mic` with a WebKit profile is a usage error (exit 2). `check:fits-width` compares `scrollWidth` with the smaller of `window.innerWidth` and the device width, because a mobile browser widens `innerWidth` to fit wide content. `check:axe` injects `vendor/axe.min.js` (axe-core 4.14.1, MPL-2.0, license in `vendor/axe-core-LICENSE.txt`) and fails on `serious` or `critical` violations.
 - `report.py`: a step VAL has the id `VAL_DEV_<STEP>_<n>` (or `VAL_DEV_PROTECTED`); other ids are regression VALs. Ids with a `.n` suffix are grouped under the id without it.
 
 ## Tests of the kit
