@@ -1,0 +1,46 @@
+# Verification kit
+
+Tools that an independent verifier runs to accept or reject a roadmap step.
+The full rules are in `docs/roadmap/verification-protocol.md` (section 4 for the tools, section 5 for the report, section 7.1 for the fixtures).
+The kit never imports the `organon` package.
+
+## Install
+
+```bash
+python3.12 -m venv "$WORK/venv" && . "$WORK/venv/bin/activate"
+pip install --quiet -r tools/verify/requirements.txt ebooklib==0.21 python-pptx==1.0.2 pytest==9.2.0
+python -m playwright install --with-deps chromium webkit
+export PATH="$PWD/tools/verify:$PATH"
+```
+
+`jq` 1.7 or later and `curl` must be on the system.
+Set `EVIDENCE` (evidence folder), `WORK` (scratch folder), `STEP`, `BRANCH` and `ORGANON_PORT` as in protocol section 3.
+
+## Tools
+
+| Tool | Use |
+|---|---|
+| `run_val.sh <VAL id> -- <command>` | Runs one command, writes `cmd.txt`, `out.txt`, `exit.txt` under `$EVIDENCE/<VAL id>/` and one line in `$EVIDENCE/results.jsonl`. Returns the exit code of the command. `pipefail` is on. One argument after `--` is a shell string; several arguments run as one command and keep standard input. Exit 2 means a usage error |
+| `serve.sh start` or `stop` | Starts `$SERVE_CMD` (default `organon serve --port $ORGANON_PORT`) in the background and waits up to 60 s for status 200 at `$HEALTH_URL` (default `http://127.0.0.1:$ORGANON_PORT/api/v1/health`). Log: `$EVIDENCE/server.log`. Process id: `$WORK/server.pid` |
+| `apiseq.py <plan.json> [--vars file]` | Runs the API calls of a plan. `--vars` defaults to `$EVIDENCE/vars.json`; saved variables are merged into it. Exit 0 pass, 1 failed step (output names `steps[i]`), 2 bad plan |
+| `browse.py --val <id> [--profiles list] [--fake-mic wav] --do <action> ...` | Runs browser actions on the profiles `desktop`, `phone360`, `pixel7`, `iphone14`. Writes `$EVIDENCE/<id>/browse.json` and screenshots. Exit 0 only when every action passes on every profile |
+| `report.py > $EVIDENCE/report.md` | Writes the verification report from `results.jsonl`. The result is FAIL when any command failed, or when no command ran |
+
+## Behavior to know
+
+- `apiseq.py`: `${name}` takes a saved variable first, then an environment variable; an unknown name fails the step. A string that is only `${name}` keeps the type of the value. `expect` and `until` must print exactly `true` under `jq -e`. A `save` expression that gives `null` fails the step.
+- `browse.py`: selectors for `click`, `tap`, `fill`, `upload` and `expect-text` must match one element (Playwright strict mode). `expect-visible`, `expect-visible-within` and `expect-hidden` use the first match. `--fake-mic` with a WebKit profile is a usage error (exit 2). `check:axe` injects `vendor/axe.min.js` (axe-core 4.14.1, MPL-2.0, license in `vendor/axe-core-LICENSE.txt`) and fails on `serious` or `critical` violations.
+- `report.py`: a step VAL has the id `VAL_DEV_<STEP>_<n>` (or `VAL_DEV_PROTECTED`); other ids are regression VALs. Ids with a `.n` suffix are grouped under the id without it.
+
+## Tests of the kit
+
+```bash
+python -m pytest -q tests/verify_kit
+```
+
+The browser tests (`test_browse.py`) need Chromium and WebKit from `playwright install`.
+
+## Fixture corpus
+
+`tests/fixtures/corpus/` is built by `tools/fixtures/build_corpus.py` (see `LICENSES.md` there). The verifier checks it with `sha256sum --strict -c MANIFEST.sha256` and never rebuilds it.
+Rebuilding gives the same text, audio and structure, but not the same bytes for the PDF and EPUB files, so a rebuild needs a new `MANIFEST.sha256` in the same PR.
