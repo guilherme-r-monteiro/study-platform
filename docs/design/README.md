@@ -1,6 +1,6 @@
 # Screen design (slice 0)
 
-Status: proposal for review by the learner. Date: 2026-12-06.
+Status: approved by the learner on 2026-12-06, see [APPROVAL.md](APPROVAL.md).
 
 This folder holds the screen design step of the [implementation slices](../architecture/implementation-slices.md): mockups of the main screens of the [concept of operations](../concept/concept-of-operations.md) for the phone and the computer, and a small design system.
 The product name is **Organon**.
@@ -9,15 +9,17 @@ The learner approves the mockups and the design system before slice 1 builds the
 | File | What it is |
 |---|---|
 | [index.html](index.html) | Review page: each screen live at phone width and computer width, side by side |
-| [design-system.css](design-system.css) | The design system: tokens (light and dark), components and motion |
+| [tokens.css](tokens.css) | The tokens as custom properties on `:root`, light and dark |
+| [design-system.css](design-system.css) | The components and the motion; it reads the tokens |
 | [design-system.md](design-system.md) | Short guide to the tokens, the components and the motion |
-| [components.html](components.html) | Every token and component in both themes |
+| [design-system.html](design-system.html) | Every token and component in both themes, each component with a `data-component` attribute |
+| [APPROVAL.md](APPROVAL.md) | The approval record of the learner |
 | [references.md](references.md) | Design references and what Organon takes from each |
-| `*.html` | One static mockup per screen |
-| Figma file | Variables, text styles, components and five screens, built from `design-system.css`: https://www.figma.com/design/kPz0QbKdpkBjMwvrdVPqnc |
+| `screens/*.html` | One static mockup per screen |
+| Figma file | Variables, text styles, components and five screens, built from `tokens.css` and `design-system.css`: https://www.figma.com/design/kPz0QbKdpkBjMwvrdVPqnc |
 
 Open `index.html` in a browser. The mockups need no server and no build step, in line with [decision 0019](../decisions/0019-web-stack.md).
-Each mockup uses only `design-system.css` and plain HTML. The card flip, the answer feedback, the checkboxes and the rubric work with CSS only.
+Each mockup uses only `tokens.css`, `design-system.css` and plain HTML. The card flip, the answer feedback, the checkboxes and the rubric work with CSS only.
 The example subject is Spanish. The practice screens use an electronics path (tool frame) and a programming path (code exercise), as journey J9 does.
 
 ## Screens
@@ -39,18 +41,20 @@ Each screen traces to its section in the [section map](../concept/concept-of-ope
 
 | Screen | Sections | Journey steps | What it shows |
 |---|---|---|---|
-| [App shell and all sections](shell.html) | Section map (§2) | J2.1 | Sidebar on the computer; bottom tab bar and More list on the phone. |
-| [Today](today.html) | Today | J2.2, J3.1, J9.1 | The prepared session as ordered tasks, with one main action. |
-| [Review cards and exercise feedback](review.html) | Review cards, Exercises, Tests | J2.3, J2.4, J2.7, J4.4, J4.5, J4.7 | Turn the card, rate it; pick an answer to see the feedback and the source link. |
-| [Read with source links](read.html) | Read, Source link | J2.6, J4.6 | Reading column with page locators, a wide table that scrolls sideways, the unit card and its sources. |
-| [Listen with narration](listen.html) | Listen | J2.6 | Narration text with the current sentence marked, and the fixed playback bar. |
-| [Recall: record, write, history](recall.html) | Record recall, Write, History | J3.1 to J3.9 | Recorder, idea units to mark, written summary, earlier attempts side by side, weak points. |
-| [Practice item with a tool frame](item-tool.html) | Practice, Tests | J4.3, J4.5 (tool item) | Circuit board placeholder in a sandboxed frame, confidence, and check results. |
-| [Code exercise and rubric](item-code.html) | Practice | J9.1 to J9.7 | Editor, visible tests and the hidden count, then a photo with a rubric self-grade. |
-| [Progress](progress.html) | Progress | J3.9, J4.8, J5.7, J6.4 | Daily time with the target as a band in the background, score per part, calibration, weak points. |
-| [Plan and roadmap](plan.html) | Plan | J5.6, J5.7, J6.3 | 14-day roadmap against the target band, the day list, time details and the deadline warning state. |
-| [Path setup](paths.html) | Path setup | J1.13, J6.6 | Paths with the active one, units in order, and deadline, time target and voice settings. |
-| [Sources](corpus.html) | Corpus | J1.13, J8.9 | Unit tree of a source with sizes and page ranges, the list of sources, and the origin record. |
+| [App shell and all sections](screens/shell.html) | Section map (§2) | J2.1 | Sidebar on the computer; bottom tab bar and More list on the phone. |
+| [Today](screens/today.html) | Today | J2.2, J3.1, J9.1 | The prepared session as ordered tasks, with one main action. |
+| [Review cards and exercise feedback](screens/review.html) | Review cards, Exercises, Tests | J2.3, J2.4, J2.7, J4.4, J4.5, J4.7 | Turn the card, rate it; pick an answer to see the feedback and the source link. |
+| [Read with source links](screens/read.html) | Read, Source link | J2.6, J4.6 | Reading column with page locators, a wide table that scrolls sideways, the unit card and its sources. |
+| [Listen with narration](screens/listen.html) | Listen | J2.6 | Narration text with the current sentence marked, and the fixed playback bar. |
+| [Recall: record, write, history](screens/recall.html) | Record recall, Write, History | J3.1 to J3.9 | Recorder, idea units to mark, written summary, earlier attempts side by side, weak points. |
+| [Practice item with a tool frame](screens/item-tool.html) | Practice, Tests | J4.3, J4.5 (tool item) | Circuit board placeholder in a sandboxed frame, confidence, and check results. |
+| [Code exercise and rubric](screens/practice.html) | Practice | J9.1 to J9.7 | Editor, visible tests and the hidden count, then a photo with a rubric self-grade. |
+| [Progress](screens/progress.html) | Progress | J3.9, J4.8, J5.7, J6.4 | Daily time with the target as a band in the background, score per part, calibration, weak points. |
+| [Plan and roadmap](screens/plan.html) | Plan | J5.6, J5.7, J6.3 | 14-day roadmap against the target band, the day list, time details and the deadline warning state. |
+| [Path setup](screens/paths.html) | Path setup | J1.13, J6.6 | Paths with the active one, units in order, and deadline, time target and voice settings. |
+| [Item in a frame](screens/item.html) | Exercises, Tests | J4.3, J4.5 | A choice item with the confidence control, the feedback with the correct answer and the source link, and the flag. |
+| [Plugin confirmation](screens/plugins.html) | Path setup | J1.13 | Each plugin that waits, with its server parts, license, check report, and the buttons Confirm and Reject. |
+| [Sources](screens/corpus.html) | Corpus | J1.13, J8.9 | Unit tree of a source with sizes and page ranges, the list of sources, and the origin record. |
 
 Sections without a mockup of their own: Watch uses the playback bar of Listen with the video above it; Debate uses the Write box; History is in the Recall screen (attempts side by side) and the Progress screen (weak points); Tests use the item card of the Review screen with the confidence control of the tool item.
 

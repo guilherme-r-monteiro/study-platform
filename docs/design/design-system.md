@@ -2,8 +2,8 @@
 
 Status: proposal for review. Date: 2026-12-06.
 
-The design system is one file: [design-system.css](design-system.css). Each mockup uses only this file and plain HTML.
-The page [components.html](components.html) shows every token and component in the light and the dark theme.
+The design system has two files: [tokens.css](tokens.css) for the tokens and [design-system.css](design-system.css) for the components. Each mockup uses only these files and plain HTML.
+The page [design-system.html](design-system.html) shows every token and component in the light and the dark theme.
 The direction comes from the [design references](references.md).
 The Figma file holds the same tokens as variables, the text styles, the core components and five screens: https://www.figma.com/design/kPz0QbKdpkBjMwvrdVPqnc
 In Figma, the light and dark tokens are two collections with the same names, because the starter plan allows one mode for each collection. Today on the computer plays the progress fill and the card entry with the motion tokens.
@@ -132,4 +132,4 @@ Under `prefers-reduced-motion: reduce`: rise and pop become fades; the card flip
 
 ## 5. Use in slice 1
 
-Slice 1 copies `design-system.css` into the web interface as the token and component layer. Each section module uses these classes. A new component goes into this file and into `components.html` first.
+Slice 1 copies `tokens.css` and `design-system.css` into the web interface as the token and component layer. Each section module uses these classes. A new component goes into this file and into `design-system.html` first.
