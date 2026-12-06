@@ -2,193 +2,218 @@
 
 Status: proposal for review. Date: 2026-12-06.
 
-## 1. Stakeholders
+## 1. Stakeholder
 
-| Stakeholder | Who | Main concern |
-|---|---|---|
-| Learner | The person who studies. Today: one family member who prepares for the PSCPP exam (November 2027) | Learn a subject in the time available and see the progress |
-| Learning-path author | The person who sets up a new learning path with Claude. Can be the learner | Turn a corpus and a goal into a learning path without a platform change |
-| Public user | A person who installs the platform from GitHub in the future | Install it, set up own learning paths, keep own data private |
-| Contributor | A person who adds a platform feature in the future | Add a feature once, for all learning paths, with tests |
+The platform has one stakeholder: the **learner**.
 
-The current PSCPP installation and its data are a concern of the learner.
+The learner studies a subject for personal interest, for a goal, or for a deadline.
+The learner most likely works with an AI agent of their choice, from any vendor.
+The agent uses the backend API of the platform to set up and update learning paths.
+The learner uses the platform on a computer and on a phone to study.
 
-## 2. Requirements
+## 2. Workflow
 
-Each requirement is an EARS statement. "The platform" is the study platform in this repository.
+```mermaid
+flowchart LR
+    install[Install from GitHub] --> collect[Agent collects the corpus]
+    collect --> structure[Platform structures the corpus]
+    structure --> path[Learner and agent define the learning path]
+    path --> study[Learner studies and gives input]
+    study --> record[Platform records and compares the input]
+    record --> adapt[Platform adapts the roadmap]
+    adapt --> study
+    record --> path
+```
 
-### Learner
+## 3. Requirements
 
-| Id | Requirement |
-|---|---|
-| `REQ_STUDY_ChooseLearningPath` | The platform shall let the learner choose which installed learning path to study. |
-| `REQ_STUDY_SetTimeBudget` | The platform shall let the learner set how much time to study on each day. |
-| `REQ_STUDY_AdaptPlanToTime` | When a study session ends, the platform shall adapt the study plan to the time that the learner really spent. |
-| `REQ_STUDY_ActiveReading` | The platform shall let the learner read the corpus of the learning path on a computer and on a phone, and shall record the reading. |
-| `REQ_STUDY_ActiveRecall` | When the learner reviews a topic, the platform shall ask the learner to recall the topic before the review and shall record how much the learner recalled. |
-| `REQ_STUDY_SpacedRepetition` | The platform shall schedule each item and each topic for review at intervals that grow with retention. |
-| `REQ_STUDY_PracticeTests` | The platform shall let the learner take practice tests and shall grade each answer at once. |
-| `REQ_STUDY_TrackProgress` | The platform shall show the performance of the learner over time, for each part of the learning path. |
-| `REQ_STUDY_TraceableNumbers` | The platform shall show only values that the learner can trace to recorded study events. |
-| `REQ_STUDY_StudyWithoutLLM` | The platform shall run study sessions, scheduling, recall, tests and progress without an LLM. |
-| `REQ_STUDY_KeepExistingData` | While the platform changes, the platform shall keep the PSCPP installation usable with all its recorded data. |
-| `REQ_STUDY_PrivateLocalData` | The platform shall keep study data, corpus files and recordings on the computer of the learner. |
-| `REQ_STUDY_OwnRecordings` | Where a learning path uses audio, the platform shall let the learner record, play and transcribe recordings on the computer of the learner. |
+Each requirement is an EARS statement.
+"The platform" is the study platform in this repository.
+"The agent" is the AI agent that the learner uses.
 
-### Learning-path author
+### Installation and access
 
 | Id | Requirement |
 |---|---|
-| `REQ_STUDY_BlueprintContract` | The platform shall define the format, the contract and the setup steps that a new learning path fills. |
-| `REQ_STUDY_NoPlatformChangeForPath` | When a new learning path is set up, the platform shall need no change to its code. |
-| `REQ_STUDY_SetupWithClaude` | The platform shall let the author set up a learning path with Claude through a defined set of setup tools. |
-| `REQ_STUDY_ClaudeSetupOnly` | The platform shall give Claude access to setup operations only. |
-| `REQ_STUDY_ValidateBeforeUse` | If a learning-path definition has an error, then the platform shall refuse the definition and report each error. |
-| `REQ_STUDY_ExtendPath` | When the author changes an active learning path, the platform shall keep the study history of the learner. |
+| `REQ_STUDY_LocalInstall` | The platform shall install from its GitHub repository and run on the computer of the learner. |
+| `REQ_STUDY_PhoneAccess` | The platform shall be available on the phone of the learner through a private network (VPN). |
+| `REQ_STUDY_AgentApi` | The platform shall provide a backend API that the agent uses to collect the corpus, build learning paths and read the records. |
 
-### Public user
+### Corpus
 
 | Id | Requirement |
 |---|---|
-| `REQ_STUDY_SimpleInstall` | The platform shall run on one computer with one command, with no external service. |
-| `REQ_STUDY_PublicRepository` | The platform shall have English documentation and no personal or copyrighted data in its repository. |
+| `REQ_STUDY_CollectCorpus` | The platform shall provide tools that download sources (books, PDFs, audiobooks, courses, videos) and keep them as the raw corpus of a subject. |
+| `REQ_STUDY_SourceOrigin` | When a source enters the corpus, the platform shall record its origin. |
+| `REQ_STUDY_StructureCorpus` | The platform shall structure the raw corpus into units that a learning path uses. |
+| `REQ_STUDY_TraceToSource` | The platform shall link each learning item to the part of the corpus that it comes from. |
 
-### Contributor
+### Learning path
 
 | Id | Requirement |
 |---|---|
-| `REQ_STUDY_EasyFeatureAddition` | The platform shall let a contributor add a feature once for all learning paths, with tests that need no running service. |
+| `REQ_STUDY_PathFormat` | The platform shall define the format of a learning path, and shall accept each learning path that the agent writes in that format. |
+| `REQ_STUDY_GoalShapedPath` | The platform shall keep the goal of the learner with each learning path, and the path shall contain the parts of the corpus that the goal needs. |
+| `REQ_STUDY_ValidatedTechniques` | The platform shall schedule reviews with spaced repetition and shall start each review with active recall. |
 
-## 3. Acceptance scenarios
+### Study and input
+
+| Id | Requirement |
+|---|---|
+| `REQ_STUDY_StudySections` | The platform shall provide study sections to read, listen, watch and review cards. |
+| `REQ_STUDY_InputSections` | The platform shall provide input sections to record active recall, write, do exercises, take tests and debate freely. |
+| `REQ_STUDY_StructuredInput` | When the learner gives an input, the platform shall store it in a structured form, linked to the learning item and to the corpus. |
+| `REQ_STUDY_CompareInputs` | The platform shall show the inputs of the learner for the same item in time order, to find weak points and to measure understanding. |
+| `REQ_STUDY_ReadyAhead` | The platform shall prepare the material and the questions of the next sessions ahead of time, so that a session starts at once on the phone. |
+
+### Progress and time
+
+| Id | Requirement |
+|---|---|
+| `REQ_STUDY_ProgressViews` | The platform shall show the progress of the learner over time, for each part of the learning path. |
+| `REQ_STUDY_TimeTarget` | The platform shall keep a time target and the actual study time in the background, and shall show both values when the learner asks. |
+| `REQ_STUDY_AdaptRoadmap` | When the actual study time is less than the time target, the platform shall restructure the roadmap to fit the actual time. |
+| `REQ_STUDY_DeadlineWarning` | Where a learning path has a deadline, when the learner is not on track for the deadline, the platform shall warn the learner and suggest the daily time needed. |
+
+### Records for the agent
+
+| Id | Requirement |
+|---|---|
+| `REQ_STUDY_LearnerRecord` | The platform shall keep a record of the subject and of the learner (goal, inputs, progress), and shall give the agent access to both through the API. |
+
+## 4. Acceptance scenarios
 
 Each scenario names the requirements it validates.
+The "Then" steps are checks in the browser, so a Playwright test can drive each scenario.
+The examples use Spanish as the subject.
 
 ```gherkin
-Feature: Learner
-  # VAL_STUDY_SwitchPath validates REQ_STUDY_ChooseLearningPath
-  Scenario: VAL_STUDY_SwitchPath
-    Given two active learning paths "pscpp" and "test-path"
-    When the learner selects "test-path" in the web UI
-    Then the reader, the plan, the reviews and the progress show only "test-path" data
+Feature: Learning path setup
 
-  # VAL_STUDY_PlanFitsBudget validates REQ_STUDY_SetTimeBudget
-  Scenario: VAL_STUDY_PlanFitsBudget
-    Given the learner sets a budget of 30 minutes for Monday
-    When the learner opens the plan on a Monday
-    Then the sum of the estimated minutes of the planned tasks is 30 or less
+  # VAL_STUDY_SetUpPathWithAgent validates REQ_STUDY_LocalInstall, REQ_STUDY_AgentApi,
+  #   REQ_STUDY_CollectCorpus, REQ_STUDY_SourceOrigin, REQ_STUDY_StructureCorpus,
+  #   REQ_STUDY_PathFormat, REQ_STUDY_GoalShapedPath
+  Scenario: VAL_STUDY_SetUpPathWithAgent
+    Given the platform is installed from GitHub and runs on the computer of the learner
+    And the learner asks the agent to set up a Spanish learning path for travel
+    When the agent downloads a book, a PDF, an audiobook and a video through the API
+    And the agent structures the corpus and writes the learning path through the API
+    Then the browser shows the "Spanish" learning path with the goal "travel"
+    And the corpus page lists the 4 sources, each with its origin
+    And each source shows its units
+    And the first study session can start
 
-  # VAL_STUDY_PlanAdapts validates REQ_STUDY_AdaptPlanToTime
-  Scenario: VAL_STUDY_PlanAdapts
-    Given a budget of 30 minutes per day
-    And the learner studied 15 active minutes per day for 14 days
-    When the planner projects the next 60 days
-    Then the projected capacity per day is less than 30 minutes
-    And each projected task shows the numbers that produced it
+  # VAL_STUDY_GoalShapesPath validates REQ_STUDY_GoalShapedPath, REQ_STUDY_PathFormat
+  Scenario: VAL_STUDY_GoalShapesPath
+    Given a Spanish corpus with units for travel and units for a written test
+    When the agent writes one learning path with the goal "travel"
+    And the agent writes one learning path with the goal "written test"
+    Then each learning path shows its goal
+    And each learning path contains only the units that its goal needs
 
-  # VAL_STUDY_ReadOnPhone validates REQ_STUDY_ActiveReading
-  Scenario: VAL_STUDY_ReadOnPhone
-    Given a unit with text in the active learning path
-    When the learner opens the unit on a phone and reads it for 2 minutes
-    Then the text fits the screen width
-    And a reading row with about 120 seconds is recorded for the unit
+  # VAL_STUDY_ItemTracesToSource validates REQ_STUDY_TraceToSource, REQ_STUDY_SourceOrigin
+  Scenario: VAL_STUDY_ItemTracesToSource
+    Given a Spanish learning path with questions and cards
+    When the learner opens the source link of a question
+    Then the browser shows the unit of the corpus that the question comes from
+    And the unit shows the origin of its source
 
-  # VAL_STUDY_RecallRecorded validates REQ_STUDY_ActiveRecall
-  Scenario: VAL_STUDY_RecallRecorded
-    Given a topic that is due
-    When the learner finishes the review with recall 60 percent and rating "good"
-    Then a cycle event with recall 0.6 and rating "good" is recorded
-    And the next due date of the topic is computed from that recall
+Feature: Study
 
-  # VAL_STUDY_IntervalsGrow validates REQ_STUDY_SpacedRepetition
-  Scenario: VAL_STUDY_IntervalsGrow
-    Given a new flashcard
-    When the learner rates it "good" three times when it is due
-    Then each interval is longer than the one before
+  # VAL_STUDY_PhoneSession validates REQ_STUDY_PhoneAccess, REQ_STUDY_ReadyAhead,
+  #   REQ_STUDY_StudySections
+  Scenario: VAL_STUDY_PhoneSession
+    Given a Spanish learning path with prepared sessions
+    And the agent is not connected
+    When the learner opens the platform on a phone through the private network
+    Then the next session starts at once
+    And the session has sections to read, listen, watch and review cards
+    And the pages fit the screen of the phone
 
-  # VAL_STUDY_TestGradedAtOnce validates REQ_STUDY_PracticeTests, REQ_STUDY_StudyWithoutLLM
-  Scenario: VAL_STUDY_TestGradedAtOnce
-    Given a practice test with mcq, cloze and free_recall items
-    When the learner submits the answers
-    Then every answer has a score or a self-rating before the result page opens
-    And no network request leaves the computer
+  # VAL_STUDY_SpacedReview validates REQ_STUDY_ValidatedTechniques
+  Scenario: VAL_STUDY_SpacedReview
+    Given a new Spanish card
+    When the card is due
+    Then the platform asks the learner to recall the answer before it shows the answer
+    When the learner rates the card "good" on three due dates
+    Then each review interval is longer than the one before
 
-  # VAL_STUDY_ProgressSeries validates REQ_STUDY_TrackProgress, REQ_STUDY_TraceableNumbers
-  Scenario: VAL_STUDY_ProgressSeries
-    Given test answers on 3 different weeks
-    When the learner opens the progress of a source
-    Then the screen shows the score per week
-    And each score equals right answers divided by answers in the database
+  # VAL_STUDY_InputsStoredAndCompared validates REQ_STUDY_InputSections,
+  #   REQ_STUDY_StructuredInput, REQ_STUDY_CompareInputs
+  Scenario: VAL_STUDY_InputsStoredAndCompared
+    Given a Spanish unit about verbs in the past tense
+    When the learner records an audio recall of the unit
+    And the learner writes a summary of the unit
+    And the learner does the exercises and the test of the unit
+    And one week later the learner does the same inputs again
+    Then the history of the unit shows each input with its date, its item and its source link
+    And the history shows the two attempts side by side
+    And the items with the most wrong answers appear as weak points
 
-  # VAL_STUDY_PscppUnchanged validates REQ_STUDY_KeepExistingData
-  Scenario: VAL_STUDY_PscppUnchanged
-    Given a copy of the PSCPP database before a migration
-    When the migration runs
-    Then a backup that passes the integrity check exists
-    And the PSCPP screens show the same counts, scores and agenda as before
+  # VAL_STUDY_FreeDebate validates REQ_STUDY_InputSections, REQ_STUDY_StructuredInput
+  Scenario: VAL_STUDY_FreeDebate
+    Given a Spanish unit about ordering food
+    When the learner writes a free debate about the unit
+    Then the debate is stored with its date and linked to the unit
 
-  # VAL_STUDY_DataStaysLocal validates REQ_STUDY_PrivateLocalData
-  Scenario: VAL_STUDY_DataStaysLocal
-    Given the platform runs
-    Then the server listens on 127.0.0.1 only
-    And the database, corpus and recordings are files on the local disk
+  # VAL_STUDY_ProgressOverTime validates REQ_STUDY_ProgressViews
+  Scenario: VAL_STUDY_ProgressOverTime
+    Given test answers of the learner on 3 different weeks
+    When the learner opens the progress page
+    Then the page shows the score per week for each part of the learning path
 
-  # VAL_STUDY_RecordAndTranscribe validates REQ_STUDY_OwnRecordings
-  Scenario: VAL_STUDY_RecordAndTranscribe
-    Given a learning path with audio enabled and language "es"
-    When the learner records 1 minute on a unit
-    Then the recording plays in the platform
-    And a local transcription in "es" is linked to the unit
+Feature: Time and roadmap
 
-Feature: Learning-path author
-  # VAL_STUDY_BlueprintDocumented validates REQ_STUDY_BlueprintContract
-  Scenario: VAL_STUDY_BlueprintDocumented
-    When the author asks for the blueprint schema and the catalog
-    Then each blueprint file has a JSON Schema
-    And each catalog part lists its options
+  # VAL_STUDY_ShortfallRestructures validates REQ_STUDY_TimeTarget, REQ_STUDY_AdaptRoadmap
+  Scenario: VAL_STUDY_ShortfallRestructures
+    Given a Spanish learning path with a time target of 30 minutes per day and no deadline
+    And the learner studied 15 minutes per day for 14 days
+    When the learner opens the roadmap
+    Then the roadmap fits 15 minutes per day
+    And the page shows no message that the learner is behind
+    When the learner opens the time details
+    Then the page shows the target of 30 minutes and the actual value of 15 minutes
 
-  # VAL_STUDY_TestPathWithoutCode validates REQ_STUDY_NoPlatformChangeForPath, REQ_STUDY_SetupWithClaude
-  Scenario: VAL_STUDY_TestPathWithoutCode
-    Given the platform at a fixed commit
-    When Claude sets up the Spanish test path only with the setup tools
-    Then the learning path is active
-    And the platform code at that commit has no change
+  # VAL_STUDY_DeadlineWarning validates REQ_STUDY_DeadlineWarning, REQ_STUDY_TimeTarget
+  Scenario: VAL_STUDY_DeadlineWarning
+    Given a Spanish learning path with a test deadline in 60 days
+    And the learner studies less time than the path needs to finish before the deadline
+    When the learner opens the roadmap
+    Then the page warns that the learner is not on track for the deadline
+    And the page suggests the daily time needed to finish before the deadline
 
-  # VAL_STUDY_McpSetupOnly validates REQ_STUDY_ClaudeSetupOnly
-  Scenario: VAL_STUDY_McpSetupOnly
-    When a client lists the MCP tools
-    Then every tool belongs to the setup group
+Feature: Records for the agent
 
-  # VAL_STUDY_InvalidBlueprintRefused validates REQ_STUDY_ValidateBeforeUse
-  Scenario: VAL_STUDY_InvalidBlueprintRefused
-    Given a blueprint with an item that has an unknown kind
-    When the author runs path.apply
-    Then the database does not change
-    And the report names the file, the line and the rule
-
-  # VAL_STUDY_UpdateKeepsHistory validates REQ_STUDY_ExtendPath
-  Scenario: VAL_STUDY_UpdateKeepsHistory
-    Given an active learning path with attempts on item "q1"
-    When the author removes "q1" from the blueprint and applies it
-    Then "q1" is retired
-    And its attempts are still in the database and in past progress
-
-Feature: Public user and contributor
-  # VAL_STUDY_OneCommandStart validates REQ_STUDY_SimpleInstall
-  Scenario: VAL_STUDY_OneCommandStart
-    Given a clean computer with Python
-    When the user installs the requirements and runs one start command
-    Then the platform opens with no other service running
-
-  # VAL_STUDY_RepositoryClean validates REQ_STUDY_PublicRepository
-  Scenario: VAL_STUDY_RepositoryClean
-    When the repository is checked before a public release
-    Then the documentation is in English
-    And no database, corpus file, recording or course material is tracked by git
-
-  # VAL_STUDY_FeatureOnce validates REQ_STUDY_EasyFeatureAddition
-  Scenario: VAL_STUDY_FeatureOnce
-    Given a new operation with its input and output models and its tests
-    When the contributor registers it
-    Then it is available in the CLI and the HTTP API for every learning path
-    And its tests pass with no running server
+  # VAL_STUDY_AgentReadsRecords validates REQ_STUDY_LearnerRecord, REQ_STUDY_AgentApi
+  Scenario: VAL_STUDY_AgentReadsRecords
+    Given a Spanish learning path with two weeks of inputs
+    When the agent reads the records through the API
+    Then the agent gets the corpus, the goal, the inputs and the progress of the learner
+    When the agent adds questions about the weak points through the API
+    Then the browser shows the new questions in the next session
 ```
+
+## 5. Coverage
+
+| Requirement | Scenarios |
+|---|---|
+| `REQ_STUDY_LocalInstall` | `VAL_STUDY_SetUpPathWithAgent` |
+| `REQ_STUDY_PhoneAccess` | `VAL_STUDY_PhoneSession` |
+| `REQ_STUDY_AgentApi` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_AgentReadsRecords` |
+| `REQ_STUDY_CollectCorpus` | `VAL_STUDY_SetUpPathWithAgent` |
+| `REQ_STUDY_SourceOrigin` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_ItemTracesToSource` |
+| `REQ_STUDY_StructureCorpus` | `VAL_STUDY_SetUpPathWithAgent` |
+| `REQ_STUDY_TraceToSource` | `VAL_STUDY_ItemTracesToSource` |
+| `REQ_STUDY_PathFormat` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_GoalShapesPath` |
+| `REQ_STUDY_GoalShapedPath` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_GoalShapesPath` |
+| `REQ_STUDY_ValidatedTechniques` | `VAL_STUDY_SpacedReview` |
+| `REQ_STUDY_StudySections` | `VAL_STUDY_PhoneSession` |
+| `REQ_STUDY_InputSections` | `VAL_STUDY_InputsStoredAndCompared`, `VAL_STUDY_FreeDebate` |
+| `REQ_STUDY_StructuredInput` | `VAL_STUDY_InputsStoredAndCompared`, `VAL_STUDY_FreeDebate` |
+| `REQ_STUDY_CompareInputs` | `VAL_STUDY_InputsStoredAndCompared` |
+| `REQ_STUDY_ReadyAhead` | `VAL_STUDY_PhoneSession` |
+| `REQ_STUDY_ProgressViews` | `VAL_STUDY_ProgressOverTime` |
+| `REQ_STUDY_TimeTarget` | `VAL_STUDY_ShortfallRestructures`, `VAL_STUDY_DeadlineWarning` |
+| `REQ_STUDY_AdaptRoadmap` | `VAL_STUDY_ShortfallRestructures` |
+| `REQ_STUDY_DeadlineWarning` | `VAL_STUDY_DeadlineWarning` |
+| `REQ_STUDY_LearnerRecord` | `VAL_STUDY_AgentReadsRecords` |
