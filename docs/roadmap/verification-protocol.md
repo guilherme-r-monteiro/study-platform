@@ -56,6 +56,24 @@ Before step S01A merges, the package `organon` does not exist. For steps D0 and 
 
 Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setup` after the install. `organon setup` downloads the model files once into `$ORGANON_HOME/models` and checks their hashes.
 
+### 3.1 Run the verification on GitHub Actions
+
+The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 30 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control. Do not run it on a no-service computer.
+
+Start the run, wait for it and download the evidence:
+
+```bash
+gh workflow run verify.yml --repo guilherme-r-monteiro/study-platform -f step=<STEP> -f ref=<sha or branch>
+sleep 5
+run_id=$(gh run list --repo guilherme-r-monteiro/study-platform --workflow verify.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run watch "$run_id" --repo guilherme-r-monteiro/study-platform --exit-status
+gh run download "$run_id" --repo guilherme-r-monteiro/study-platform --name "verify-<STEP>-$run_id" --dir "$EVIDENCE"
+```
+
+Read the raw artifact: `report.md`, the folders `<VAL id>/` with `cmd.txt`, `out.txt` and `exit.txt`, the screenshots, `server.log`. Do not read the notes of the builder. A run that ends red, or a step of the run that cannot start, fails the step.
+
+A pull request also starts the workflow. It verifies the step in the branch name `fm/organon-<step>`; for any other branch it verifies F0 only. The VAL commands come from the step files (`tools/verify/extract_vals.py`): a `limit: chromium-only` or `limit: webkit-only` line before a block sets `VAL_PROFILES` for that block. A `limit: step-local` command is not skipped in the regression set; the step file text says how to handle it.
+
 ## 4. The verification kit
 
 Step F0 builds the kit in `tools/verify/`. The kit is the only code that the verifier runs apart from the platform and its tests.
