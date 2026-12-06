@@ -23,6 +23,7 @@ The architecture that uses these decisions is in [../architecture/](../architect
 | [0021](0021-plan-from-measured-time-and-simulation.md) | Plan from the measured time, with retention and new work from a workload simulation | The time and roadmap requirements | proposed |
 | [0022](0022-phone-access-over-tailscale.md) | Phone access through Tailscale; agent writes only from the computer | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess` | proposed |
 | [0023](0023-name-organon-and-apache-license.md) | The project is named Organon and is licensed under Apache-2.0 | Repository convention; `SYS_STUDY_InstallFromRepo` | accepted |
+| [0024](0024-large-packages-on-demand.md) | Docling, the FSRS optimizer and PyTorch install only when a subject needs them | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_FormulaExtraction`, `SYS_STUDY_UnitFigures`, `SYS_STUDY_SubjectParameters` | accepted |
 
 ## Superseded decisions
 

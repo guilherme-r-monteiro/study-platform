@@ -37,7 +37,7 @@ flowchart TB
 
 1. New features write new tables only: `time_target`, `activity`, `unit_schedule`, `prepared_session`, `plan_day`, `item_flag`, `grade`, `unit_card`, `citation`, `narration`.
 2. New subjects use the new tables from the start. The same service code runs on both, because the existing subject shows the same names through views.
-3. The unit recall model starts for the existing subject from its history. Each recorded review cycle with a recall seeds the FSRS state of the units of its topic. The recall percentage maps to a rating. The existing agenda stays in use until the learner switches.
+3. The existing subject keeps its current agenda until the learner asks to move it to the FSRS unit recall (learner decision of 2026-12-06). The move is an action in the web interface. It seeds the FSRS state of the units of each topic from each recorded review cycle with a recall; the recall percentage maps to a rating. The switch of §4 does not move it.
 
 ### Switch
 

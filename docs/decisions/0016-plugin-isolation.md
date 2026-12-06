@@ -15,6 +15,16 @@ A plugin view must not read the session, call the API or send data to the networ
 - **Server parts** run in one worker process per plugin, with JSON lines on standard input and output. The worker gets a clean environment and the plugin folder as its working folder. Each request has a time limit, and a memory limit where the operating system has one.
 - The server part is not a security sandbox. The contract prefers browser parts and grade recipes. The install response names each server part.
 
+## Update 2026-12-06: confirmation of server parts
+
+The learner decided that a plugin with a server part needs a confirmation in the web interface before it can run.
+
+- `install_plugin` installs and checks such a plugin as before, but registers it with the state `awaiting_confirmation` and names each server part in the response.
+- `enable_plugin` refuses a plugin in this state with the typed error `plugin_not_confirmed` (status 409).
+- The web interface lists the plugins that wait for a confirmation, with their server parts, their license and the report of the checks. The learner confirms or rejects each one. Only the operation `confirm_plugin`, sent from the web interface of the computer, changes the state to `confirmed`.
+- `confirm_plugin` refuses requests that come through the private network (the Tailscale identity headers) and requests without the `Origin` of the server. This stops an accidental confirmation by an agent. It is not a security boundary against an agent that sends forged headers.
+- A plugin without a server part needs no confirmation.
+
 ## Alternatives
 
 - **Run plugin modules in the page.** Simple, but a plugin can read the session and call the API.
@@ -24,4 +34,4 @@ A plugin view must not read the session, call the API or send data to the networ
 ## Consequences
 
 - A plugin view or tool cannot leak data or change records.
-- The learner must trust a plugin with a server part, as with an editor extension.
+- The learner must trust a plugin with a server part, as with an editor extension, and confirms it in the web interface before it runs.

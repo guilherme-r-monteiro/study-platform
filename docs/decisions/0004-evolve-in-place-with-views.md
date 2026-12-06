@@ -6,6 +6,8 @@ Satisfies: no system requirement. This decision answers the constraint that the 
 
 Updated 2026-12-06: the existing database becomes one subject ([0013](0013-one-database-per-subject.md)).
 
+Updated 2026-12-06: the existing subject keeps its current agenda (topic cycles of `pscpp/agenda.py`) until the learner asks to move it to the FSRS unit recall. The move is an explicit action of the learner in the web interface. It seeds the FSRS states of the units from the cycle history at that time. The switch to the new interface does not move it.
+
 ## Context
 
 The learner uses the PSCPP platform every day until the exam in November 2027. The code is Portuguese, with tables such as `questao`, `resposta`, `giro_evento`, `biblio_secao`. A rewrite would stop that use or create two systems to keep in step.
