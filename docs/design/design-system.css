@@ -237,7 +237,7 @@ a {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 36px;
+  min-height: var(--touch-min);
   padding: 6px var(--s-3);
   border-radius: var(--r-sm);
   color: var(--nav-text);
@@ -1794,14 +1794,12 @@ a {
 
 @keyframes rise-in {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
 }
 
 @keyframes pop-in {
   from {
-    opacity: 0;
     transform: scale(0.96) translateY(4px);
   }
 }
@@ -2294,10 +2292,9 @@ input.visually-hidden {
 
 .locator,
 a.small,
-p a:not([class]),
-li a:not([class]),
+.main a:not([class]),
 .notice a {
-  padding: 12px 8px;
+  padding: 16px 8px;
   margin: 0 -8px;
 }
 
@@ -2338,9 +2335,9 @@ li a:not([class]),
 .seg input,
 .levels input {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
   margin: 0;
   opacity: 0;
   cursor: pointer;
