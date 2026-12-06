@@ -5,14 +5,20 @@ Status: proposal for review. Date: 2026-12-06.
 Each system requirement derives from one or more stakeholder requirements in [stakeholder-requirements.md](stakeholder-requirements.md).
 Each requirement is one EARS statement.
 
-Terms:
+## Glossary
 
-- "The platform" is the study platform in this repository: the server, the web interface and the API.
-- "The agent" is the AI agent that the learner uses.
-- A **source** is one book, PDF, audio file, course or video in the corpus.
-- A **unit** is one part of a source (a chapter, a section, a page range or a time range).
-- A **learning item** is one card, question or exercise of a learning path.
-- An **input** is one answer, recording, text or rating that the learner gives.
+| Term | Meaning |
+|---|---|
+| Platform | The study platform in this repository: the server, the web interface and the API. |
+| Agent | The AI agent that the learner uses. |
+| Source | One book, PDF, web page, audio file, course or video that the learner or the agent adds. |
+| Corpus | All the sources of one subject, as raw files and as extracted text. |
+| Unit | One part of a source that the platform stores, shows, searches and links as one piece: a section of a document or a time range of a recording. A unit has its text, its title, its exact source location (file and page range, or file and time range) and its parent unit. Units nest: a chapter unit contains its section units. |
+| Learning item | One card, question or exercise that tests the content of one or more units. |
+| Learning path | An ordered list of units and learning items that a goal needs, with the goal, an optional deadline and the time target. |
+| Input | One answer, recording, text or rating that the learner gives. |
+
+Example: a Spanish grammar book is a source. Its chapter 4, "The past tenses", is a unit. Section 4.2, "Preterite of regular verbs", on PDF pages 58 to 61, is a unit with chapter 4 as its parent. The card "hablar, yo, preterite → hablé" is a learning item linked to section 4.2.
 
 Verification methods: **T** test (automatic and offline), **D** demonstration, **I** inspection, **A** analysis.
 
@@ -32,7 +38,6 @@ flowchart TB
     progress --> path
     input --> agent[Records for the agent]
     agent --> path
-    methods[Learning methods document] --> path
 ```
 
 ## 2. Installation and access
@@ -52,14 +57,20 @@ flowchart TB
 
 ## 3. Corpus
 
+These requirements state what the corpus processing gives the agent.
+The processing and retrieval technique (for example, retrieval-augmented generation with hybrid search) is selected in the architecture, after a study that a separate research task does now.
+
 | Id | Requirement | Derives from | Verification |
 |---|---|---|---|
 | `SYS_STUDY_SourceDownload` | The platform shall provide tools that download a source from a URL or import it from a local file, for books, PDFs, audio, courses and videos. | `REQ_STUDY_CollectCorpus` | T |
 | `SYS_STUDY_RawCorpus` | The platform shall keep each source file unchanged in the raw corpus of its subject. | `REQ_STUDY_CollectCorpus` | T |
 | `SYS_STUDY_OriginRecord` | When a source enters the corpus, the platform shall record its title, its type, its URL or file path, the date of entry and a hash of its content. | `REQ_STUDY_SourceOrigin` | T |
-| `SYS_STUDY_TextExtraction` | The platform shall convert each source to text: document text with page numbers, and a transcript with time stamps for audio and video. | `REQ_STUDY_StructureCorpus` | T |
-| `SYS_STUDY_UnitSplit` | The platform shall split the text of each source into units, each with a title, a position in the source and a parent unit. | `REQ_STUDY_StructureCorpus` | T |
-| `SYS_STUDY_CorpusSearch` | The platform shall search the corpus by exact words and by meaning, and shall return each match with its unit and its position in the source. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_TextExtraction` | The platform shall extract the text of each source type: the text of documents with page numbers, and a transcript with time stamps for audio and video. | `REQ_STUDY_StructureCorpus` | T |
+| `SYS_STUDY_UnitSplit` | The platform shall split the text of each source into units, each with its text, its title, its exact source location and its parent unit. | `REQ_STUDY_StructureCorpus` | T |
+| `SYS_STUDY_CorpusOutline` | The API shall return the outline of a source as a tree of units, each with its id, its title, its source location and its text size. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_UnitRead` | The API shall return the text of a unit, or a part of it, by the unit id and a range. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_CorpusSearch` | The API shall provide a search over the corpus that takes a query and returns the matching units in rank order, each with its text, its source and its exact source location. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_SearchResultSize` | The platform shall limit the text of each search result to a configured size, 1,000 tokens by default, so that the results fit the context of an agent. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
 | `SYS_STUDY_ItemSourceLink` | The platform shall store with each learning item the unit and the position in the source that the item comes from. | `REQ_STUDY_TraceToSource` | T |
 | `SYS_STUDY_SourceLinkView` | When the learner opens the source link of a learning item, the web interface shall show the text of the unit and the origin of its source. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_SourceOrigin` | T |
 
@@ -149,24 +160,16 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 | `SYS_STUDY_LearnerRecordApi` | The API shall return the record of the learner for a learning path: the goal, the inputs with their grades, the progress values, the review states and the study time. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi` | T |
 | `SYS_STUDY_AgentItems` | When the agent adds learning items through the API, the platform shall link each item to its unit and shall include the items in the next prepared session. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi`, `REQ_STUDY_ReadyAhead` | T |
 
-## 9. Learning methods
-
-| Id | Requirement | Derives from | Verification |
-|---|---|---|---|
-| `SYS_STUDY_MethodsDocument` | The repository shall document each learning method and strategy that the platform uses in [../learning-methods.md](../learning-methods.md), with its evidence source and the system requirements that use it. | `REQ_STUDY_CurrentLearningMethods` | I |
-| `SYS_STUDY_MethodsReviewDate` | The learning methods document shall state the date of its last review and the target date of its next review. | `REQ_STUDY_CurrentLearningMethods` | I |
-| `SYS_STUDY_MethodsReview` | When the target review date of the learning methods document is reached, the web interface shall show a notice that the review is due, with a link to the document. | `REQ_STUDY_CurrentLearningMethods` | T |
-
-## 10. Coverage of stakeholder requirements
+## 9. Coverage of stakeholder requirements
 
 | Stakeholder requirement | System requirements |
 |---|---|
 | `REQ_STUDY_LocalInstall` | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData` |
 | `REQ_STUDY_PhoneAccess` | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout` |
-| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText` |
+| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize` |
 | `REQ_STUDY_CollectCorpus` | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus` |
 | `REQ_STUDY_SourceOrigin` | `SYS_STUDY_OriginRecord`, `SYS_STUDY_SourceLinkView` |
-| `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch` |
+| `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize` |
 | `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_NarrationPlayback` |
 | `REQ_STUDY_PathFormat` | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathUpdate` |
 | `REQ_STUDY_GoalShapedPath` | `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_PathChoice` |
@@ -181,4 +184,3 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 | `REQ_STUDY_AdaptRoadmap` | `SYS_STUDY_TaskEstimates`, `SYS_STUDY_RoadmapFit`, `SYS_STUDY_RetentionFromBudget`, `SYS_STUDY_NewContentFromCapacity`, `SYS_STUDY_BacklogOrder`, `SYS_STUDY_LoadBalance` |
 | `REQ_STUDY_DeadlineWarning` | `SYS_STUDY_PathGoal`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_PredictedRetention`, `SYS_STUDY_DeadlineNeed`, `SYS_STUDY_DeadlineAlert` |
 | `REQ_STUDY_LearnerRecord` | `SYS_STUDY_LocalData`, `SYS_STUDY_PathUpdate`, `SYS_STUDY_ProgressFromRecords`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems` |
-| `REQ_STUDY_CurrentLearningMethods` | `SYS_STUDY_MethodsDocument`, `SYS_STUDY_MethodsReviewDate`, `SYS_STUDY_MethodsReview` |

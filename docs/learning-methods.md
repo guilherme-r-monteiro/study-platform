@@ -4,7 +4,7 @@ Last review: 2026-12-06.
 Next review: 2027-06-06.
 
 This document lists the learning methods and strategies that the platform uses, with the evidence for each.
-It satisfies `REQ_STUDY_CurrentLearningMethods` through `SYS_STUDY_MethodsDocument`, `SYS_STUDY_MethodsReviewDate` and `SYS_STUDY_MethodsReview` in [requirements/system-requirements.md](requirements/system-requirements.md).
+It is guidance for contributors ([../CONTRIBUTING.md](../CONTRIBUTING.md)). The system requirements that each method uses are in [requirements/system-requirements.md](requirements/system-requirements.md).
 The first version comes from the learning research report of 2026-12-06 (`assistant-learning-sota/report.md`).
 
 ## Review procedure
