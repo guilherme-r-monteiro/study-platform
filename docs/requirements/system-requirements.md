@@ -92,6 +92,11 @@ Research sources: `SYS_STUDY_DesiredRetention` and `SYS_STUDY_SubjectParameters`
 |---|---|---|---|
 | `SYS_STUDY_ReadSection` | The web interface shall show the text of each unit in a read section. | `REQ_STUDY_StudySections` | T |
 | `SYS_STUDY_MediaSection` | The web interface shall play the audio and the video of each unit from its start time to its end time, with speed control and the last position of the learner. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_NarrationText` | When the agent submits the narration text of a learning item through the API, the platform shall store the text with its learning item and its source unit. | `REQ_STUDY_StudySections`, `REQ_STUDY_ReadyAhead`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_LocalSpeech` | The platform shall convert each narration text into natural speech with a text-to-speech model that runs on the computer of the learner. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_SpeechAhead` | The platform shall generate the speech for the narration texts of the prepared sessions before each session starts. | `REQ_STUDY_ReadyAhead` | T |
+| `SYS_STUDY_NarrationPlayback` | The listen section of the web interface shall play the generated speech on the computer and on the phone, with its narration text and the link to its source unit. | `REQ_STUDY_StudySections`, `REQ_STUDY_TraceToSource` | T, D |
+| `SYS_STUDY_VoiceSettings` | The platform shall store the voice and the language of the narration as settings of each learning path. | `REQ_STUDY_StudySections` | T |
 | `SYS_STUDY_CardSection` | The web interface shall show the due cards one at a time in a card review section. | `REQ_STUDY_StudySections`, `REQ_STUDY_ValidatedTechniques` | T |
 | `SYS_STUDY_SessionPrebuild` | The platform shall build and store the sessions of the next day ahead of time, each with its learning items, their order and their media. | `REQ_STUDY_ReadyAhead` | T |
 | `SYS_STUDY_SessionStart` | When the learner opens the next session, the web interface shall show its first learning item in 2 seconds or less. | `REQ_STUDY_ReadyAhead` | T |
@@ -158,19 +163,19 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 |---|---|
 | `REQ_STUDY_LocalInstall` | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData` |
 | `REQ_STUDY_PhoneAccess` | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout` |
-| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems` |
+| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText` |
 | `REQ_STUDY_CollectCorpus` | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus` |
 | `REQ_STUDY_SourceOrigin` | `SYS_STUDY_OriginRecord`, `SYS_STUDY_SourceLinkView` |
 | `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch` |
-| `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback` |
+| `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_NarrationPlayback` |
 | `REQ_STUDY_PathFormat` | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathUpdate` |
 | `REQ_STUDY_GoalShapedPath` | `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_PathChoice` |
 | `REQ_STUDY_ValidatedTechniques` | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_DesiredRetention`, `SYS_STUDY_SubjectParameters`, `SYS_STUDY_GradedRating`, `SYS_STUDY_RelearningCriterion`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_CardSection`, `SYS_STUDY_IdeaUnitRecall` |
-| `REQ_STUDY_StudySections` | `SYS_STUDY_PhoneLayout`, `SYS_STUDY_ReadSection`, `SYS_STUDY_MediaSection`, `SYS_STUDY_CardSection`, `SYS_STUDY_ConfusableInterleave` |
+| `REQ_STUDY_StudySections` | `SYS_STUDY_PhoneLayout`, `SYS_STUDY_ReadSection`, `SYS_STUDY_MediaSection`, `SYS_STUDY_CardSection`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_NarrationText`, `SYS_STUDY_LocalSpeech`, `SYS_STUDY_NarrationPlayback`, `SYS_STUDY_VoiceSettings` |
 | `REQ_STUDY_InputSections` | `SYS_STUDY_AudioRecall`, `SYS_STUDY_IdeaUnitRecall`, `SYS_STUDY_WrittenInput`, `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest` |
 | `REQ_STUDY_StructuredInput` | `SYS_STUDY_InputRecord` |
 | `REQ_STUDY_CompareInputs` | `SYS_STUDY_InputHistory`, `SYS_STUDY_WeakPoints`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Calibration` |
-| `REQ_STUDY_ReadyAhead` | `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline`, `SYS_STUDY_AgentItems` |
+| `REQ_STUDY_ReadyAhead` | `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_SpeechAhead` |
 | `REQ_STUDY_ProgressViews` | `SYS_STUDY_ProgressSeries`, `SYS_STUDY_ProgressFromRecords`, `SYS_STUDY_PredictedRetention` |
 | `REQ_STUDY_TimeTarget` | `SYS_STUDY_TimeTarget`, `SYS_STUDY_ActiveTime`, `SYS_STUDY_TimeDetails`, `SYS_STUDY_RetentionFromBudget` |
 | `REQ_STUDY_AdaptRoadmap` | `SYS_STUDY_TaskEstimates`, `SYS_STUDY_RoadmapFit`, `SYS_STUDY_RetentionFromBudget`, `SYS_STUDY_NewContentFromCapacity`, `SYS_STUDY_BacklogOrder`, `SYS_STUDY_LoadBalance` |
