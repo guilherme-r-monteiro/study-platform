@@ -69,6 +69,25 @@ def test_axe_passes_on_clean_page(kit_dir, kit_env, site_port):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_file_page_with_linked_stylesheet_passes_axe_and_console_clean(kit_dir, kit_env, site_port):
+    page = (SITE / "linked.html").as_uri()
+
+    result = browse(
+        kit_dir, kit_env, site_port, "V_FILE", ["desktop", "iphone14"], f"goto:{page}", "check:axe", "check:console-clean"
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_file_page_with_a_real_console_error_still_fails(kit_dir, kit_env, site_port):
+    page = (SITE / "console-error.html").as_uri()
+
+    result = browse(kit_dir, kit_env, site_port, "V_FILE_ERR", ["desktop"], f"goto:{page}", "check:console-clean")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "real console error" in result.stdout
+
+
 def test_shot_writes_one_file_per_profile(kit_dir, kit_env, site_port, evidence):
     result = browse(kit_dir, kit_env, site_port, "V_SHOT", ALL_PROFILES, "goto:/index.html", "shot:index")
 
