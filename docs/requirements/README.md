@@ -1,0 +1,36 @@
+# Requirements
+
+The design follows one chain. Each level traces to the level above it.
+
+```mermaid
+flowchart LR
+    stk[Stakeholder requirements: REQ_STUDY_*] --> val[Acceptance scenarios: VAL_STUDY_*]
+    stk --> sys[System requirements: SYS_STUDY_*]
+    sys --> arch[Architecture components: CMP_*]
+    sys --> adr[Decision records]
+    sys --> slices[Implementation slices]
+```
+
+| Level | Document | Id format | Traces to |
+|---|---|---|---|
+| Stakeholders and their needs | [stakeholder-requirements.md](stakeholder-requirements.md) | `REQ_STUDY_<Summary>` | the user's intent |
+| Acceptance criteria | [stakeholder-requirements.md](stakeholder-requirements.md) §3 | `VAL_STUDY_<TestCase>` | one or more `REQ_STUDY_*` |
+| System requirements | [system-requirements.md](system-requirements.md) | `SYS_STUDY_<Summary>` | one or more `REQ_STUDY_*` |
+| Components | [../architecture/components-and-allocation.md](../architecture/components-and-allocation.md) | `CMP_<Name>` | the `SYS_STUDY_*` allocated to it |
+| Decisions | [../decisions/](../decisions/README.md) | `NNNN` | the `SYS_STUDY_*` each decision satisfies |
+| Build steps | [../architecture/implementation-slices.md](../architecture/implementation-slices.md) | slice number | the `SYS_STUDY_*` each slice delivers |
+
+Rules:
+
+1. Every system requirement traces to at least one stakeholder requirement.
+2. Every system requirement is allocated to at least one component.
+3. Every component has at least one system requirement. A component without a requirement is removed.
+4. Every system requirement is delivered by at least one implementation slice.
+5. Every stakeholder requirement has at least one acceptance scenario.
+
+## Inputs that can add requirements later
+
+| Input | State | Effect |
+|---|---|---|
+| Research report on the state of the art in learning (spaced repetition, retrieval practice, interleaving and related methods) | Expected; not yet received | Can add stakeholder needs and system requirements, for example new review policies or item kinds. A new requirement enters this chain at the correct level and gets its trace, allocation and slice. |
+| Answers to the open questions in [../architecture/implementation-slices.md](../architecture/implementation-slices.md) | Open | Can change parameters or add system requirements |
