@@ -146,7 +146,7 @@ Scenario: VAL_DEV_S01A_2 One command starts the server on the loopback address o
 ```bash
 run_val.sh VAL_DEV_S01A_2.1 -- "serve.sh start"
 run_val.sh VAL_DEV_S01A_2.2 -- "curl -sf http://127.0.0.1:$ORGANON_PORT/api/v1/health | jq -e '.status == \"ok\"'"
-run_val.sh VAL_DEV_S01A_2.3 -- "ss -ltnH \"sport = :$ORGANON_PORT\" | awk '{print \$4}' | grep -vx '127.0.0.1:$ORGANON_PORT' | wc -l | grep -qx 0"
+run_val.sh VAL_DEV_S01A_2.3 -- "! ss -ltnH \"sport = :$ORGANON_PORT\" | awk '{print \$4}' | grep -vqx '127.0.0.1:$ORGANON_PORT'"
 run_val.sh VAL_DEV_S01A_2.4 -- "ss -ltnH \"sport = :$ORGANON_PORT\" | grep -q '127.0.0.1:$ORGANON_PORT'"
 ```
 

@@ -1,0 +1,60 @@
+import os
+import tempfile
+from pathlib import Path
+
+from pydantic import BaseModel
+
+REGISTRY_NAME = "registry.json"
+
+
+class SubjectEntry(BaseModel):
+    subject_id: str
+    title: str
+    language: str
+
+
+class ActivePath(BaseModel):
+    subject_id: str
+    path_id: str
+
+
+class RegistryDocument(BaseModel):
+    subjects: list[SubjectEntry] = []
+    active: ActivePath | None = None
+
+
+class RegistryFile:
+    def __init__(self, home: Path) -> None:
+        self.path = home / REGISTRY_NAME
+
+    def subjects(self) -> list[SubjectEntry]:
+        return self._read().subjects
+
+    def add_subject(self, entry: SubjectEntry) -> None:
+        document = self._read()
+        self._write(document.model_copy(update={"subjects": [*document.subjects, entry]}))
+
+    def active(self) -> ActivePath | None:
+        return self._read().active
+
+    def set_active(self, subject_id: str, path_id: str) -> None:
+        active = ActivePath(subject_id=subject_id, path_id=path_id)
+        self._write(self._read().model_copy(update={"active": active}))
+
+    def _read(self) -> RegistryDocument:
+        if not self.path.exists():
+            return RegistryDocument()
+        return RegistryDocument.model_validate_json(self.path.read_text(encoding="utf-8"))
+
+    def _write(self, document: RegistryDocument) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle, temporary = tempfile.mkstemp(dir=self.path.parent, prefix=".registry-", suffix=".tmp")
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as stream:
+                stream.write(document.model_dump_json(indent=2))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.path)
+        except BaseException:
+            Path(temporary).unlink(missing_ok=True)
+            raise

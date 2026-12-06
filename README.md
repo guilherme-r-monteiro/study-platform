@@ -12,6 +12,38 @@ Plataforma pessoal de preparação para o exame de praticante de prático (PSCPP
 2. Depois leia `CLAUDE.md` (regras do projeto, busca, pastas e plataforma).
 3. Depois leia `docs/plataforma/MODELO_dados.md` (modelo de dados e o que está pronto).
 
+## Install and start
+
+Organon needs Python 3.12. Run these commands in the root folder of the clone.
+
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e .
+organon setup
+organon serve
+```
+
+The file `organon.bat` runs `organon serve` in the same environment.
+
+macOS and Linux:
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -e .
+organon setup
+organon serve
+```
+
+- The server listens on http://127.0.0.1:8770 only. `ORGANON_PORT` sets another port; `organon serve --port N` also sets it.
+- The data stays in `ORGANON_HOME` (default `~/.organon`).
+- The API description is at http://127.0.0.1:8770/api/v1/openapi.json.
+- `organon api <operation> --json '<body>'` runs one operation without the server.
+- For the tests, install the extra: `pip install -e ".[dev]"`, then run `python -m pytest`.
+
 ## O que este repositório tem, e o que fica fora
 
 Este repositório tem o código, os testes, as migrações, os documentos de conceito e os prompts.
