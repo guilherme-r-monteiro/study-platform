@@ -1,6 +1,6 @@
 # 0006. No LLM in the study loop; Claude sets up learning paths only
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0010](0010-optional-later-agent-grade.md). Date: 2026-12-06.
 
 Satisfies: `SYS_STUDY_NoLLMClient`, `SYS_STUDY_SetupOnlyMcp`, `SYS_STUDY_DeterministicGrading`.
 

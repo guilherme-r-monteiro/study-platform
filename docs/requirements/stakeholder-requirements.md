@@ -18,7 +18,7 @@ flowchart TB
     install[Install from GitHub] --> collect[Agent collects the corpus]
     collect --> structure[Platform structures the corpus]
     structure --> path[Learner and agent define the learning path]
-    path --> study[Learner studies and gives input]
+    path --> study[Learner studies, practices and gives input]
     study --> record[Platform records and compares the input]
     record --> adapt[Platform adapts the roadmap]
     adapt --> study
@@ -62,6 +62,7 @@ Each requirement is an EARS statement.
 |---|---|
 | `REQ_STUDY_StudySections` | The platform shall provide study sections to read, listen, watch and review cards. |
 | `REQ_STUDY_InputSections` | The platform shall provide input sections to record active recall, write, do exercises, take tests and debate freely. |
+| `REQ_STUDY_PracticeSkills` | The platform shall provide practice sections in which the learner solves, builds, draws or performs with tools and gets feedback. |
 | `REQ_STUDY_StructuredInput` | When the learner gives an input, the platform shall store it in a structured form, linked to the learning item and to the corpus. |
 | `REQ_STUDY_CompareInputs` | The platform shall show the inputs of the learner for the same item in time order, to find weak points and to measure understanding. |
 | `REQ_STUDY_ReadyAhead` | The platform shall prepare the material and the questions of the next sessions ahead of time, so that a session starts at once on the phone. |
@@ -85,7 +86,7 @@ Each requirement is an EARS statement.
 
 Each scenario names the requirements it validates.
 The "Then" steps are checks in the browser, so a Playwright test can drive each scenario.
-The examples use Spanish as the subject.
+The examples use Spanish as the subject. The practice scenario uses a programming subject.
 
 ```gherkin
 Feature: Learning path setup
@@ -156,6 +157,17 @@ Feature: Study
     When the learner writes a free debate about the unit
     Then the debate is stored with its date and linked to the unit
 
+  # VAL_STUDY_PracticeWithFeedback validates REQ_STUDY_PracticeSkills
+  Scenario: VAL_STUDY_PracticeWithFeedback
+    Given a programming learning path with a code exercise and a design task with a rubric
+    And the agent is not connected
+    When the learner writes the code of the exercise in the browser and submits it
+    Then the browser shows the result of each test at once
+    When the learner adds a photo of a drawn design and rates each criterion of the rubric
+    Then the browser shows the self-grade and the next item at once
+    When the agent later writes a grade for the design through the API
+    Then the history of the item shows the self-grade and the agent grade side by side
+
   # VAL_STUDY_ProgressOverTime validates REQ_STUDY_ProgressViews
   Scenario: VAL_STUDY_ProgressOverTime
     Given test answers of the learner on 3 different weeks
@@ -209,6 +221,7 @@ Feature: Records for the agent
 | `REQ_STUDY_ValidatedTechniques` | `VAL_STUDY_SpacedReview` |
 | `REQ_STUDY_StudySections` | `VAL_STUDY_PhoneSession` |
 | `REQ_STUDY_InputSections` | `VAL_STUDY_InputsStoredAndCompared`, `VAL_STUDY_FreeDebate` |
+| `REQ_STUDY_PracticeSkills` | `VAL_STUDY_PracticeWithFeedback` |
 | `REQ_STUDY_StructuredInput` | `VAL_STUDY_InputsStoredAndCompared`, `VAL_STUDY_FreeDebate` |
 | `REQ_STUDY_CompareInputs` | `VAL_STUDY_InputsStoredAndCompared` |
 | `REQ_STUDY_ReadyAhead` | `VAL_STUDY_PhoneSession` |

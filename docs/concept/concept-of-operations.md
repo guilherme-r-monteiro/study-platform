@@ -5,8 +5,8 @@ Status: proposal for review. Date: 2026-12-06.
 This document tells how the learner uses the platform, alone and with an agent.
 It sits between the [stakeholder requirements](../requirements/stakeholder-requirements.md) and the [system requirements](../requirements/system-requirements.md).
 It names no technique and no screen design. The architecture comes after approval.
-The terms source, corpus, unit, passage, unit card, learning item, learning path and input have the meaning in the [glossary](../requirements/system-requirements.md#glossary).
-The examples use Spanish as the subject.
+The terms source, corpus, unit, leaf unit, passage, unit card, learning item, item type, rubric, self-grade, agent grade, learning path and input have the meaning in the [glossary](../requirements/system-requirements.md#glossary).
+The examples use Spanish as the subject. Journey J9 uses a programming subject.
 
 ```mermaid
 flowchart TB
@@ -23,10 +23,12 @@ flowchart TB
         collect[Collect the corpus] --> setup[Set up the learning path]
         setup --> create[Create material: unit cards, items, narration]
         create --> consult[Consult the subject and the learner records]
+        consult --> grade[Grade open work later, optional]
     end
     subgraph alone[Learner alone: from a computer or a phone, through the web interface]
         study[Study: read, listen, watch, review cards] --> input[Give input: recall, write, debate, exercises, tests]
-        input --> progress[See progress, plan and time]
+        input --> practice[Practice: solve, build, draw, perform with tools]
+        practice --> progress[See progress, plan and time]
     end
     consult --> study
     progress --> consult
@@ -35,7 +37,8 @@ flowchart TB
 **Learner alone.** The learner opens the web interface on a computer or on a phone.
 The platform runs every study and input section without the agent (`SYS_STUDY_StudyOffline`).
 The sessions are ready before the learner opens them (`SYS_STUDY_SessionPrebuild`).
-The platform schedules, records and adapts with fixed rules. No language model runs in the study loop.
+The platform schedules, records and adapts with fixed rules. No language model runs in a study session.
+The learner grades open work with a rubric at once. The agent can add its own grade later ([decision 0010](../decisions/0010-optional-later-agent-grade.md)).
 
 **Learner with an agent.** The learner talks to an AI agent of any vendor, on the computer.
 The agent uses the HTTP API (`SYS_STUDY_ApiOperations`) and the agent guide (`SYS_STUDY_AgentGuide`).
@@ -56,6 +59,8 @@ The learner decides the goal, the deadline and the time target, and accepts the 
 | Write learning items and narration texts | No | Yes |
 | Read, listen, watch and review cards | Yes | No |
 | Record recall, write, debate, do exercises and tests | Yes | No |
+| Practice with tools: code, tool items, file inputs, practice tasks | Yes | No |
+| Grade open work with a rubric | Yes (self-grade, at once) | Yes (agent grade, later, optional) |
 | See the history of inputs and the weak points | Yes | Yes (through the records) |
 | See progress, plan and time | Yes | Yes (through the records) |
 | Adapt the roadmap to the actual study time | Platform, without either | Platform, without either |
@@ -77,7 +82,8 @@ flowchart TB
     inputg --> debate[Debate]
     inputg --> exercises[Exercises]
     inputg --> tests[Tests]
-    tests --> trackg[Tracking sections]
+    tests --> practiceg[Practice sections]
+    practiceg --> trackg[Tracking sections]
     trackg --> progress[Progress]
     trackg --> plan[Plan]
     plan --> setupg[Setup sections]
@@ -97,17 +103,18 @@ flowchart TB
 | Debate | Free text about a unit | Writes an argument, an opinion or a question about the unit | `SYS_STUDY_WrittenInput` |
 | Exercises | Practice on the items of a unit | Answers, sees the correct answer and its source | `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback` |
 | Tests | Graded test over a part of the path | Answers with a confidence rating, then sees the feedback | `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest` |
+| Practice | Solve, build, draw or perform with tools and get feedback | Writes code, uses an embedded tool, adds a photo or a recording, rates a rubric, records practice metrics | `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_CodeItem`, `SYS_STUDY_ToolEmbed`, `SYS_STUDY_FileInput`, `SYS_STUDY_Rubric`, `SYS_STUDY_PracticeTask` |
 | Progress | Show the change over time | Looks at the score per week, the predicted retention, the calibration, the history and the weak points | `SYS_STUDY_ProgressSeries`, `SYS_STUDY_PredictedRetention`, `SYS_STUDY_Calibration`, `SYS_STUDY_InputHistory`, `SYS_STUDY_WeakPoints` |
-| Plan | Show the roadmap and the time | Looks at the next days, the time target against the actual time, and the deadline warning | `SYS_STUDY_RoadmapFit`, `SYS_STUDY_TimeDetails`, `SYS_STUDY_DeadlineAlert` |
-| Corpus | Show the sources and their units | Looks at each source, its origin and its unit tree | `SYS_STUDY_OriginRecord`, `SYS_STUDY_CorpusOutline` (API only) |
-| Path setup | Show the paths and their settings | Chooses the active path; sets the goal, the deadline, the time target and the voice | `SYS_STUDY_PathChoice`, `SYS_STUDY_PathGoal`, `SYS_STUDY_TimeTarget`, `SYS_STUDY_VoiceSettings` |
+| Plan | Show the roadmap and the time | Looks at the next days, the time target against the actual time, and the deadline warning | `SYS_STUDY_RoadmapView`, `SYS_STUDY_RoadmapFit`, `SYS_STUDY_TimeDetails`, `SYS_STUDY_DeadlineAlert` |
+| Corpus | Show the sources and their units | Looks at each source, its origin and its unit tree | `SYS_STUDY_CorpusView`, `SYS_STUDY_OriginRecord`, `SYS_STUDY_CorpusOutline` |
+| Path setup | Show the paths and their settings | Chooses the active path; sets the goal, the deadline, the time target and the voice | `SYS_STUDY_PathSettingsView`, `SYS_STUDY_PathChoice`, `SYS_STUDY_PathGoal`, `SYS_STUDY_TimeTarget`, `SYS_STUDY_VoiceSettings` |
 
-The Plan, Corpus and Path setup sections have no requirement for their web view yet. See the gaps in §5.
+The web views of the Plan, Corpus and Path setup sections come from the accepted gaps G6, G8 and G4 (§5.2).
 
 ## 3. Unit model in use
 
 The corpus study defines how a source becomes units.
-The leaf unit is the unit of study: a path lists it, a review cycle schedules it, a recall scores it.
+The leaf unit is the unit of study: a path lists it, a review cycle schedules it, a recall scores it. The glossary defines it.
 The passage is the unit of citation: each unit card and each learning item cites passages.
 
 ```mermaid
@@ -335,6 +342,32 @@ flowchart TB
 8. The platform keeps the inputs and the review state of each item that stays in the path.
 9. The learner sees the new source in the Corpus section and the new units in the Plan section.
 
+### J9. A code exercise with an offline grader
+
+The learner studies programming. The agent is not connected. The item types for code and for rubrics are installed.
+
+```mermaid
+flowchart TB
+    s1[1 Today shows a code exercise of the unit Loops] --> s2[2 Learner writes the function in the editor]
+    s2 --> s3[3 Code runner plugin runs the tests in a sandbox]
+    s3 --> s4[4 Platform shows each visible test and the hidden count]
+    s4 --> s5[5 Platform maps the score to a rating and schedules the item]
+    s5 --> s6[6 Learner adds a photo of a drawn flowchart and rates the rubric]
+    s6 --> s7[7 Platform stores the self-grade and shows the next item at once]
+    s7 --> s8[8 Later the agent reads the review queue and writes an agent grade]
+    s8 --> s9[9 History shows the self-grade and the agent grade side by side]
+```
+
+1. The Today section shows a code exercise of the unit "Loops": write a function that sums a list.
+2. The learner writes the function in the editor, with syntax highlight.
+3. The code-runner plugin for the language runs the code against the tests of the item, in a sandbox.
+4. The platform shows the result and the message of each visible test, and the count of passed hidden tests.
+5. The platform maps the share of passed tests to the FSRS rating and schedules the item.
+6. The next item asks for a flowchart of the function. The learner draws it on paper, adds a photo, and rates each criterion of the rubric.
+7. The platform stores the self-grade, updates the schedule and shows the next item at once.
+8. Later, the learner works with the agent. The agent reads the review queue and writes a grade per criterion with a comment.
+9. The learner opens the history of the item and sees the self-grade and the agent grade side by side.
+
 ## 5. Trace to the system requirements
 
 ### 5.1 Trace table
@@ -345,15 +378,15 @@ flowchart TB
 | J1.2 | `SYS_STUDY_SourceDownload`, `SYS_STUDY_ApiOperations` | |
 | J1.3 | `SYS_STUDY_RawCorpus`, `SYS_STUDY_OriginRecord` | |
 | J1.4 | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit` | |
-| J1.5 | none | G1, G2 |
+| J1.5 | `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit` | G1, G2 |
 | J1.6 | `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusSearch` | |
 | J1.7 | `SYS_STUDY_UnitCard`, `SYS_STUDY_VerifyCitation` | |
 | J1.8 | `SYS_STUDY_RelatedUnits` | |
 | J1.9 | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_TimeTarget` | |
 | J1.10 | `SYS_STUDY_AgentItems`, `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_NarrationText` | |
-| J1.11 | `SYS_STUDY_VerifyCitation` | G3 |
+| J1.11 | `SYS_STUDY_VerifyCitation`, `SYS_STUDY_ItemCitationCheck` | G3 |
 | J1.12 | `SYS_STUDY_SpeechAhead`, `SYS_STUDY_LocalSpeech`, `SYS_STUDY_SessionPrebuild` | |
-| J1.13 | `SYS_STUDY_PathAccept`, `SYS_STUDY_PathChoice`, `SYS_STUDY_SessionStart` | G4, G8 |
+| J1.13 | `SYS_STUDY_PathAccept`, `SYS_STUDY_PathChoice`, `SYS_STUDY_SessionStart`, `SYS_STUDY_PathSettingsView`, `SYS_STUDY_CorpusView` | G4, G8 |
 | J2.1 | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout` | |
 | J2.2 | `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline` | |
 | J2.3 | `SYS_STUDY_CardSection`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_ItemFsrs`, `SYS_STUDY_DesiredRetention` | |
@@ -378,28 +411,28 @@ flowchart TB
 | J4.4 | `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_GradedRating` | |
 | J4.5 | `SYS_STUDY_AnswerFeedback` | |
 | J4.6 | `SYS_STUDY_SourceLinkView`, `SYS_STUDY_ItemSourceLink` | |
-| J4.7 | none | G5 |
+| J4.7 | `SYS_STUDY_ItemFlag` | G5 |
 | J4.8 | `SYS_STUDY_ProgressSeries`, `SYS_STUDY_Calibration`, `SYS_STUDY_ProgressFromRecords` | |
 | J5.1 | `SYS_STUDY_ActiveTime` | |
 | J5.2 | `SYS_STUDY_ActiveTime` | |
 | J5.3 | `SYS_STUDY_RoadmapFit` | |
 | J5.4 | `SYS_STUDY_TaskEstimates` | |
 | J5.5 | `SYS_STUDY_NewContentFromCapacity`, `SYS_STUDY_RetentionFromBudget`, `SYS_STUDY_BacklogOrder`, `SYS_STUDY_LoadBalance` | |
-| J5.6 | `SYS_STUDY_RoadmapFit` | G6 |
+| J5.6 | `SYS_STUDY_RoadmapFit`, `SYS_STUDY_RoadmapView` | G6 |
 | J5.7 | `SYS_STUDY_TimeDetails`, `SYS_STUDY_RetentionFromBudget` | |
 | J6.1 | `SYS_STUDY_DeadlineNeed`, `SYS_STUDY_TaskEstimates` | |
 | J6.2 | `SYS_STUDY_DeadlineAlert` | |
-| J6.3 | `SYS_STUDY_DeadlineAlert` | G6 |
+| J6.3 | `SYS_STUDY_DeadlineAlert`, `SYS_STUDY_RoadmapView` | G6 |
 | J6.4 | `SYS_STUDY_PredictedRetention` | |
 | J6.5 | none (a decision of the learner) | |
-| J6.6 | `SYS_STUDY_TimeTarget` | G4 |
+| J6.6 | `SYS_STUDY_TimeTarget`, `SYS_STUDY_PathSettingsView` | G4 |
 | J6.7 | `SYS_STUDY_PathUpdate`, `SYS_STUDY_PathAccept` | |
 | J6.8 | `SYS_STUDY_DeadlineCap` | |
 | J7.1 | `SYS_STUDY_AgentGuide` | |
 | J7.2 | `SYS_STUDY_SubjectRecordApi` | |
 | J7.3 | `SYS_STUDY_LearnerRecordApi` | |
-| J7.4 | none | G7 |
-| J7.5 | none | G5 |
+| J7.4 | `SYS_STUDY_RecordsSince` | G7 |
+| J7.5 | `SYS_STUDY_ItemFlag` | G5 |
 | J7.6 | `SYS_STUDY_WeakPoints`, `SYS_STUDY_UnitRead` | |
 | J7.7 | `SYS_STUDY_AgentItems`, `SYS_STUDY_VerifyCitation` | |
 | J7.8 | `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText` | |
@@ -407,30 +440,40 @@ flowchart TB
 | J8.1 | none (the agent conversation) | |
 | J8.2 | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus` | |
 | J8.3 | `SYS_STUDY_OriginRecord`, `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit` | |
-| J8.4 | none | G1, G2 |
+| J8.4 | `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit` | G1, G2 |
 | J8.5 | `SYS_STUDY_RelatedUnits` | |
 | J8.6 | `SYS_STUDY_UnitCard` | |
 | J8.7 | `SYS_STUDY_PathUpdate`, `SYS_STUDY_AgentItems` | |
 | J8.8 | `SYS_STUDY_PathUpdate` | |
-| J8.9 | `SYS_STUDY_PathUnits` | G6, G8 |
+| J8.9 | `SYS_STUDY_PathUnits`, `SYS_STUDY_RoadmapView`, `SYS_STUDY_CorpusView` | G6, G8 |
+| J9.1 | `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_DeviceNeeds`, `SYS_STUDY_RichText` | |
+| J9.2 | `SYS_STUDY_CodeItem` | |
+| J9.3 | `SYS_STUDY_CodeItem`, `SYS_STUDY_CodeSandbox`, `SYS_STUDY_ItemTypePlugin` | |
+| J9.4 | `SYS_STUDY_TestFeedback`, `SYS_STUDY_GraderFeedback` | |
+| J9.5 | `SYS_STUDY_PartialScore`, `SYS_STUDY_ItemFsrs` | |
+| J9.6 | `SYS_STUDY_FileInput`, `SYS_STUDY_Rubric` | |
+| J9.7 | `SYS_STUDY_SelfGradeAtOnce`, `SYS_STUDY_InputRecord`, `SYS_STUDY_StudyOffline` | |
+| J9.8 | `SYS_STUDY_ReviewQueue`, `SYS_STUDY_AgentGrade` | |
+| J9.9 | `SYS_STUDY_AgentGrade`, `SYS_STUDY_InputHistory` | |
 
 ### 5.2 Gaps
 
-Each gap is a journey step that no system requirement covers.
-Each gap has a proposed requirement. The learner accepts or rejects each one.
-This document does not change the requirement files.
+Each gap was a journey step that no system requirement covered.
+The learner accepted all eight gaps on 2026-12-06.
+Each requirement is now in the [system requirements](../requirements/system-requirements.md) with the id in the table, marked "(concept)".
+The "Gap" column of the trace table keeps the origin of each requirement.
 
-| Gap | Steps | Proposed requirement | Derives from |
-|---|---|---|---|
-| G1 `SYS_STUDY_IngestReport` | J1.5, J8.4 | When the platform finishes the structure of a source, the API shall return an ingestion report with the structure origin, the unit count, the unit sizes, the pages without text and each warning. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` |
-| G2 `SYS_STUDY_StructureEdit` | J1.5, J8.4 | When the agent splits, merges, renames or moves a unit through the API, the platform shall store the change with its reason, keep it over a later detection, and map each old unit id to its new unit ids. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` |
-| G3 `SYS_STUDY_ItemCitationCheck` | J1.11 | If a learning item that the agent adds has a citation whose quote does not match its passage, then the platform shall reject the item and return a typed error for that citation. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_AgentApi` |
-| G4 `SYS_STUDY_PathSettingsView` | J1.13, J6.6, J8.9 | The web interface shall show each learning path with its goal and its units, and shall let the learner change its deadline, its time target and its voice settings. | `REQ_STUDY_GoalShapedPath`, `REQ_STUDY_TimeTarget` |
-| G5 `SYS_STUDY_ItemFlag` | J4.7, J7.5 | When the learner flags a learning item with a reason, the platform shall remove the item from the scores and from the sessions, and the API shall return the open flags until the agent marks each one handled. | `REQ_STUDY_StructuredInput`, `REQ_STUDY_LearnerRecord` |
-| G6 `SYS_STUDY_RoadmapView` | J5.6, J6.3, J8.9 | The web interface shall show the roadmap of the next days, each day with its planned tasks, its units and its planned minutes. | `REQ_STUDY_AdaptRoadmap`, `REQ_STUDY_ProgressViews` |
-| G7 `SYS_STUDY_RecordsSince` | J7.4 | The API shall return the inputs, the flags and the path changes of a learning path since a given date and time. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi` |
-| G8 `SYS_STUDY_CorpusView` | J1.13, J8.9 | The web interface shall show the sources of a subject, each with its origin and its unit tree. | `REQ_STUDY_SourceOrigin`, `REQ_STUDY_StructureCorpus` |
+| Gap | Steps | Requirement | Derives from | Status |
+|---|---|---|---|---|
+| G1 `SYS_STUDY_IngestReport` | J1.5, J8.4 | When the platform finishes the structure of a source, the API shall return an ingestion report with the structure origin, the unit count, the unit sizes, the pages without text and each warning. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | Accepted |
+| G2 `SYS_STUDY_StructureEdit` | J1.5, J8.4 | When the agent splits, merges, renames or moves a unit through the API, the platform shall store the change with its reason, keep it over a later detection, and map each old unit id to its new unit ids. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | Accepted |
+| G3 `SYS_STUDY_ItemCitationCheck` | J1.11 | If a learning item that the agent adds has a citation whose quote does not match its passage, then the platform shall reject the item and return a typed error for that citation. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_AgentApi` | Accepted |
+| G4 `SYS_STUDY_PathSettingsView` | J1.13, J6.6, J8.9 | The web interface shall show each learning path with its goal and its units, and shall let the learner change its deadline, its time target and its voice settings. | `REQ_STUDY_GoalShapedPath`, `REQ_STUDY_TimeTarget` | Accepted |
+| G5 `SYS_STUDY_ItemFlag` | J4.7, J7.5 | When the learner flags a learning item with a reason, the platform shall remove the item from the scores and from the sessions, and the API shall return the open flags until the agent marks each one handled. | `REQ_STUDY_StructuredInput`, `REQ_STUDY_LearnerRecord` | Accepted |
+| G6 `SYS_STUDY_RoadmapView` | J5.6, J6.3, J8.9 | The web interface shall show the roadmap of the next days, each day with its planned tasks, its units and its planned minutes. | `REQ_STUDY_AdaptRoadmap`, `REQ_STUDY_ProgressViews` | Accepted |
+| G7 `SYS_STUDY_RecordsSince` | J7.4 | The API shall return the inputs, the flags and the path changes of a learning path since a given date and time. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi` | Accepted |
+| G8 `SYS_STUDY_CorpusView` | J1.13, J8.9 | The web interface shall show the sources of a subject, each with its origin and its unit tree. | `REQ_STUDY_SourceOrigin`, `REQ_STUDY_StructureCorpus` | Accepted |
 
-One more point is not a gap in a journey step:
+One more point was not a gap in a journey step:
 
-- The glossary defines a unit, but not the leaf unit as the unit of study. The corpus study recommends one more sentence in the glossary.
+- The glossary now defines the leaf unit as the unit of study.
