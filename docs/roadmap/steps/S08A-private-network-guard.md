@@ -135,7 +135,7 @@ Scenario: VAL_DEV_S08A_4 Every agent write operation in the OpenAPI description 
 ```
 
 ```bash
-run_val.sh VAL_DEV_S08A_4 -- "python -c 'from organon.api.registry import OPERATIONS; print(\"\\n\".join(n for n, s in OPERATIONS.items() if \"agent\" in s.who and s.writes))' > $EVIDENCE/agent_writes.txt && test -s $EVIDENCE/agent_writes.txt && while read op; do c=\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'Tailscale-User-Login: x' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/\$op); test \"\$c\" = 403 || { echo \"\$op \$c\"; exit 1; }; done < $EVIDENCE/agent_writes.txt"
+run_val.sh VAL_DEV_S08A_4 -- "python -c 'import organon.ops; from organon.api.registry import OPERATIONS; print(\"\\n\".join(n for n, s in OPERATIONS.items() if \"agent\" in s.who and s.writes))' > $EVIDENCE/agent_writes.txt && test -s $EVIDENCE/agent_writes.txt && while read op; do c=\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'Tailscale-User-Login: x' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/\$op); test \"\$c\" = 403 || { echo \"\$op \$c\"; exit 1; }; done < $EVIDENCE/agent_writes.txt"
 ```
 
 Pass condition: exit 0. In the regression set of later steps this VAL checks each agent write operation that exists then.
