@@ -1,0 +1,21 @@
+{
+  "id": "template-renderer",
+  "version": "1.0.0",
+  "kind": "renderer",
+  "contract": "renderer@1",
+  "title": "Template upper-case renderer",
+  "description": "Shows the text of an upper fenced block in upper case.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "languages": [
+      "upper"
+    ]
+  }
+}

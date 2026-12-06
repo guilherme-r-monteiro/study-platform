@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -10,11 +11,21 @@ from organon.api.error_shape import domain_errors, pydantic_errors
 from organon.api.registry import OpContext, invoke, visible_operations
 from organon.errors import ErrorCode, NotFound, OrganonError
 from organon.jobs.runner import JobRunner
+from organon.kit import REPORT_FILE_NAME
+from organon.kit.manifest import PluginKind
+from organon.kit.new import TargetExists, new_plugin
+from organon.kit.pack import pack_plugin
+from organon.kit.report import Report
+from organon.kit.runner import run_checks
 from organon.settings import load_settings
 
 NOTHING_TO_DOWNLOAD = "nothing to download"
+EXIT_CHECK_FAILED = 1
+EXIT_USAGE = 2
 
 app = typer.Typer(name="organon", no_args_is_help=True, add_completion=False)
+plugin_app = typer.Typer(name="plugin", no_args_is_help=True, help="Plugin kit: new, check, pack")
+app.add_typer(plugin_app)
 
 
 def _fail(errors: dict[str, list[dict[str, object]]]) -> None:
@@ -55,3 +66,51 @@ def api(
         return
     typer.echo(result.model_dump_json())
 
+
+
+def _report_json(report: Report) -> str:
+    return json.dumps(report.model_dump(mode="json"), indent=2, ensure_ascii=False)
+
+
+def _check_and_write(folder: Path, report_path: Path) -> Report:
+    report = run_checks(folder)
+    report_path.write_text(_report_json(report) + "\n", encoding="utf-8")
+    return report
+
+
+@plugin_app.command("new")
+def plugin_new(
+    kind: Annotated[PluginKind, typer.Option(help="Plugin kind")],
+    plugin_id: Annotated[str, typer.Option("--id", help="Plugin id, kebab-case")],
+    dest: Annotated[Path, typer.Option(help="Folder that gets the new plugin folder")] = Path(),
+) -> None:
+    try:
+        target = new_plugin(kind, plugin_id, dest)
+    except TargetExists as error:
+        typer.echo(json.dumps({"errors": [{"field": "id", "code": "duplicate", "message": str(error)}]}))
+        raise typer.Exit(code=EXIT_USAGE) from error
+    typer.echo(json.dumps({"folder": str(target)}))
+
+
+@plugin_app.command("check")
+def plugin_check(
+    folder: Annotated[Path, typer.Argument(help="Plugin folder")],
+    report: Annotated[Path | None, typer.Option(help="Report file; default <folder>/check-report.json")] = None,
+) -> None:
+    result = _check_and_write(folder, report or folder / REPORT_FILE_NAME)
+    typer.echo(_report_json(result))
+    if not result.passed:
+        raise typer.Exit(code=EXIT_CHECK_FAILED)
+
+
+@plugin_app.command("pack")
+def plugin_pack(
+    folder: Annotated[Path, typer.Argument(help="Plugin folder")],
+    out: Annotated[Path, typer.Option(help="Folder for the archive")] = Path(),
+) -> None:
+    report = _check_and_write(folder, folder / REPORT_FILE_NAME)
+    if not report.passed:
+        typer.echo(_report_json(report))
+        raise typer.Exit(code=EXIT_CHECK_FAILED)
+    packed = pack_plugin(folder, out)
+    typer.echo(json.dumps({"archive": str(packed.archive), "sha256": packed.sha256}))

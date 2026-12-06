@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:organon:plugin-kit:contracts:worker-messages.schema.json",
+  "title": "One JSON line of the worker protocol: a request or a reply",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result_reply"
+    },
+    {
+      "$ref": "#/$defs/error_reply"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "method": {
+          "enum": [
+            "health",
+            "ingest",
+            "grade",
+            "check",
+            "audio_grade"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "result_reply": {
+      "type": "object",
+      "required": [
+        "id",
+        "result"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "result": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "error_reply": {
+      "type": "object",
+      "required": [
+        "id",
+        "error"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ingest_params": {
+      "type": "object",
+      "required": [
+        "raw_path",
+        "source",
+        "params",
+        "out_path"
+      ],
+      "properties": {
+        "raw_path": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object"
+        },
+        "params": {
+          "type": "object"
+        },
+        "out_path": {
+          "type": "string"
+        }
+      }
+    },
+    "ingest_result": {
+      "type": "object",
+      "required": [
+        "lines",
+        "ingestor_version"
+      ],
+      "properties": {
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ingestor_version": {
+          "type": "string"
+        }
+      }
+    },
+    "audio_grade_params": {
+      "type": "object",
+      "required": [
+        "recording_path",
+        "reference"
+      ],
+      "properties": {
+        "recording_path": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "object"
+        }
+      }
+    },
+    "audio_grade_result": {
+      "type": "object",
+      "required": [
+        "score",
+        "errors"
+      ],
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "start_s",
+              "end_s",
+              "label",
+              "message"
+            ],
+            "properties": {
+              "start_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "end_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "label": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "start_s",
+              "end_s",
+              "score"
+            ],
+            "properties": {
+              "start_s": {
+                "type": "number"
+              },
+              "end_s": {
+                "type": "number"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "health_result": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      }
+    }
+  }
+}

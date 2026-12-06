@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-memory",
+    "files": {
+      "solution.js": "function grow() {\n  const chunks = [];\n  while (true) {\n    chunks.push(new ArrayBuffer(16 * 1024 * 1024));\n  }\n}\n"
+    },
+    "entry": "solution.js",
+    "tests": [
+      {
+        "name": "allocates",
+        "code": "grow();",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 2000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [],
+    "tests_failed": [
+      "allocates"
+    ],
+    "timed_out": false,
+    "memory_exceeded": true
+  }
+}

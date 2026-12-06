@@ -1,0 +1,21 @@
+{
+  "id": "template-audio-grader",
+  "version": "1.0.0",
+  "kind": "audio-grader",
+  "contract": "audio-grader@1",
+  "title": "Template length grader",
+  "description": "Gives full score to a recording from 0.5 s to 30 s long, and zero with one error over the recording when it is not.",
+  "license": "Apache-2.0",
+  "worker": "worker/main.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "reference_kinds": [
+      "text"
+    ]
+  }
+}

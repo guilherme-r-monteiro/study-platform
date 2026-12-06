@@ -1,0 +1,9 @@
+{
+  "reference": {
+    "kind": "text",
+    "text": "Good morning"
+  },
+  "expected_score": 1.0,
+  "tolerance": 0.001,
+  "expected_errors": []
+}

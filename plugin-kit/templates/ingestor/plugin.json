@@ -1,0 +1,26 @@
+{
+  "id": "template-ingestor",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "Template text ingestor",
+  "description": "Reads .txt files. A line that starts with '= ' starts a unit; paragraphs become passages.",
+  "license": "Apache-2.0",
+  "worker": "worker/main.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".txt"
+      ],
+      "media_types": [
+        "text/plain"
+      ]
+    }
+  }
+}

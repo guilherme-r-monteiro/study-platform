@@ -1,0 +1,26 @@
+{
+  "id": "template-runner",
+  "version": "1.0.0",
+  "kind": "code-runner",
+  "contract": "code-runner@1",
+  "title": "Template JavaScript runner",
+  "description": "Runs JavaScript code of the learner in a web worker, with time and memory limits and without network.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "languages": [
+      "javascript"
+    ],
+    "limits": {
+      "time_ms_max": 10000,
+      "memory_mb_max": 256,
+      "output_kb_max": 64
+    }
+  }
+}
