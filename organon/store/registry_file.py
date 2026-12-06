@@ -1,5 +1,6 @@
 import os
 import tempfile
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -7,10 +8,17 @@ from pydantic import BaseModel
 REGISTRY_NAME = "registry.json"
 
 
+class SubjectKind(StrEnum):
+    SUBJECT = "subject"
+    LEGACY = "legacy"
+
+
 class SubjectEntry(BaseModel):
     subject_id: str
     title: str
     language: str
+    kind: SubjectKind = SubjectKind.SUBJECT
+    db_path: str | None = None
 
 
 class ActivePath(BaseModel):
@@ -29,6 +37,9 @@ class RegistryFile:
 
     def subjects(self) -> list[SubjectEntry]:
         return self._read().subjects
+
+    def find(self, subject_id: str) -> SubjectEntry | None:
+        return next((entry for entry in self.subjects() if entry.subject_id == subject_id), None)
 
     def add_subject(self, entry: SubjectEntry) -> None:
         document = self._read()
