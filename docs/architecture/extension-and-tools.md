@@ -10,7 +10,7 @@ Two goals drive this part:
 Every business operation is one Python function in `services/`, with a typed input model and a typed output model (Pydantic). A small registry lists the operations. The CLI and the HTTP API are generated from the registry. The MCP server is generated from the **setup group** of the registry only.
 
 ```mermaid
-flowchart LR
+flowchart TB
     op[Operation: function + input model + output model] --> reg[Operation registry]
     reg --> cli[CLI: all operations]
     reg --> http[HTTP API: all operations]
