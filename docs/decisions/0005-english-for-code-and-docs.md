@@ -2,7 +2,7 @@
 
 Status: proposed. Date: 2026-12-06.
 
-Satisfies: `SYS_STUDY_EnglishDocs`.
+Satisfies: no system requirement. This is a convention of the repository.
 
 ## Context
 
@@ -22,5 +22,5 @@ The code, schema, docs and UI text are in Portuguese. The user wants to publish 
 
 ## Consequences
 
-- Readers of the repository see two languages for some time. The mapping tables in `docs/architecture/pscpp-mapping-and-migration.md` give the link.
+- Readers of the repository see two languages for some time. The mapping tables in [migration.md](../architecture/migration.md) give the link.
 - Existing Portuguese docs in `docs/plataforma/` stay as the history of the PSCPP work.

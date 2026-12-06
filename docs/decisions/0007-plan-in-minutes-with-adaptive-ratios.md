@@ -1,6 +1,8 @@
 # 0007. Plan in minutes, adapted by measured time
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0021](0021-plan-from-measured-time-and-simulation.md). Date: 2026-12-06.
+
+The system requirement ids below are from the earlier draft. They are not in the approved [system requirements](../requirements/system-requirements.md).
 
 Satisfies: `SYS_STUDY_TimeBudget`, `SYS_STUDY_TaskEstimates`, `SYS_STUDY_PlanAdaptation`, `SYS_STUDY_DayPlan`, `SYS_STUDY_LegacyPlanFallback`.
 

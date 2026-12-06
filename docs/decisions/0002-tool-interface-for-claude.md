@@ -1,6 +1,8 @@
 # 0002. Operation registry and a setup-only tool surface for Claude
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0012](0012-http-api-from-one-operation-registry.md). Date: 2026-12-06.
+
+The system requirement ids below are from the earlier draft. They are not in the approved [system requirements](../requirements/system-requirements.md).
 
 Satisfies: `SYS_STUDY_OperationRegistry`, `SYS_STUDY_CommandLine`, `SYS_STUDY_SetupTools`, `SYS_STUDY_SetupOnlyMcp`.
 

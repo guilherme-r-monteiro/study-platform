@@ -1,5 +1,8 @@
 # Roadmap: gravações estruturadas e revisão em cards
 
+> Superseded for the target design by [docs/architecture/](../architecture/README.md). This document describes the existing installation and stays as its record.
+
+
 Objetivo: todas as gravações transcritas, recortadas em trechos ligados a tópico, livro e questões, e usadas como cards. A revisão de cada tópico alterna questões de simulado (SP), questões de IA e trechos de áudio. Você ouve, tenta responder e marca o quão familiarizado está. A familiaridade alimenta o agendamento do card e o recall do giro.
 
 **Mudança de prioridade (05/12/2026, pedido do usuário):** o principal é a visão de quanto as gravações cobrem a bibliografia (R1 + R2 em todas as transcrições, a cada lote; Acervo › Cobertura por obra → capítulo → página, pelo peso na prova). Cards em massa parados: um único card de áudio para validar o conceito. R6 (Anki) removido: tudo fica na plataforma.

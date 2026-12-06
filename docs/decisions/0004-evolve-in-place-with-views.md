@@ -2,7 +2,9 @@
 
 Status: proposed. Date: 2026-12-06.
 
-Satisfies: `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds`, `SYS_STUDY_BackupBeforeMigration`.
+Satisfies: no system requirement. This decision answers the constraint that the existing installation and its data keep working during the change. The steps are in [migration.md](../architecture/migration.md).
+
+Updated 2026-12-06: the existing database becomes one subject ([0013](0013-one-database-per-subject.md)).
 
 ## Context
 

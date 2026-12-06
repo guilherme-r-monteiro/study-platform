@@ -1,5 +1,8 @@
 # Modelo de dados: tudo cruzado pela bibliografia
 
+> Superseded for the target design by [docs/architecture/](../architecture/README.md). This document describes the existing installation and stays as its record.
+
+
 Proposta para revisarmos juntos (05/12/2026). Objetivo: abrir **Hoje**, fazer a sessão planejada e, dentro de cada
 tópico, ter tudo para gabaritá-lo sem navegar. Estudo fora do plano (pela Bibliografia ou pelo Desempenho) também
 conta, para o plano não repetir o que já foi feito.

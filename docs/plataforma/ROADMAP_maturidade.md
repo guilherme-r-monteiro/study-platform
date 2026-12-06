@@ -1,5 +1,8 @@
 # Roadmap: matriz de maturidade da bibliografia
 
+> Superseded for the target design by [docs/architecture/](../architecture/README.md). This document describes the existing installation and stays as its record.
+
+
 Objetivo: uma aba que mostra, para toda a bibliografia (obra → capítulo → seção), quanto do estudo está completo. O eixo é sempre a bibliografia: os itens do edital já foram traduzidos em capítulos e seções das obras.
 
 ## Níveis de maturidade (por seção)

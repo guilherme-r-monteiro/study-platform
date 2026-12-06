@@ -35,6 +35,8 @@ Verification methods: **T** test (automatic and offline), **D** demonstration, *
 Requirements marked **(gap study)** come from the domain gap study of 2026-12-06, capabilities C1 to C11.
 Requirements marked **(concept)** come from the gaps G1 to G8 in the [concept of operations](../concept/concept-of-operations.md#52-gaps).
 
+Requirements marked **(plugin kit)** come from the decision of the learner on 2026-12-06: an agent builds new learning tools as plugins, proves them offline and installs them through the API.
+
 Requirements marked **(research)** come from the learning research report (`assistant-learning-sota/report.md`, 2026-12-06).
 The mark gives the report section.
 The user can accept or remove each of them.
@@ -72,7 +74,7 @@ flowchart TB
 ## 3. Corpus
 
 These requirements state what the corpus processing gives the agent.
-The processing and retrieval technique (for example, retrieval-augmented generation with hybrid search) is selected in the architecture, after a study that a separate research task does now.
+The processing and retrieval technique is selected in the architecture: [corpus-pipeline.md](../architecture/corpus-pipeline.md).
 
 | Id | Requirement | Derives from | Verification |
 |---|---|---|---|
@@ -229,6 +231,16 @@ The session continues with the self-grade, and the schedule uses the self-grade.
 | `SYS_STUDY_PracticeTask` (gap study) | The platform shall run practice tasks, each with its instructions, its named metrics with units and its target values, and shall store the values that the learner records in each session. | `REQ_STUDY_PracticeSkills`, `REQ_STUDY_StructuredInput` | T |
 | `SYS_STUDY_MetricSeries` (gap study) | The platform shall show each metric of a practice task as a time series against its target. | `REQ_STUDY_PracticeSkills`, `REQ_STUDY_ProgressViews` | T |
 
+### 7.5 Plugin kit
+
+An agent builds a new learning tool as a plugin, for example a circuit board for electronics or an interpreter for a programming language.
+The plugin kit gives the agent what it needs to build the plugin and to prove that it works before the learner uses it.
+
+| Id | Requirement | Derives from | Verification |
+|---|---|---|---|
+| `SYS_STUDY_PluginKit` (plugin kit) | The repository shall contain a plugin kit for each plugin kind: a template, the contract documentation and an offline test tool that checks a plugin against its contract and reports each failure. | `REQ_STUDY_PracticeSkills`, `REQ_STUDY_AgentApi` | I, T |
+| `SYS_STUDY_PluginInstall` (plugin kit) | When the agent installs a plugin through the API, the platform shall validate the plugin against its contract, shall reject it with each error if it fails, and shall enable it only for the learning path that the agent names. | `REQ_STUDY_PracticeSkills`, `REQ_STUDY_AgentApi` | T |
+
 ## 8. Progress and time
 
 | Id | Requirement | Derives from | Verification |
@@ -266,7 +278,7 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 |---|---|
 | `REQ_STUDY_LocalInstall` | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData`, `SYS_STUDY_CodeSandbox` |
 | `REQ_STUDY_PhoneAccess` | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout`, `SYS_STUDY_WideBlocks` |
-| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_VerifyCitation`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit`, `SYS_STUDY_ItemCitationCheck`, `SYS_STUDY_NarrationText`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_AgentGrade`, `SYS_STUDY_ReviewQueue`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_RecordsSince` |
+| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_VerifyCitation`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit`, `SYS_STUDY_ItemCitationCheck`, `SYS_STUDY_NarrationText`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_AgentGrade`, `SYS_STUDY_ReviewQueue`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_RecordsSince`, `SYS_STUDY_PluginKit`, `SYS_STUDY_PluginInstall` |
 | `REQ_STUDY_CollectCorpus` | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus`, `SYS_STUDY_SourceFormats` |
 | `REQ_STUDY_SourceOrigin` | `SYS_STUDY_OriginRecord`, `SYS_STUDY_CorpusView`, `SYS_STUDY_SourceLinkView` |
 | `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_FormulaExtraction`, `SYS_STUDY_UnitFigures`, `SYS_STUDY_SourceFormats`, `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit`, `SYS_STUDY_CorpusView`, `SYS_STUDY_RichText` |
@@ -276,7 +288,7 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 | `REQ_STUDY_ValidatedTechniques` | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_DesiredRetention`, `SYS_STUDY_SubjectParameters`, `SYS_STUDY_GradedRating`, `SYS_STUDY_RelearningCriterion`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_CardSection`, `SYS_STUDY_IdeaUnitRecall`, `SYS_STUDY_PartialScore`, `SYS_STUDY_ItemVariants`, `SYS_STUDY_SkillInterleave` |
 | `REQ_STUDY_StudySections` | `SYS_STUDY_PhoneLayout`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_ReadSection`, `SYS_STUDY_RichText`, `SYS_STUDY_WideBlocks`, `SYS_STUDY_ItemMedia`, `SYS_STUDY_MediaSection`, `SYS_STUDY_NarrationText`, `SYS_STUDY_LocalSpeech`, `SYS_STUDY_NarrationPlayback`, `SYS_STUDY_VoiceSettings`, `SYS_STUDY_CardSection` |
 | `REQ_STUDY_InputSections` | `SYS_STUDY_AudioRecall`, `SYS_STUDY_IdeaUnitRecall`, `SYS_STUDY_WrittenInput`, `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest`, `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_AudioGraderPlugin`, `SYS_STUDY_Rubric` |
-| `REQ_STUDY_PracticeSkills` | `SYS_STUDY_ItemMedia`, `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_PartialScore`, `SYS_STUDY_GraderFeedback`, `SYS_STUDY_DeviceNeeds`, `SYS_STUDY_NumericAnswer`, `SYS_STUDY_SymbolicAnswer`, `SYS_STUDY_ItemVariants`, `SYS_STUDY_StepItems`, `SYS_STUDY_FadedExamples`, `SYS_STUDY_ParsonsItem`, `SYS_STUDY_ImageRegionItem`, `SYS_STUDY_TimedDrill`, `SYS_STUDY_SkillInterleave`, `SYS_STUDY_CodeItem`, `SYS_STUDY_CodeSandbox`, `SYS_STUDY_TestFeedback`, `SYS_STUDY_ToolEmbed`, `SYS_STUDY_StateCheck`, `SYS_STUDY_AudioGraderPlugin`, `SYS_STUDY_FileInput`, `SYS_STUDY_MediaCompare`, `SYS_STUDY_Rubric`, `SYS_STUDY_SelfGradeAtOnce`, `SYS_STUDY_AgentGrade`, `SYS_STUDY_ReviewQueue`, `SYS_STUDY_PracticeTask`, `SYS_STUDY_MetricSeries` |
+| `REQ_STUDY_PracticeSkills` | `SYS_STUDY_ItemMedia`, `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_PartialScore`, `SYS_STUDY_GraderFeedback`, `SYS_STUDY_DeviceNeeds`, `SYS_STUDY_NumericAnswer`, `SYS_STUDY_SymbolicAnswer`, `SYS_STUDY_ItemVariants`, `SYS_STUDY_StepItems`, `SYS_STUDY_FadedExamples`, `SYS_STUDY_ParsonsItem`, `SYS_STUDY_ImageRegionItem`, `SYS_STUDY_TimedDrill`, `SYS_STUDY_SkillInterleave`, `SYS_STUDY_CodeItem`, `SYS_STUDY_CodeSandbox`, `SYS_STUDY_TestFeedback`, `SYS_STUDY_ToolEmbed`, `SYS_STUDY_StateCheck`, `SYS_STUDY_AudioGraderPlugin`, `SYS_STUDY_FileInput`, `SYS_STUDY_MediaCompare`, `SYS_STUDY_Rubric`, `SYS_STUDY_SelfGradeAtOnce`, `SYS_STUDY_AgentGrade`, `SYS_STUDY_ReviewQueue`, `SYS_STUDY_PracticeTask`, `SYS_STUDY_MetricSeries`, `SYS_STUDY_PluginKit`, `SYS_STUDY_PluginInstall` |
 | `REQ_STUDY_StructuredInput` | `SYS_STUDY_InputRecord`, `SYS_STUDY_ItemFlag`, `SYS_STUDY_StepItems`, `SYS_STUDY_TimedDrill`, `SYS_STUDY_ToolEmbed`, `SYS_STUDY_FileInput`, `SYS_STUDY_PracticeTask` |
 | `REQ_STUDY_CompareInputs` | `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_InputHistory`, `SYS_STUDY_WeakPoints`, `SYS_STUDY_Calibration`, `SYS_STUDY_MediaCompare`, `SYS_STUDY_AgentGrade` |
 | `REQ_STUDY_ReadyAhead` | `SYS_STUDY_NarrationText`, `SYS_STUDY_SpeechAhead`, `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline`, `SYS_STUDY_DeviceNeeds`, `SYS_STUDY_SelfGradeAtOnce`, `SYS_STUDY_AgentItems` |

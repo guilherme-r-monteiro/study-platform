@@ -1,47 +1,81 @@
-# Implementation slices and open questions
+# Implementation slices
 
-Each slice is independently shippable and testable. Each slice keeps the PSCPP installation working. Each slice delivers the system requirements in its "Delivers" column ([../requirements/system-requirements.md](../requirements/system-requirements.md)). A slice is done when the verification of each delivered requirement passes.
+Each slice ships alone: it has its own tests, it leaves the existing installation working, and the learner can use what it adds.
+The order puts the foundation first and the **plugin kit second**, so that every later practice feature is built on the plugin contracts and proves them.
+Each slice traces to the system requirements that it delivers and to the acceptance scenarios (`VAL_STUDY_*`) of the [stakeholder requirements](../requirements/stakeholder-requirements.md#4-acceptance-scenarios) that it moves forward.
+
+```mermaid
+flowchart TB
+    s1[1 Foundation] --> s2[2 Plugin kit and plugin host]
+    s2 --> s3[3 Document sources and structure]
+    s3 --> s4[4 Audio and video sources]
+    s3 --> s5[5 Search and unit cards]
+    s5 --> s6[6 Paths and items]
+    s6 --> s7[7 Review sessions and Today]
+    s7 --> s8[8 Phone access and narration]
+    s7 --> s9[9 Inputs and unit recall]
+    s9 --> s10[10 Time and progress]
+    s10 --> s11[11 Planner]
+    s10 --> s12[12 Records for the agent]
+    s12 --> s13[13 Code practice and rubrics]
+    s13 --> s14[14 Tools and structured practice]
+    s7 --> s15[15 Formulas, figures and renderers]
+    s9 --> s16[16 Audio grader host]
+    s14 --> s17[17 Switch and storage copy of the existing installation]
+```
 
 ## Slices
 
-| # | Slice | Content | Test that proves it | Delivers | Depends on |
-|---|---|---|---|---|---|
-| 1 | Store foundation | `study/store`: connection, `study_migration` track, online backup with integrity check, `migration_audit`; offline test setup | Backup exists and passes the check; legacy `migracao` unchanged; tests run with no server | `SYS_STUDY_BackupBeforeMigration`, `SYS_STUDY_DatabasePerPath`, `SYS_STUDY_OfflineTests` | none |
-| 2 | Workspace registry | `workspace.toml`, PSCPP `path.toml` that points to the current paths | Invalid manifest gives a typed error; PSCPP manifest loads in a fixture | `SYS_STUDY_WorkspaceRegistry` | 1 |
-| 3 | Operation registry and CLI | Registry with groups, `study` CLI with JSON output | Each CLI output matches its output schema | `SYS_STUDY_OperationRegistry`, `SYS_STUDY_CommandLine` | 2 |
-| 4 | Generic views over PSCPP | Phase A views with namespaced text ids | View row counts equal legacy counts; ids unique in `item`, `attempt`, `item_schedule` | `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds` | 1 |
-| 5 | Progress on PSCPP | Unit state, performance tree and series, origin filters, dispute exclusion, over the views | Contract tests: same numbers as `pscpp/desempenho.py` | `SYS_STUDY_PerformanceTree`, `SYS_STUDY_PerformanceSeries`, `SYS_STUDY_UnitState`, `SYS_STUDY_OriginSeparation`, `SYS_STUDY_ItemDispute`, `SYS_STUDY_TraceableValues` | 3, 4 |
-| 6 | Session timing | `session_activity` heartbeats, idle timeout, manual session, reading-speed guard | Unit tests on active-second rules; existing session routes pass | `SYS_STUDY_SessionTiming`, `SYS_STUDY_ManualSession`, `SYS_STUDY_ReadingTime` | 1 |
-| 7 | Time budget planner | `time_budget`, estimates, adherence and correction ratios, day fill, legacy fallback | Pure-function tests per rule; with no budget the plan equals `pscpp/agenda.py` | `SYS_STUDY_TimeBudget`, `SYS_STUDY_TaskEstimates`, `SYS_STUDY_PlanAdaptation`, `SYS_STUDY_DayPlan`, `SYS_STUDY_LegacyPlanFallback` | 5, 6 |
-| 8 | Planner on screen | Budget editor, minutes per task, projection on the Planning screen | API test; manual check on the test server (port 8766, copy of the database) | `SYS_STUDY_TimeBudget`, `SYS_STUDY_DayPlan` | 7 |
-| 9 | Blueprint contract | JSON Schemas of all blueprint files, catalog listing, validator with the report format, part protocols | Each rule of blueprint §4 has a failing fixture and a passing fixture | `SYS_STUDY_BlueprintFormat`, `SYS_STUDY_BlueprintCatalog`, `SYS_STUDY_BlueprintValidation`, `SYS_STUDY_PluginProtocols` | 3 |
-| 10 | Ingestion and jobs | Built-in ingestors (`markdown`, `plain_text`, `pdf_text`, `html`, `word_list`, `pptx`), dry run, background jobs | Fixture folders give the expected units and passages; job status moves to done | `SYS_STUDY_CorpusIngestion`, `SYS_STUDY_BackgroundJobs` | 9 |
-| 11 | Blueprint apply | `path.init`, `path.apply`, `path.activate`; retire on removal | Apply twice gives the same database; a removed item keeps its attempts | `SYS_STUDY_BlueprintApply`, `SYS_STUDY_HistoryPreservedOnUpdate`, `SYS_STUDY_PathIsData`, `SYS_STUDY_DatabasePerPath` | 10 |
-| 12 | Item kinds and FSRS review | Ten item kinds with deterministic grading and self-rating; FSRS; review sessions | Grading table per kind; FSRS state after a fixed rating sequence; session order | `SYS_STUDY_DeterministicGrading`, `SYS_STUDY_ItemFSRS`, `SYS_STUDY_ReviewSession` | 11 |
-| 13 | Review cycles with recall | Generic cycles, recall and rating, interval rule, implicit cycles | Pure-function tests equal to the current `pscpp/agenda.py` and `pscpp/atividade.py` rules | `SYS_STUDY_CycleRecall`, `SYS_STUDY_CycleInterval`, `SYS_STUDY_ImplicitCycle` | 11 |
-| 14 | Practice tests | Tests from blueprint definitions; context `test` | Test answers count in progress; review answers do not | `SYS_STUDY_PracticeTestRun` | 12 |
-| 15 | Web UI for any learning path | Path selector; reader, reviews, tests and progress read the active learning path; local-only bind; one start command | PSCPP screens unchanged with PSCPP active (existing API tests); bind address test | `SYS_STUDY_PathSelector`, `SYS_STUDY_Reader`, `SYS_STUDY_LocalOnlyServer`, `SYS_STUDY_SingleCommandRun` | 5, 13, 14 |
-| 16 | Search, linkers and derivers | BM25 and embedding search for any learning path; linkers; `cloze_from_passages`, `flashcards_from_word_list`; glossary lookup | A known query returns the expected passage in the top 3; derived items pass validation | `SYS_STUDY_SearchAndLinks` | 10, 12 |
-| 17 | Audio for any learning path | Recording on a unit, clips, local transcription in the language of `path.toml`; read-only sources | Fixture transcript windows follow the R1 rules; no write to source folders | `SYS_STUDY_LocalRecording`, `SYS_STUDY_LocalTranscription`, `SYS_STUDY_ReadOnlySources` | 10 |
-| 18 | MCP setup server | MCP server from the setup group (stdio) | Tool list equals the setup group; no other tool is listed | `SYS_STUDY_SetupTools`, `SYS_STUDY_SetupOnlyMcp` | 3, 11 |
-| 19 | Setup skill | `new-learning-path` skill that follows blueprint §5 | Dry run on a fixture corpus ends with a valid, applied blueprint | `SYS_STUDY_SetupSkill` | 18 |
-| 20 | PSCPP as a learning path | PSCPP blueprint that adopts the existing data; PSCPP catalog parts | `path.validate` passes; PSCPP screens unchanged | `SYS_STUDY_PathIsData`, `SYS_STUDY_LegacyCompatibility` | 11, 15 |
-| 21 | Test learning path: Spanish | Claude sets up Spanish only through the setup tools and the blueprint | `VAL_STUDY_TestPathWithoutCode`: no platform code change; the learner studies it in the web UI | `SYS_STUDY_PathIsData`, `SYS_STUDY_SetupTools`, `SYS_STUDY_SetupSkill` | 15 to 19 |
-| 22 to 29 | Phase C storage flip, one slice per group | Disputes, reading, sessions, cycles, schedule and attempts, items, units and passages, recordings | Per group: counts and checksums equal; ids unique; legacy routes pass through compatibility views; a row written through a compatibility view is read back through the dependent legacy views (`atividade`, `gravacao_unica`) | `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds`, `SYS_STUDY_BackupBeforeMigration` | 5 and the slice that ports the group |
-| 30 | PSCPP code into catalog parts | Remaining `pscpp/` code moves to `CMP_PscppParts` | Full existing test suite passes from the new location | `SYS_STUDY_PluginProtocols`, `SYS_STUDY_LegacyCompatibility` | 22 to 29 |
-| 31 | Repository checks | English docs check, tracked-file check, dependency check for LLM clients | CI check fails on a tracked database file or on an LLM client dependency | `SYS_STUDY_EnglishDocs`, `SYS_STUDY_NoPrivateDataInRepo`, `SYS_STUDY_NoLLMClient` | none |
+| # | Slice | Delivers | Acceptance (automatic tests) | System requirements | Acceptance scenarios | After |
+|---|---|---|---|---|---|---|
+| 1 | Foundation | `study` package next to `pscpp/`; `study serve`; loopback bind; subject store with migrations and backup; operation registry, OpenAPI, error shape; job table; the existing database registered as a subject and read through views (phase A); the trace check test | Start command serves the API; bind address is 127.0.0.1; OpenAPI lists each operation; a bad request gets each field error; view row counts equal the existing tables; trace check passes | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData`, `SYS_STUDY_LoopbackServer`, `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation` | `VAL_STUDY_SetUpPathWithAgent` (install step) | none |
+| 2 | Plugin kit and plugin host | Contracts v1 of the six kinds; templates; `study plugin new`, `check`, `pack`; offline test tool with the headless browser; plugin host and workers; frame host with the sandbox and the message protocol; grade library; `install_plugin`, `enable_plugin`, `get_item_types`; the item types `flashcard`, `choice`, `typed-answer` moved onto the contract | Each template passes `study plugin check` offline; a broken copy fails with the named check; `install_plugin` rejects it with the same errors; an installed plugin is enabled for one path only; a frame cannot reach the API or the network | `SYS_STUDY_PluginKit`, `SYS_STUDY_PluginInstall`, `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_PartialScore`, `SYS_STUDY_GraderFeedback`, `SYS_STUDY_DeviceNeeds` | `VAL_STUDY_PracticeWithFeedback` (contract part) | 1 |
+| 3 | Document sources and structure | `add_source` (URL, file), raw corpus, origin; `pdf`, `pptx`, `epub`, `html`, `text` ingestors on the ingestor contract; structure detection, size rules, stable ids, edits, ingestion report; `get_outline`, `get_unit`; Corpus section; the extraction test that chooses the default PDF ingestor | Fixture sources give the expected unit trees and locators; the same file twice gives one source; a stored edit survives a new detection; the report lists pages without text | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus`, `SYS_STUDY_OriginRecord`, `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_SourceFormats`, `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusView` | `VAL_STUDY_SetUpPathWithAgent` | 1, 2 |
+| 4 | Audio and video sources | `media` ingestor with faster-whisper, media chapters and topic cuts; downloads through `yt-dlp`; Watch section with spans, speed and last position | A fixture audio gives timed passages and leaf units; the Watch section plays a unit from its start to its end time | `SYS_STUDY_TextExtraction`, `SYS_STUDY_MediaSection` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_PhoneSession` | 3 |
+| 5 | Search and unit cards | Retrieval test and embedding model choice; index with the prefix; `search`, `related_units`, `verify_citation`, `put_unit_card` | The retrieval test report; known queries return the expected passage in the top 8; a wrong quote gets `citation_mismatch` with the best position; results are cut to the size limit | `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_VerifyCitation`, `SYS_STUDY_UnitCard` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_ItemTracesToSource` | 3 |
+| 6 | Paths and items | Path schema; `put_path` with versions; goal, deadline, time target, groups; active path; Path setup section; `add_items` with citation check; source link view; narration and voice settings stored | A valid path shows in the browser; an invalid one returns each error with its JSON pointer; a new version keeps the inputs and schedules of the items that stay; an item with a wrong quote is rejected; the source link shows the unit and its origin | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathUpdate`, `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_PathChoice`, `SYS_STUDY_PathSettingsView`, `SYS_STUDY_TimeTarget`, `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_ItemCitationCheck`, `SYS_STUDY_AgentItems`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_VoiceSettings` | `VAL_STUDY_GoalShapesPath`, `VAL_STUDY_ItemTracesToSource`, `VAL_STUDY_SetUpPathWithAgent` | 2, 3, 5 |
+| 7 | Review sessions and Today | FSRS for items with desired retention and the deadline cap; graded rating; relearning in the session; session builder per device with groups; Today, Read and Review cards sections; render pipeline; phone layout; feedback after each answer | After three "good" ratings each interval is longer than the one before; a wrong card comes back in the session; the first item shows in 2 s or less on a throttled phone profile; each page fits 360 pixels; wide blocks scroll | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_DesiredRetention`, `SYS_STUDY_GradedRating`, `SYS_STUDY_RelearningCriterion`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_CardSection`, `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline`, `SYS_STUDY_ReadSection`, `SYS_STUDY_RichText`, `SYS_STUDY_WideBlocks`, `SYS_STUDY_PhoneLayout`, `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_InputRecord` | `VAL_STUDY_SpacedReview`, `VAL_STUDY_PhoneSession` | 2, 6 |
+| 8 | Phone access and narration | Tailscale instructions and the refusal of agent writes through it; text-to-speech engine and cache; speech ahead of sessions; Listen section | A request with the Tailscale identity headers cannot write; each narration of tomorrow has its speech file before the session; Listen plays with the text and the source link | `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_NarrationText`, `SYS_STUDY_LocalSpeech`, `SYS_STUDY_SpeechAhead`, `SYS_STUDY_NarrationPlayback` | `VAL_STUDY_PhoneSession` | 7 |
+| 9 | Inputs and unit recall | Spoken and written recall; transcription of recalls; idea units; FSRS for units; Write and Debate; confidence; pretests; history; weak points; flags | A recall stores the marked idea units as the score and schedules the unit; two attempts show side by side; the most wrong items rank first; a flagged item leaves the scores; a pretest answer does not change the schedule | `SYS_STUDY_AudioRecall`, `SYS_STUDY_IdeaUnitRecall`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_WrittenInput`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest`, `SYS_STUDY_InputHistory`, `SYS_STUDY_WeakPoints`, `SYS_STUDY_ItemFlag` | `VAL_STUDY_InputsStoredAndCompared`, `VAL_STUDY_FreeDebate` | 7 |
+| 10 | Time and progress | Heartbeats and active time; time details; score per week; predicted retention; calibration | Fixture inputs over 3 weeks give the expected score per week; hidden pages add no time; each value equals a query over the rows | `SYS_STUDY_ActiveTime`, `SYS_STUDY_TimeDetails`, `SYS_STUDY_ProgressSeries`, `SYS_STUDY_ProgressFromRecords`, `SYS_STUDY_PredictedRetention`, `SYS_STUDY_Calibration` | `VAL_STUDY_ProgressOverTime` | 7, 9 |
+| 11 | Planner | Task estimates; workload simulation; retention and new work from the available time; backlog order; load balance; deadline need and warning; roadmap; fit of FSRS parameters | 14 days of 15 minutes against a 30-minute target give a roadmap of 15 minutes and no warning; a 60-day deadline with too little time gives the warning and the needed minutes; the same records give the same plan | `SYS_STUDY_TaskEstimates`, `SYS_STUDY_RoadmapFit`, `SYS_STUDY_RetentionFromBudget`, `SYS_STUDY_NewContentFromCapacity`, `SYS_STUDY_BacklogOrder`, `SYS_STUDY_LoadBalance`, `SYS_STUDY_DeadlineNeed`, `SYS_STUDY_DeadlineAlert`, `SYS_STUDY_RoadmapView`, `SYS_STUDY_SubjectParameters` | `VAL_STUDY_ShortfallRestructures`, `VAL_STUDY_DeadlineWarning` | 10 |
+| 12 | Records for the agent | Subject record, learner record, records since a time, flag handling; `AGENT_GUIDE.md` complete | An agent reads the corpus, goal, inputs and progress; items that it adds on weak points are in the next prepared session; each operation that the guide names exists in the OpenAPI description | `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_RecordsSince`, `SYS_STUDY_AgentGuide` | `VAL_STUDY_AgentReadsRecords` | 6, 9, 10 |
+| 13 | Code practice and rubrics | `python-wasm` runner built with the plugin kit; `code-exercise` item type with the editor; file inputs (photo, drawing, recording, video, MIDI); rubric self-grade; review queue; agent grade; media next to the reference | The runner passes its kit checks, endless loops time out and network calls fail; each visible test result and the hidden count show; the self-grade schedules at once with the agent disconnected; the agent grade shows next to the self-grade | `SYS_STUDY_CodeItem`, `SYS_STUDY_CodeSandbox`, `SYS_STUDY_TestFeedback`, `SYS_STUDY_FileInput`, `SYS_STUDY_MediaCompare`, `SYS_STUDY_Rubric`, `SYS_STUDY_SelfGradeAtOnce`, `SYS_STUDY_AgentGrade`, `SYS_STUDY_ReviewQueue` | `VAL_STUDY_PracticeWithFeedback` | 2, 7, 12 |
+| 14 | Tools and structured practice | `tool-task` item type; the circuit board tool built with the plugin kit; `numeric`, `symbolic`, `steps`, faded examples, Parsons, image regions, timed drills, templates with variants, skill groups, item media; practice tasks and metric series | The circuit board passes its kit checks and its worker checks reject a changed probe value; each item type passes its grade fixtures; a template gives new values each review with one FSRS state; a metric shows against its target | `SYS_STUDY_ToolEmbed`, `SYS_STUDY_StateCheck`, `SYS_STUDY_NumericAnswer`, `SYS_STUDY_SymbolicAnswer`, `SYS_STUDY_ItemVariants`, `SYS_STUDY_StepItems`, `SYS_STUDY_FadedExamples`, `SYS_STUDY_ParsonsItem`, `SYS_STUDY_ImageRegionItem`, `SYS_STUDY_TimedDrill`, `SYS_STUDY_SkillInterleave`, `SYS_STUDY_ItemMedia`, `SYS_STUDY_PracticeTask`, `SYS_STUDY_MetricSeries` | `VAL_STUDY_PracticeWithFeedback` | 2, 7, 13 |
+| 15 | Formulas, figures and renderers | `pdf-docling` ingestor with formula enrichment; figures with regions and captions; renderer plugins for fenced blocks | A fixture page with formulas gives LaTeX; figures link to their units; a fenced block with a renderer plugin shows in a frame; without one it shows as code | `SYS_STUDY_FormulaExtraction`, `SYS_STUDY_UnitFigures`, `SYS_STUDY_RichText` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_ItemTracesToSource` | 3, 7 |
+| 16 | Audio grader host | Audio grader contract in the host and the grade service; the kit fixture grader; errors shown at their times on the recording | The fixture grader passes its kit checks; a fixture recording shows each error at its time | `SYS_STUDY_AudioGraderPlugin` | none names it; verified by the kit fixture test | 2, 9 |
+| 17 | Switch and storage copy of the existing installation | The new interface on the main port; phase C copy, one group of tables per release, with compatibility views ([migration.md](migration.md)) | Per group: counts and checksums equal; ids unique; existing routes pass through the compatibility views; a row written through a compatibility view is read back through each dependent existing view | none: this is the migration constraint, not a requirement | `VAL_STUDY_PhoneSession` and `VAL_STUDY_SpacedReview` run on the copied data | 14 |
 
-Slices 1 to 8 give value to the current PSCPP learner without a new learning path. Slices 9 to 19 give the blueprint and the setup. Slice 20 makes PSCPP a learning path. Slice 21 proves the blueprint end to end; Spanish is a test of the platform, not part of its scope. Slices 22 to 30 can wait without blocking new learning paths. Slice 31 can run at any time.
+## Coverage
 
-Every system requirement is delivered by at least one slice. A requirement added later (for example from the research report on the state of the art in learning) gets a new slice or joins an existing one.
+| Check | Result on 2026-12-06 |
+|---|---|
+| Each system requirement is in at least one slice | Yes: 123 of 123 |
+| Each slice has at least one system requirement or a stated reason | Yes |
+| Each acceptance scenario is moved forward by at least one slice | Yes: all 12 scenarios |
+| The plugin kit comes before the first practice feature | Yes: slice 2, before slices 13, 14 and 16 |
 
-## Open questions for the user
+A scenario passes end to end when its last slice ships:
 
-1. **Time budget.** Is a budget per weekday enough, or is a weekly total with free days better?
-2. **Plan versus PSCPP cycles.** Must the PSCPP learner keep the current plan in cycles per day until the exam, or try the minutes plan now? The design keeps the current plan until a budget is set.
-3. **Public name and license.** What name for the public project and package (the design uses `study` as a working name)? Which license (MIT, Apache-2.0, AGPL-3.0)?
-4. **Screen language.** Must the web UI support more than one language (Portuguese and English), or stay in Portuguese for now?
-5. **Storage flip.** Is the Phase C flip of the PSCPP database wanted before the exam (November 2027), or only after it? The design works with the PSCPP data behind views for as long as needed.
-6. **Setup client.** Will Claude set up learning paths only from Claude Code on the same computer, or also from Claude Desktop? This decides if the MCP setup server needs an HTTP transport in addition to stdio.
+| Acceptance scenario | Passes after slice |
+|---|---|
+| `VAL_STUDY_SetUpPathWithAgent` | 6 (with audio and video from 4) |
+| `VAL_STUDY_GoalShapesPath` | 6 |
+| `VAL_STUDY_ItemTracesToSource` | 6 |
+| `VAL_STUDY_SpacedReview` | 7 |
+| `VAL_STUDY_PhoneSession` | 8 |
+| `VAL_STUDY_InputsStoredAndCompared` | 9 |
+| `VAL_STUDY_FreeDebate` | 9 |
+| `VAL_STUDY_ProgressOverTime` | 10 |
+| `VAL_STUDY_ShortfallRestructures` | 11 |
+| `VAL_STUDY_DeadlineWarning` | 11 |
+| `VAL_STUDY_AgentReadsRecords` | 12 |
+| `VAL_STUDY_PracticeWithFeedback` | 13 |
 
-Resolved: the platform has no LLM call, and Claude only sets up learning paths ([ADR 0006](../decisions/0006-no-llm-in-the-study-loop.md)).
+## Decisions for the learner
+
+1. **Name and license.** The design uses `study` as a working name. The license decides which libraries a plugin can link: MIT or Apache-2.0 for the platform keeps GPL tools possible in frames only.
+2. **Trust of server code in plugins.** Should `install_plugin` need a confirmation in the web interface when a plugin has a server part? The design shows the server parts in the response, but does not stop the install.
+3. **Large optional packages.** Docling (formulas and figures) and the FSRS optimizer need PyTorch, a large install. Install them by default, or only when a subject needs them?
+4. **Existing subject and unit recall.** Should the existing subject move to the FSRS unit recall at the switch, or keep its current agenda until the learner asks?
+5. **Switch date.** When should the new interface take the main port? The design works with the existing data behind views for as long as needed.

@@ -1,6 +1,8 @@
 # 0001. Learning path as a blueprint package
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0011](0011-path-as-json-document-through-the-api.md). Date: 2026-12-06.
+
+The system requirement ids below are from the earlier draft. They are not in the approved [system requirements](../requirements/system-requirements.md).
 
 Satisfies: `SYS_STUDY_BlueprintFormat`, `SYS_STUDY_BlueprintApply`, `SYS_STUDY_PathIsData`, `SYS_STUDY_HistoryPreservedOnUpdate`.
 
@@ -10,7 +12,7 @@ The platform has one subject today, and its paths and rules are in `pscpp/config
 
 ## Decision
 
-A learning path is a folder of text files in the blueprint format ([../architecture/learning-path-blueprint.md](../architecture/learning-path-blueprint.md)): `path.toml`, `sources.toml`, `topics.toml`, optional `outline.toml`, an item bank in `items/*.jsonl`, optional tests and glossary, and the corpus. Each file has a versioned JSON Schema. The platform validates the folder and applies it to the database of the learning path. Apply is idempotent; removed entries are retired, and learner history is never changed.
+A learning path is a folder of text files in the blueprint format (`learning-path-blueprint.md`, now removed): `path.toml`, `sources.toml`, `topics.toml`, optional `outline.toml`, an item bank in `items/*.jsonl`, optional tests and glossary, and the corpus. Each file has a versioned JSON Schema. The platform validates the folder and applies it to the database of the learning path. Apply is idempotent; removed entries are retired, and learner history is never changed.
 
 A blueprint chooses only from the catalog of built-in parts. Behavior that the catalog does not have is a platform change, made once for all learning paths.
 
