@@ -2280,3 +2280,104 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
+
+.skip-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+
+input.visually-hidden {
+  width: 0;
+  height: 0;
+}
+
+.locator,
+a.small,
+p a:not([class]),
+li a:not([class]),
+.notice a {
+  padding: 12px 8px;
+  margin: 0 -8px;
+}
+
+.cite,
+.flag {
+  min-height: 46px;
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+}
+
+.seg label,
+.seg a {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  justify-content: center;
+}
+
+.tree summary,
+.tree .leaf {
+  min-height: 46px;
+}
+
+.player-seek {
+  height: var(--touch-min);
+}
+
+.choice,
+.check,
+.seg label {
+  position: relative;
+}
+
+.choice input,
+.check input,
+.seg input,
+.levels input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice::before,
+.check::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.choice::before {
+  border-radius: 50%;
+}
+
+.check::before {
+  margin-top: 1px;
+  border-radius: 6px;
+}
+
+.choice:has(input:checked)::before,
+.check:has(input:checked)::before {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+
+.choice:has(input:focus-visible),
+.check:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+}
+
+.locator {
+  margin-left: calc(var(--s-1) - 8px);
+}
