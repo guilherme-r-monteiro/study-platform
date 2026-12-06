@@ -400,7 +400,7 @@ def parse_profiles(text: str) -> list[Profile]:
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run browser actions on device profiles.")
     parser.add_argument("--val", required=True)
-    parser.add_argument("--profiles", default=DEFAULT_PROFILES)
+    parser.add_argument("--profiles", default=os.environ.get("VAL_PROFILES", DEFAULT_PROFILES))
     parser.add_argument("--fake-mic", type=Path)
     parser.add_argument("--do", action="append", required=True, dest="actions")
     return parser.parse_args()
