@@ -67,10 +67,10 @@ This document maps each current PSCPP feature to the new structure. It then give
 | `passage` | `biblio_paragrafo` | Same ids |
 | `outline_node`, `outline_unit` | `edital`, `questao.edital` | |
 | `topic`, `topic_unit` | `giro_topico`, `topico_secao` | Spreadsheet cycle count and last date become topic columns `imported_cycles`, `imported_last` |
-| `item` | `questao` (kind `mcq`), `trecho` (kind `audio_clip`) | Origin `SP` → `course`, `IA` → `ai`, audio → `derived` |
+| `item` | `questao` (kind `mcq`), `card` with `tipo = 'AUDIO'` and its `trecho` clip (kind `audio_clip`) | Origin `SP` → `course`, `IA` → `ai`, audio → `derived` |
 | `item_unit` | `questao_secao` | |
 | `item_dispute` | `questao_invalida`, `questao_feedback` | |
-| `item_schedule` | `card`, `card_estado` | Keyed by item id: `card.ref` for `SP` and `IA`, `audio:<card.trecho>` for `AUDIO` |
+| `item_schedule` | `card`, `card_estado` | Keyed by item id: `card.ref` for `SP` and `IA`, `audio:<card.ref>` for `AUDIO` |
 | `attempt` | `resposta`, `card_revisao` | Context from `resposta.origem` and `sessao.tipo` |
 | `session` | `sessao`, `sessao_estudo` | |
 | `cycle_event` | `giro_evento` | |
@@ -86,12 +86,12 @@ This document maps each current PSCPP feature to the new structure. It then give
 | Generic table | Legacy row | Generic id | Generic `item_id` |
 |---|---|---|---|
 | `item` | `questao` | `questao.id` (for example `SP223-01`, `IA-006-01`) | |
-| `item` | `trecho` | `audio:<trecho.id>` | |
+| `item` | `card` with `tipo = 'AUDIO'`, clip from `trecho` through `card.trecho` | `audio:<card.ref>` (`card.ref` is `chave\|início\|fim`) | |
 | `attempt` | `resposta` | `resposta:<resposta.id>` | `resposta.questao` |
 | `attempt` | `card_revisao` | `card_revisao:<card_revisao.id>` | item id of `card_revisao.card` |
-| `item_schedule` | `card` + `card_estado` | none: the key is `item_id` | `card.ref` for `SP` and `IA`, `audio:<card.trecho>` for `AUDIO` |
+| `item_schedule` | `card` + `card_estado` | none: the key is `item_id` | `card.ref` for `SP` and `IA`, `audio:<card.ref>` for `AUDIO` |
 
-Question ids have no colon, so they do not collide with the prefixed ids. Phase C copies keep the same ids. New rows in new subjects use the same text id column.
+Question ids have no colon, so they do not collide with the prefixed ids. `trecho.id` is not an item id: a new cut of a recording deletes and inserts the `trecho` rows again with new ids. `card.ref` is stable, and an AUDIO card stays, with `trecho = NULL` and its review history, after its clip is gone. Phase C copies keep the same ids. New rows in new subjects use the same text id column.
 
 ## 4. Migration path
 
