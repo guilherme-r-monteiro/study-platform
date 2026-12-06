@@ -309,7 +309,7 @@ flowchart TB
     enable --> cat[Catalog of the path lists the plugin]
 ```
 
-1. `install_plugin` copies the plugin, runs the same checks as the kit, and registers the version only if every check passes (`SYS_STUDY_PluginInstall`).
+1. `install_plugin` copies the plugin, runs the same checks as the kit, and registers the version only if every check passes (`SYS_STUDY_PluginInstall`). A plugin with a server part is registered as `awaiting_confirmation`; the learner confirms it in the web interface before `enable_plugin` accepts it ([decision 0016](../decisions/0016-plugin-isolation.md)).
 2. An installed plugin is enabled for no path. `enable_plugin` enables it for the one path that the agent names.
 3. `get_item_types` returns the item types enabled for a path, each with its schemas, its needs and its recipe (`SYS_STUDY_ItemTypeCatalog`).
 4. `add_items` rejects an item whose type is not enabled for its path, or whose body or answer breaks a schema.

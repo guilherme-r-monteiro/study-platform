@@ -30,7 +30,7 @@ flowchart TB
 |---|---|---|
 | Model | FSRS-6 through the `fsrs` library (installed, 6.3.4). One FSRS state per item; a template item has one state for all its variants | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_ItemVariants` |
 | Desired retention | Per path, 0.90 by default, range 0.80 to 0.95. The planner can lower it to fit the time ([plan-and-time.md](plan-and-time.md)) | `SYS_STUDY_DesiredRetention` |
-| Parameters | Default FSRS parameters until the subject has the configured minimum of reviews (default 1,000). Then the optimizer of the FSRS library fits them from the review history, and fits them again each 30 days. The optimizer needs PyTorch, an optional install; without it the defaults stay | `SYS_STUDY_SubjectParameters` |
+| Parameters | Default FSRS parameters until the subject has the configured minimum of reviews (default 1,000). Then the optimizer of the FSRS library fits them from the review history, and fits them again each 30 days. The optimizer needs PyTorch, which installs only when a subject needs it ([decision 0024](../decisions/0024-large-packages-on-demand.md)); without it the defaults stay | `SYS_STUDY_SubjectParameters` |
 | Graded rating | Wrong is 1, correct is 3. A partial score maps with the thresholds of the item type: below `fail_below` is 1, from `fail_below` to below `pass_at` is 2, from `pass_at` is 3. Response time does not change the rating | `SYS_STUDY_GradedRating`, `SYS_STUDY_PartialScore` |
 | Self rating | Self-rated types give the rating 1 to 4 of the learner | `SYS_STUDY_ExercisesAndTests` |
 | Rubric | The self-grade of the rubric is a score from 0 to 1, mapped like a partial score. The agent grade never changes the schedule | `SYS_STUDY_Rubric`, `SYS_STUDY_AgentGrade` |

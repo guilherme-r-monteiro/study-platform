@@ -18,7 +18,7 @@ Decision 0009 fixed a list of item kinds with built-in grading. A fixed list can
 - A plugin is a folder with `plugin.json`, its schemas, its browser part, its server part where needed, and its fixtures.
 - An item type grades with a recipe from the grade library (exact, choice, text, numeric with units, symbolic, order, regions, tests, checks, steps, rubric, self) or with a worker function. Every grade runs on the computer of the learner, at once.
 - The item types of the core are plugins on the same contract.
-- The plugin kit in the repository has a template per kind, a contract document per kind and an offline test tool. `install_plugin` runs the same checks and enables a plugin for one named path only.
+- The plugin kit in the repository has a template per kind, a contract document per kind and an offline test tool. `install_plugin` runs the same checks and enables a plugin for one named path only. A plugin with a server part also needs the confirmation of the learner in the web interface before it can be enabled ([decision 0016](0016-plugin-isolation.md)).
 - Plugin versions follow semantic versioning. Items store the type id and its major version; inputs store the exact plugin version.
 
 ## Alternatives

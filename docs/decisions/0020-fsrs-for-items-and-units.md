@@ -28,4 +28,5 @@ The approved requirements ask for an FSRS state per leaf unit, scored by idea un
 ## Consequences
 
 - One memory model for items and units. The planner simulates both with the same code.
-- The existing subject seeds its unit states from its cycle history ([migration.md](../architecture/migration.md)).
+- The existing subject keeps its current agenda until the learner asks for the FSRS unit recall. Then it seeds its unit states from its cycle history ([migration.md](../architecture/migration.md), [decision 0004](0004-evolve-in-place-with-views.md)).
+- The optimizer needs PyTorch, which installs only when a subject needs it ([decision 0024](0024-large-packages-on-demand.md)). Without it, the default parameters stay.

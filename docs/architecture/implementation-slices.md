@@ -79,7 +79,7 @@ A scenario passes end to end when its last slice ships:
 ## Decisions for the learner
 
 1. **Name and license.** Decided on 2026-12-06: the project is Organon (package and command `organon`), under Apache-2.0 ([decision 0023](../decisions/0023-name-organon-and-apache-license.md)).
-2. **Trust of server code in plugins.** Should `install_plugin` need a confirmation in the web interface when a plugin has a server part? The design shows the server parts in the response, but does not stop the install.
-3. **Large optional packages.** Docling (formulas and figures) and the FSRS optimizer need PyTorch, a large install. Install them by default, or only when a subject needs them?
-4. **Existing subject and unit recall.** Should the existing subject move to the FSRS unit recall at the switch, or keep its current agenda until the learner asks?
-5. **Switch date.** When should the new interface take the main port? The design works with the existing data behind views for as long as needed.
+2. **Trust of server code in plugins.** Decided on 2026-12-06: a plugin with a server part needs a confirmation of the learner in the web interface. Until the learner confirms it, `enable_plugin` refuses it ([decision 0016](../decisions/0016-plugin-isolation.md)). Step S02D of the [roadmap](../roadmap/README.md) builds it.
+3. **Large optional packages.** Decided on 2026-12-06: Docling, the FSRS optimizer and PyTorch install only when a subject needs them, as the optional extras `docling` and `optimizer`. The default install does not include them ([decision 0024](../decisions/0024-large-packages-on-demand.md)).
+4. **Existing subject and unit recall.** Decided on 2026-12-06: the existing subject keeps its current agenda, also after the switch, until the learner asks to move it to the FSRS unit recall ([decision 0004](../decisions/0004-evolve-in-place-with-views.md)).
+5. **Switch date.** Open. When should the new interface take the main port? The design works with the existing data behind views for as long as needed.
