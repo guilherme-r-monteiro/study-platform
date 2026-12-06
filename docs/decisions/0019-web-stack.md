@@ -2,6 +2,8 @@
 
 Status: proposed. Date: 2026-12-06.
 
+The screen design step (slice 0 of [implementation-slices.md](../architecture/implementation-slices.md)) may revisit this decision before slice 1.
+
 Satisfies: `SYS_STUDY_PhoneLayout`, `SYS_STUDY_RichText`, `SYS_STUDY_WideBlocks`, `SYS_STUDY_SessionStart`, `SYS_STUDY_SingleCommandStart`.
 
 ## Context

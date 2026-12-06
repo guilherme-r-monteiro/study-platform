@@ -1,12 +1,14 @@
 # Implementation slices
 
 Each slice ships alone: it has its own tests, it leaves the existing installation working, and the learner can use what it adds.
-The order puts the foundation first and the **plugin kit second**, so that every later practice feature is built on the plugin contracts and proves them.
+The order starts with a **screen design step** (slice 0), then the foundation with the app shell, then the **plugin kit**, so that every later practice feature is built on the plugin contracts and proves them.
+The app shell of slice 1 has the navigation, the layout and an empty page for each section. Each later slice fills its sections.
 Each slice traces to the system requirements that it delivers and to the acceptance scenarios (`VAL_STUDY_*`) of the [stakeholder requirements](../requirements/stakeholder-requirements.md#4-acceptance-scenarios) that it moves forward.
 
 ```mermaid
 flowchart TB
-    s1[1 Foundation] --> s2[2 Plugin kit and plugin host]
+    s0[0 Screen design: mockups and design system, approved by the learner] --> s1[1 Foundation and app shell]
+    s1 --> s2[2 Plugin kit and plugin host]
     s2 --> s3[3 Document sources and structure]
     s3 --> s4[4 Audio and video sources]
     s3 --> s5[5 Search and unit cards]
@@ -28,7 +30,8 @@ flowchart TB
 
 | # | Slice | Delivers | Acceptance (automatic tests) | System requirements | Acceptance scenarios | After |
 |---|---|---|---|---|---|---|
-| 1 | Foundation | `study` package next to `pscpp/`; `study serve`; loopback bind; subject store with migrations and backup; operation registry, OpenAPI, error shape; job table; the existing database registered as a subject and read through views (phase A); the trace check test | Start command serves the API; bind address is 127.0.0.1; OpenAPI lists each operation; a bad request gets each field error; view row counts equal the existing tables; trace check passes | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData`, `SYS_STUDY_LoopbackServer`, `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation` | `VAL_STUDY_SetUpPathWithAgent` (install step) | none |
+| 0 | Screen design | Mockups of the main screens of the [concept of operations](../concept/concept-of-operations.md#2-section-map) (Today, Read, Listen, Review cards, Record recall, an item view with a frame, Practice, Progress, Plan, Corpus, Path setup) for the computer and the phone; a small design system: colors, type, spacing, components (cards, buttons, item frame, feedback, charts) and navigation for the computer and the phone. Output: one HTML file per screen and a design-system page in `docs/design/` | The learner approves the mockups and the design system before slice 1 starts; each mockup fits 360 CSS pixels | none delivered; it prepares `SYS_STUDY_PhoneLayout`, `SYS_STUDY_WideBlocks` and the section views of [web-interface.md](web-interface.md). The design step may revisit [decision 0019](../decisions/0019-web-stack.md) | `VAL_STUDY_PhoneSession` (layout), all browser checks of the scenarios | none |
+| 1 | Foundation and app shell | App shell from the approved design: navigation for the computer and the phone, layout, an empty page for each section, design tokens as CSS variables; `study` package next to `pscpp/`; `study serve`; loopback bind; subject store with migrations and backup; operation registry, OpenAPI, error shape; job table; the existing database registered as a subject and read through views (phase A); the trace check test | Start command serves the API; bind address is 127.0.0.1; OpenAPI lists each operation; a bad request gets each field error; view row counts equal the existing tables; trace check passes; each section page opens from the navigation and fits 360 pixels | `SYS_STUDY_PhoneLayout`, `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData`, `SYS_STUDY_LoopbackServer`, `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation` | `VAL_STUDY_SetUpPathWithAgent` (install step) | 0 |
 | 2 | Plugin kit and plugin host | Contracts v1 of the six kinds; templates; `study plugin new`, `check`, `pack`; offline test tool with the headless browser; plugin host and workers; frame host with the sandbox and the message protocol; grade library; `install_plugin`, `enable_plugin`, `get_item_types`; the item types `flashcard`, `choice`, `typed-answer` moved onto the contract | Each template passes `study plugin check` offline; a broken copy fails with the named check; `install_plugin` rejects it with the same errors; an installed plugin is enabled for one path only; a frame cannot reach the API or the network | `SYS_STUDY_PluginKit`, `SYS_STUDY_PluginInstall`, `SYS_STUDY_ItemTypePlugin`, `SYS_STUDY_ItemTypeCatalog`, `SYS_STUDY_PartialScore`, `SYS_STUDY_GraderFeedback`, `SYS_STUDY_DeviceNeeds` | `VAL_STUDY_PracticeWithFeedback` (contract part) | 1 |
 | 3 | Document sources and structure | `add_source` (URL, file), raw corpus, origin; `pdf`, `pptx`, `epub`, `html`, `text` ingestors on the ingestor contract; structure detection, size rules, stable ids, edits, ingestion report; `get_outline`, `get_unit`; Corpus section; the extraction test that chooses the default PDF ingestor | Fixture sources give the expected unit trees and locators; the same file twice gives one source; a stored edit survives a new detection; the report lists pages without text | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus`, `SYS_STUDY_OriginRecord`, `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_SourceFormats`, `SYS_STUDY_IngestReport`, `SYS_STUDY_StructureEdit`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_CorpusView` | `VAL_STUDY_SetUpPathWithAgent` | 1, 2 |
 | 4 | Audio and video sources | `media` ingestor with faster-whisper, media chapters and topic cuts; downloads through `yt-dlp`; Watch section with spans, speed and last position | A fixture audio gives timed passages and leaf units; the Watch section plays a unit from its start to its end time | `SYS_STUDY_TextExtraction`, `SYS_STUDY_MediaSection` | `VAL_STUDY_SetUpPathWithAgent`, `VAL_STUDY_PhoneSession` | 3 |
@@ -54,6 +57,7 @@ flowchart TB
 | Each slice has at least one system requirement or a stated reason | Yes |
 | Each acceptance scenario is moved forward by at least one slice | Yes: all 12 scenarios |
 | The plugin kit comes before the first practice feature | Yes: slice 2, before slices 13, 14 and 16 |
+| The screens are designed and approved before code | Yes: slice 0, before slice 1 |
 
 A scenario passes end to end when its last slice ships:
 

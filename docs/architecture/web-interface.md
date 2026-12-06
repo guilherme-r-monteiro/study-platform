@@ -23,6 +23,7 @@ flowchart TB
 ```
 
 The interface is a set of JavaScript modules served by the platform server, without a build step.
+The screen design step (slice 0) gives the mockups and the design system; slice 1 builds the app shell from them, with an empty page for each section.
 Each section calls the [API](agent-api.md). No section holds a rule of the engine: grades, schedules and plans come from the server.
 
 ## 2. Sections
