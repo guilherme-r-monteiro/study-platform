@@ -36,5 +36,6 @@ Rules:
 |---|---|---|
 | Research report on the state of the art in learning (spaced repetition, retrieval practice, interleaving and related methods), 2026-12-06 | Received; used in [system-requirements.md](system-requirements.md) | The system requirements marked "(research)" come from it. The methods and their evidence are in [../learning-methods.md](../learning-methods.md). |
 | [../learning-methods.md](../learning-methods.md) (contributor guidance) | Next review on the date in the document | A review can change system requirements. A new requirement enters this chain at the correct level and gets its trace, allocation and slice. |
-| Study of the corpus processing and retrieval technique | Running as a separate research task | Selects the technique in the architecture that satisfies the corpus system requirements. |
-| Answers to the open questions in [../architecture/implementation-slices.md](../architecture/implementation-slices.md) | Open | Can change parameters or add system requirements |
+| Study of the corpus processing and retrieval technique, 2026-12-06 | Received; used in the architecture | Selected the technique in [../architecture/corpus-pipeline.md](../architecture/corpus-pipeline.md) and [decision 0014](../decisions/0014-structure-first-hybrid-retrieval.md). |
+| Answers to the decisions for the learner in [../architecture/implementation-slices.md](../architecture/implementation-slices.md#decisions-for-the-learner) | Open | Can change parameters or add system requirements |
+| Decision of the learner on the plugin kit, 2026-12-06 | Accepted | Added `SYS_STUDY_PluginKit` and `SYS_STUDY_PluginInstall`, marked "(plugin kit)" |

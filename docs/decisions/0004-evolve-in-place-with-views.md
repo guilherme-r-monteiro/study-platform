@@ -2,7 +2,9 @@
 
 Status: proposed. Date: 2026-12-06.
 
-Satisfies: `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds`, `SYS_STUDY_BackupBeforeMigration`.
+Satisfies: no system requirement. This decision answers the constraint that the existing installation and its data keep working during the change. The steps are in [migration.md](../architecture/migration.md).
+
+Updated 2026-12-06: the existing database becomes one subject ([0013](0013-one-database-per-subject.md)).
 
 ## Context
 
@@ -10,7 +12,7 @@ The learner uses the PSCPP platform every day until the exam in November 2027. T
 
 ## Decision
 
-- The new package (`study/`) grows next to `pscpp/` in the same repository.
+- The new package (`organon/`) grows next to `pscpp/` in the same repository.
 - Phase A: generic read views over the legacy tables. The new engine reads PSCPP through the views. Writes stay in `pscpp/`.
 - Phase B: new features use new tables only.
 - Phase C: per group of tables, copy into generic tables, keep `legacy_<name>` copies, and add compatibility views with the old names and `INSTEAD OF` triggers, so the legacy code keeps working. In the same transaction, legacy views that read the group (for example `atividade`) are dropped before the rename and created again over the compatibility views.

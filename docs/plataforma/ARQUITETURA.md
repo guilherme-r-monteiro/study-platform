@@ -1,5 +1,8 @@
 # Plataforma de estudos PSCPP — proposta de arquitetura (v2)
 
+> Superseded for the target design by [docs/architecture/](../architecture/README.md). This document describes the existing installation and stays as its record.
+
+
 *Versão 2, 05/12/2026, após os seus ajustes. Acompanha `wireframe.html`, que tem as telas. Nada aqui está implementado ainda, exceto o que já existe na Base_PSCPP: o RAG, os simulados, a base de desempenho e o painel.*
 
 ## Objetivo

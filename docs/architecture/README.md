@@ -1,40 +1,38 @@
-# Subject-agnostic study platform: architecture
+# Organon: architecture
 
-Status: proposal for review. No implementation exists yet.
-Date: 2026-12-06.
+Status: proposal for review. Date: 2026-12-06.
+
+This architecture satisfies the approved [stakeholder requirements](../requirements/stakeholder-requirements.md), [system requirements](../requirements/system-requirements.md) and [concept of operations](../concept/concept-of-operations.md).
+It replaces the earlier design of 2026-12-06 (learning-path blueprint, setup-only tools), which came before these requirements.
 
 ## Purpose
 
-The platform today serves one learning path: the PSCPP exam (November 2027).
-The target is a platform that serves any learning path. The platform has no knowledge of the subject. A learning path supplies the subject.
+Organon is the name of the platform: in Aristotle, the organon is the set of tools of thought. The platform helps one learner study any subject on a computer and on a phone.
+An AI agent of any vendor collects the corpus, writes the learning path and the learning items, and reads the records through an HTTP API.
+The platform runs every study session without the agent and without a language model.
 
-The scope of this design is the **platform**. The platform delivers a complete **learning-path blueprint**: the format, the contract and the setup steps that a new learning path fills. A new learning path needs no platform change.
-
-For each learning path, the platform does these tasks without an LLM:
-
-1. It consolidates a corpus of material into content units.
-2. It runs active reading, active recall and practice tests on those units.
-3. It schedules reviews with spaced repetition.
-4. It builds a study plan that fits the time the learner gives, and adapts to the time the learner really spends.
-5. It records performance over time.
-
-**Claude has one role: to set up a new learning path through the blueprint.** The platform exposes the setup tools for that role. Study sessions, scheduling, recall, tests and progress run with no LLM in the loop.
-
-The existing PSCPP installation and its database must keep working at every step.
+The **plugin kit** is a main part of the design.
+The platform cannot know in advance which tools a subject needs: a circuit board for electronics, an interpreter for code, a chess board, a music score.
+So the platform gives agents the building blocks: plugin contracts, a template per plugin kind, an offline test tool and an install operation in the API.
+An agent builds the tool that the learner wants, proves it offline, and installs it for one learning path.
 
 ## Documents
 
 | Document | Content |
 |---|---|
-| [../requirements/](../requirements/README.md) | Stakeholder requirements (`REQ_STUDY_*`), acceptance scenarios (`VAL_STUDY_*`) and system requirements (`SYS_STUDY_*`) that this architecture satisfies |
+| [context-and-containers.md](context-and-containers.md) | C4 level 1 (system context) and level 2 (containers) |
 | [components-and-allocation.md](components-and-allocation.md) | Components (`CMP_*`) and the allocation of each system requirement |
-| [learning-path-blueprint.md](learning-path-blueprint.md) | The blueprint: package format, contract, validation and setup steps of a learning path |
-| [domain-model.md](domain-model.md) | Learning path, corpus, content units, items, attempts, and the data model |
-| [learning-engine.md](learning-engine.md) | Shared engine: FSRS, topic review cycles, active recall, active reading, performance history |
-| [study-plan.md](study-plan.md) | Study plan and the time budget that adapts to measured session time |
-| [extension-and-tools.md](extension-and-tools.md) | Platform plugins, the operation registry, and the setup tools for Claude |
-| [pscpp-mapping-and-migration.md](pscpp-mapping-and-migration.md) | Each current PSCPP feature in the new structure, and the migration path without data loss |
-| [implementation-slices.md](implementation-slices.md) | Ordered implementation slices and open questions |
+| [plugin-architecture.md](plugin-architecture.md) | Plugin kinds, contracts, isolation, versioning, the plugin kit, the agent workflow and two worked examples |
+| [data-model.md](data-model.md) | Subjects, corpus, paths, items, inputs, schedules and plugins in the database |
+| [corpus-pipeline.md](corpus-pipeline.md) | From a raw source to units, passages, search and unit cards |
+| [agent-api.md](agent-api.md) | The HTTP API that the agent uses |
+| [learning-engine.md](learning-engine.md) | Scheduling, recall, sessions and grading |
+| [plan-and-time.md](plan-and-time.md) | Time target, active time, roadmap and deadline |
+| [web-interface.md](web-interface.md) | The sections of the web interface, rendering and the phone layout |
+| [speech-and-audio.md](speech-and-audio.md) | Local text-to-speech and local transcription |
+| [deployment-and-access.md](deployment-and-access.md) | Install, start, local data and phone access over a private network |
+| [migration.md](migration.md) | How the existing installation and its data keep working during the change |
+| [implementation-slices.md](implementation-slices.md) | Ordered, independently shippable slices |
 
 Decision records are in [../decisions/](../decisions/README.md).
 
@@ -42,49 +40,51 @@ Decision records are in [../decisions/](../decisions/README.md).
 
 ```mermaid
 flowchart TB
-    claude[Claude: setup only] --> setup[Setup tools: MCP server and CLI]
-    setup --> blueprint[Learning-path blueprint files]
-    blueprint --> apply[Validate and apply]
-    learner[Learner: browser or phone] --> web[Web UI]
-    web --> api[HTTP API]
-    apply --> core[Core services]
-    api --> core
-    core --> engine[Learning engine]
-    core --> planner[Study planner]
-    core --> plugins[Platform plugins]
-    engine --> store[(Learning-path database: SQLite)]
-    planner --> store
-    plugins --> store
-    core --> registry[(Workspace registry)]
+    learner[Learner: computer or phone browser] --> web[Web interface]
+    agent[Agent of any vendor] --> api[HTTP API with OpenAPI]
+    web --> api
+    api --> services[Platform services: corpus, paths, items, engine, planner, records]
+    services --> host[Plugin host]
+    host --> plugins[Plugins: item types, tools, code runners, renderers, ingestors, audio graders]
+    services --> store[(Subject database and files)]
+    kit[Plugin kit: templates, contracts, offline test tool] --> plugins
+    agent --> kit
 ```
 
-## Core principles
+## Principles
 
-1. **The platform is subject-agnostic.** No rule, term or file of a specific subject is in the platform core. A learning path brings its subject as data.
-2. **A new learning path is data, not code.** It is a blueprint package that the platform validates and applies. Behavior that a blueprint cannot express is a platform plugin, and it is added once for all learning paths.
-3. **No LLM in the study loop.** The platform has no LLM client. Every grading rule is deterministic or a learner self-rating against a reference answer.
-4. **Claude sets up learning paths only.** Claude writes and applies blueprints through the setup tools. Claude does not run sessions, grade answers or change the plan.
-5. **One source of truth per learning path.** Each learning path has one SQLite file with numbered migrations.
-6. **Every number is traceable.** A displayed value is a count or a ratio of rows in the database.
-7. **Pure functions for rules.** Scheduling, priority and plan rules are pure functions with unit tests.
-8. **Local first.** The server listens on 127.0.0.1 only. Remote access goes through a private network such as Tailscale.
-9. **Origins stay separate.** Items from an external course, from the setup and from the learner have different origins in the data and on screen.
-10. **Source files are read only.** The platform never moves, deletes or rewrites a source file or an audio recording.
-11. **The learner decides.** The plan proposes; the learner confirms recall ratings and accepts or changes the plan.
+1. **Subject-agnostic core.** No rule, term or file of one subject is in the core. A subject brings its corpus, its paths and its plugins.
+2. **Plugins extend, the core stays small.** A new kind of practice is a plugin on a published contract. It needs no change to the core.
+3. **The agent builds, the platform verifies.** The agent writes paths, items, cards and plugins. The platform validates each against a schema or a contract, and returns typed errors.
+4. **No language model in a session.** The platform has no LLM client ([decision 0010](../decisions/0010-optional-later-agent-grade.md)). The agent works through the API, before or after a session.
+5. **Every claim traces to the source.** Items and unit cards cite passages with a quote. The platform checks each quote.
+6. **Every number comes from rows.** Each value on screen is a count, a ratio or a model output from stored records.
+7. **Pure functions for rules.** Scheduling, planning and grading rules are pure functions with unit tests.
+8. **Local first.** Data stays in files on the computer of the learner. The server listens on the loopback address. The phone reaches it through a private network.
+9. **Source files are never changed.** The raw corpus is read only.
+10. **The existing installation keeps working.** The new code grows next to the current code ([migration.md](migration.md)).
 
 ## Terms
 
-| Term | Meaning | Current PSCPP name |
-|---|---|---|
-| Learning path | What the learner wants to learn, with its own corpus, plan and database | the whole Base PSCPP |
-| Blueprint | The files that define a learning path, in the format of [learning-path-blueprint.md](learning-path-blueprint.md) | none |
-| Source | One document of the corpus (book, law, lesson file, word list) | `obra` |
-| Unit | Smallest piece of content that is tracked (section) | `biblio_secao` |
-| Passage | Paragraph or sentence inside a unit | `biblio_paragrafo` |
-| Topic | Group of units that the plan schedules together | `giro_topico` |
-| Review cycle | One complete review of a topic | `giro` |
-| Item | Something the learner answers: question, flashcard, cloze, audio clip | `questao`, `card` |
-| Attempt | One answer to an item, with result and time | `resposta`, `card_revisao` |
-| Session | Measured period of study | `sessao_estudo`, `sessao` |
-| Practice test | Fixed set of items answered under test conditions | `simulado` |
-| Outline | Official list of what the exam or goal covers | `edital` (Anexo 2-A) |
+The terms source, corpus, unit, leaf unit, passage, unit card, learning item, item type, plugin, rubric, self-grade, agent grade, learning path and input have the meaning in the [glossary](../requirements/system-requirements.md#glossary).
+
+| Term | Meaning in this architecture |
+|---|---|
+| Subject | One area of study with one corpus and one or more learning paths. One subject has one database. |
+| Plugin kind | One of six contracts: item type, tool, code runner, renderer, ingestor, audio grader. |
+| Contract | The versioned set of schemas, messages and rules that a plugin of one kind must satisfy. |
+| Frame host | The part of the web interface that runs browser plugin code in a sandboxed frame. |
+| Plugin worker | A separate process that runs the server code of one plugin. |
+| Prepared session | A session that the platform builds ahead of time and stores: its items, their order and their media. |
+| Existing installation | The current code (`pscpp/`, `painel/`, `scripts/`) and its data, which stay in use during the change. |
+
+## Superseded documents
+
+| Document | State |
+|---|---|
+| `learning-path-blueprint.md` | Removed. A learning path is a JSON document that the agent writes through the API ([decision 0011](../decisions/0011-path-as-json-document-through-the-api.md)). |
+| `extension-and-tools.md` | Removed. Replaced by [plugin-architecture.md](plugin-architecture.md) and [agent-api.md](agent-api.md). |
+| `study-plan.md` | Removed. Replaced by [plan-and-time.md](plan-and-time.md). |
+| `domain-model.md` | Renamed and rewritten as [data-model.md](data-model.md). |
+| `pscpp-mapping-and-migration.md` | Renamed and rewritten as [migration.md](migration.md). |
+| `../plataforma/ARQUITETURA.md`, `../plataforma/MODELO_dados.md`, `../plataforma/ROADMAP_cards.md`, `../plataforma/ROADMAP_maturidade.md`, `../plataforma/wireframe.html` | Superseded for the target design. They describe the existing installation and stay as its record. |

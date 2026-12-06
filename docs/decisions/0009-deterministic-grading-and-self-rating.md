@@ -1,6 +1,8 @@
 # 0009. Deterministic grading and self-rating
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0015](0015-plugin-contracts-and-kit.md). Date: 2026-12-06.
+
+The system requirement ids below are from the earlier draft. They are not in the approved [system requirements](../requirements/system-requirements.md).
 
 Satisfies: `SYS_STUDY_DeterministicGrading`, `SYS_STUDY_PracticeTestRun`.
 

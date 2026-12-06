@@ -1,6 +1,8 @@
 # 0008. FSRS for items, review cycles for topics
 
-Status: proposed. Date: 2026-12-06.
+Status: superseded by [0020](0020-fsrs-for-items-and-units.md). Date: 2026-12-06.
+
+The system requirement ids below are from the earlier draft. They are not in the approved [system requirements](../requirements/system-requirements.md).
 
 Satisfies: `SYS_STUDY_ItemFSRS`, `SYS_STUDY_CycleRecall`, `SYS_STUDY_CycleInterval`, `SYS_STUDY_ImplicitCycle`, `SYS_STUDY_ReviewSession`.
 
