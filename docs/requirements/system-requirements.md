@@ -14,6 +14,8 @@ Each requirement is one EARS statement.
 | Source | One book, PDF, web page, audio file, course or video that the learner or the agent adds. |
 | Corpus | All the sources of one subject, as raw files and as extracted text. |
 | Unit | One part of a source that the platform stores, shows, searches and links as one piece: a section of a document or a time range of a recording. A unit has its text, its title, its exact source location (file and page range, or file and time range) and its parent unit. Units nest: a chapter unit contains its section units. |
+| Passage | One short piece of the text of a unit, in reading order: a paragraph of a document or a segment of a transcript. A passage has its id and its locator (page and line, or start and end time). |
+| Unit card | A short description of a unit that the agent writes: its summary, its key terms, its prerequisite units and its citations of passages. |
 | Learning item | One card, question or exercise that tests the content of one or more units. |
 | Learning path | An ordered list of units and learning items that a goal needs, with the goal, an optional deadline and the time target. |
 | Input | One answer, recording, text or rating that the learner gives. |
@@ -67,9 +69,12 @@ The processing and retrieval technique (for example, retrieval-augmented generat
 | `SYS_STUDY_OriginRecord` | When a source enters the corpus, the platform shall record its title, its type, its URL or file path, the date of entry and a hash of its content. | `REQ_STUDY_SourceOrigin` | T |
 | `SYS_STUDY_TextExtraction` | The platform shall extract the text of each source type: the text of documents with page numbers, and a transcript with time stamps for audio and video. | `REQ_STUDY_StructureCorpus` | T |
 | `SYS_STUDY_UnitSplit` | The platform shall split the text of each source into units, each with its text, its title, its exact source location and its parent unit. | `REQ_STUDY_StructureCorpus` | T |
-| `SYS_STUDY_CorpusOutline` | The API shall return the outline of a source as a tree of units, each with its id, its title, its source location and its text size. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
-| `SYS_STUDY_UnitRead` | The API shall return the text of a unit, or a part of it, by the unit id and a range. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_CorpusOutline` | The API shall return the outline of a subject or of a source as a tree of units, each with its id, its title, its source location, its size and, where it exists, its unit card. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_UnitRead` | The API shall return the full text of a unit in reading order, with the id and the locator of each passage. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi`, `REQ_STUDY_TraceToSource` | T |
 | `SYS_STUDY_CorpusSearch` | The API shall provide a search over the corpus that takes a query and returns the matching units in rank order, each with its text, its source and its exact source location. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_UnitCard` | When the agent writes a unit card through the API, the platform shall store its summary, its key terms, its prerequisite units and its citations with the unit, and shall return a typed error for each citation that fails verification. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_RelatedUnits` | The API shall return, for a unit, the units of the other sources with related content, each with a score. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_VerifyCitation` | When the agent sends a passage id and a quote through the API, the platform shall return whether the quote matches the text of that passage, and the position of the best match. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_AgentApi` | T |
 | `SYS_STUDY_SearchResultSize` | The platform shall limit the text of each search result to a configured size, 1,000 tokens by default, so that the results fit the context of an agent. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
 | `SYS_STUDY_ItemSourceLink` | The platform shall store with each learning item the unit and the position in the source that the item comes from. | `REQ_STUDY_TraceToSource` | T |
 | `SYS_STUDY_SourceLinkView` | When the learner opens the source link of a learning item, the web interface shall show the text of the unit and the origin of its source. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_SourceOrigin` | T |
@@ -166,11 +171,11 @@ Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUD
 |---|---|
 | `REQ_STUDY_LocalInstall` | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData` |
 | `REQ_STUDY_PhoneAccess` | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout` |
-| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize` |
+| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_VerifyCitation` |
 | `REQ_STUDY_CollectCorpus` | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus` |
 | `REQ_STUDY_SourceOrigin` | `SYS_STUDY_OriginRecord`, `SYS_STUDY_SourceLinkView` |
-| `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize` |
-| `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_NarrationPlayback` |
+| `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits` |
+| `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_NarrationPlayback`, `SYS_STUDY_UnitRead`, `SYS_STUDY_VerifyCitation` |
 | `REQ_STUDY_PathFormat` | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathUpdate` |
 | `REQ_STUDY_GoalShapedPath` | `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_PathChoice` |
 | `REQ_STUDY_ValidatedTechniques` | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_DesiredRetention`, `SYS_STUDY_SubjectParameters`, `SYS_STUDY_GradedRating`, `SYS_STUDY_RelearningCriterion`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_CardSection`, `SYS_STUDY_IdeaUnitRecall` |
