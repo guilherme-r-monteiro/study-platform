@@ -10,9 +10,9 @@ Notes come from the pages on the date above. A value marked "not confirmed" was 
 
 | Reference | What Organon takes |
 |---|---|
-| Linear | Neutral, low-chroma chrome; one accent; sidebar and header that frame the content |
+| Linear | Neutral, low-chroma chrome; sidebar and header that frame the content |
 | Things 3 | A calm "sheet of paper" look; items that unfold in place so the learner keeps the place |
-| Arc | A sidebar that can step back for focus; an optional faint tint per path (open question) |
+| Arc | A sidebar that can step back for focus; color per space, used in Organon as one hue per section family |
 | Raycast | Keyboard first on the computer; one action menu (open question: Ctrl K palette) |
 | Duolingo | Short feedback after each answer; larger motion only for milestones |
 | Readwise Reader | Reading, source links and audio speed on one surface |
@@ -29,7 +29,7 @@ Notes come from the pages on the date above. A value marked "not confirmed" was 
 - The themes come from three inputs (base color, accent color, contrast) in the LCH color space. Before, each theme had 98 variables.
 - The team made the blue accent less strong, so that the interface is more neutral.
 - The sidebar and the header make an "inverted L" around the content. Labels, icons and buttons align on the same axes.
-- **Take:** a neutral chrome with one accent. The sidebar of Organon is light and quiet; the content is the focus.
+- **Take:** a neutral chrome. The sidebar of Organon is light and quiet; the content is the focus. A small hue on each section family replaces the one blue accent.
 
 ## Things 3
 
@@ -43,7 +43,7 @@ Notes come from the pages on the date above. A value marked "not confirmed" was 
 - Page: https://arc.net/ (the page now presents Dia, which keeps the Arc model)
 - A vertical sidebar that a key hides for focus.
 - Each profile has its own color tint, from faint to strong.
-- **Take:** the sidebar stays quiet. A faint tint per path is an open question for the learner.
+- **Take:** the sidebar stays quiet. Each section family has its own hue, as each Arc space has its own color.
 
 ## Raycast
 

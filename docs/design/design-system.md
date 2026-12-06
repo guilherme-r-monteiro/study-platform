@@ -5,10 +5,13 @@ Status: proposal for review. Date: 2026-12-06.
 The design system is one file: [design-system.css](design-system.css). Each mockup uses only this file and plain HTML.
 The page [components.html](components.html) shows every token and component in the light and the dark theme.
 The direction comes from the [design references](references.md).
+The Figma file holds the same tokens as variables, the text styles, the core components and five screens: https://www.figma.com/design/kPz0QbKdpkBjMwvrdVPqnc
+In Figma, the light and dark tokens are two collections with the same names, because the starter plan allows one mode for each collection. Today on the computer plays the progress fill and the card entry with the motion tokens.
 
 ## 1. Principles
 
-- **Calm.** Light gray page, white cards, one accent. The content is the focus, not the chrome.
+- **Warm and calm.** Warm neutral page, off-white cards, ink-black primary buttons. Four hues mark the section families. The content is the focus, not the chrome.
+- **A heading stands alone.** No eyebrow, kicker, overline or subtitle above or below a heading. No sentence that tells what a screen does. Data (counts, times, scores) sits on the same line as its item.
 - **One column on the phone.** Each page fits 360 CSS pixels. Below 600 pixels the layout is one column. Wide blocks scroll sideways in their own box (`SYS_STUDY_PhoneLayout`, `SYS_STUDY_WideBlocks`).
 - **One main action per screen.** A primary button, or a clear next step.
 - **Status with words and icons.** Color never carries a meaning alone.
@@ -25,17 +28,28 @@ Each token has one role. The dark theme sets the same names again. The theme fol
 | `--bg`, `--surface`, `--surface-2` | Page, cards, quiet fills (inputs of a group, tracks, table heads) |
 | `--line`, `--line-strong` | Divider lines; borders of controls (3:1 on the surface) |
 | `--text`, `--text-2`, `--text-3` | Main text; secondary text; labels and axis text |
-| `--brand`, `--brand-hover`, `--brand-ink` | Primary button and its text |
-| `--accent`, `--accent-soft` | Links, current state, selected fills |
+| `--brand`, `--brand-hover`, `--brand-ink` | Ink: primary button and its text |
+| `--study`, `--practice`, `--progress`, `--setup` and their `-soft` fills | One hue per section family (see below) |
+| `--accent`, `--accent-soft` | The hue of the current family: links, current state, focus ring, tile values, fills, the time target |
 | `--nav-*` | Sidebar and current section |
 | `--bar-bg` | Translucent top bar and tab bar on the phone |
 | `--player-*` | The dark playback bar |
 | `--ok`, `--warn`, `--bad` and their `-soft` fills | Status: correct, attention, wrong. Not used for chart series |
 | `--highlight`, `--highlight-ink` | Current sentence in a narration; the key part of a prompt |
 | `--series-1` to `--series-3` | Chart series, in this fixed order |
-| `--target-band`, `--target-line` | The time target behind the charts |
 
-Contrast, checked for each pair in both themes: text tokens on `--bg`, `--surface` and `--surface-2` are 4.5:1 or more; status text on its soft fill is 4.5:1 or more; `--line-strong` and `--series-1` on the surface are 3:1 or more.
+Section families. A `.fam-study`, `.fam-practice`, `.fam-progress` or `.fam-setup` class sets `--accent` and `--accent-soft` for its subtree. Each page sets the class on `body`; the sidebar groups and the tabs set it for their icons.
+
+| Family | Sections | Light | Dark |
+|---|---|---|---|
+| Study | Today, Read, Listen, Watch, Review cards | `#4c55c9` blue-violet | `#a3a8f4` |
+| Practice | Recall, Write and debate, Exercises and tests, Practice | `#0d7377` teal | `#5ec4bf` |
+| Progress | Progress, Plan, History | `#9a3b86` plum | `#e590d2` |
+| Setup | Sources, Paths | `#a65427` clay | `#f0a37a` |
+
+The status colors stay apart from the families: correct `#1f7a3f` green, wrong `#b8233a` crimson, warning `#8a5300` amber. The chart series (`#4c55c9`, `#d0702a`, `#00968c`; dark `#8b92ef`, `#d77a34`, `#2fb0a9`) pass the dataviz palette check: lightness band, chroma floor, color-vision separation and 3:1 on the surface.
+
+Contrast, checked for each pair in both themes: text tokens on `--bg`, `--surface` and `--surface-2` are 4.5:1 or more; status text and family hues on their soft fills and on the page are 4.5:1 or more; `--line-strong` and `--series-1` on the surface are 3:1 or more.
 
 ### Type
 
@@ -95,7 +109,7 @@ Under `prefers-reduced-motion: reduce`: rise and pop become fades; the card flip
 | Component | Classes | Notes |
 |---|---|---|
 | App shell | `.shell`, `.sidebar`, `.nav-link`, `.topbar`, `.tabbar` | Sidebar from 600 px; top bar and a five-tab bar below 600 px |
-| Page head | `.page-head`, `.eyebrow` | Title, one line of context, one main action |
+| Page head | `.page-head` | Title and one main action, nothing more |
 | Card and tile | `.card`, `.card-head`, `.card-body`, `.card-foot`, `.tile` | |
 | Buttons | `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-lg`, `.btn-block`, `.btn-icon` | 44 px high or more |
 | Inputs | `.field`, `.label`, `.hint`, `.input`, `.textarea`, `.select`, `.seg`, `.check` | `.input-ok` and `.input-bad` for typed answers |

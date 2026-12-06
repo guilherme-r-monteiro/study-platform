@@ -14,6 +14,7 @@ The learner approves the mockups and the design system before slice 1 builds the
 | [components.html](components.html) | Every token and component in both themes |
 | [references.md](references.md) | Design references and what Organon takes from each |
 | `*.html` | One static mockup per screen |
+| Figma file | Variables, text styles, components and five screens, built from `design-system.css`: https://www.figma.com/design/kPz0QbKdpkBjMwvrdVPqnc |
 
 Open `index.html` in a browser. The mockups need no server and no build step, in line with [decision 0019](../decisions/0019-web-stack.md).
 Each mockup uses only `design-system.css` and plain HTML. The card flip, the answer feedback, the checkboxes and the rubric work with CSS only.
@@ -71,16 +72,15 @@ The current interface (`pscpp/web/static/`) has parts that work. The design keep
 - the reader with a narrow column, large text and links to the passage;
 - the recorder with a blinking state dot and a large stop button;
 - the review card with four ratings and the back side with the source;
-- the navy color of the brand, now on the primary button and the playback bar instead of the whole sidebar.
+- the dark playback bar, now in warm ink instead of navy.
 
 ## Open design questions for the learner
 
 1. Phone tab bar: Today, Study, Practice, Progress, More. Is this the right set of five?
-2. Sidebar: a light, calm sidebar replaces the dark navy sidebar of the current interface. The playback bar stays dark. Keep this?
+2. Hues: study blue-violet, practice teal, progress plum, setup clay, on warm neutral surfaces. Keep these four?
 3. Reading type: a serif for long text (Read, Listen) and a sans serif for the interface. Keep the serif?
 4. Theme: follow the system setting only, or also add a switch in Path setup?
 5. Card review: show the next interval on each rating button, as in Anki?
 6. Motion: is the amount right (page entry, card flip, feedback, fills, recorder pulse), or do you want less?
-7. Accent per path: give each path a faint tint of its own, as Arc does with profiles?
-8. Keyboard: add a Ctrl K palette on the computer to go to a unit, a source or a section?
-9. Decision 0019: the mockups need no framework and no build step. The design step finds no reason to change the decision.
+7. Keyboard: add a Ctrl K palette on the computer to go to a unit, a source or a section?
+8. Decision 0019: the mockups need no framework and no build step. The design step finds no reason to change the decision.
