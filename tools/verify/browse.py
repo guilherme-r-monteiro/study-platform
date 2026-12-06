@@ -3,10 +3,13 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import apiseq
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright, expect, sync_playwright
@@ -46,6 +49,11 @@ TOUCH_TARGET_SCRIPT = """
 AXE_SCRIPT = """
 () => axe.run().then((result) => result.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })))
 """
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args) -> None:
+        return
 
 
 class ActionFailed(Exception):
@@ -127,6 +135,8 @@ class Session:
     scope: object = None
     goto_started: float | None = None
     last_api: object = None
+    static_server: object = None
+    static_root: object = None
 
     def __post_init__(self) -> None:
         self.scope = self.page
@@ -140,6 +150,26 @@ class Session:
     def record_console(self, message) -> None:
         if message.type == "error":
             self.console_errors.append(message.text)
+
+    def local_page_url(self, file_url: str) -> str:
+        path = Path(unquote(urlparse(file_url).path)).resolve()
+        root = Path.cwd().resolve()
+        if root not in path.parents:
+            root = path.parent
+        if self.static_server is None or self.static_root != root:
+            self.stop_static_server()
+            handler = partial(QuietHandler, directory=str(root))
+            self.static_server = ThreadingHTTPServer((ALLOWED_HOST, 0), handler)
+            self.static_root = root
+            threading.Thread(target=self.static_server.serve_forever, daemon=True).start()
+        port = self.static_server.server_address[1]
+        return f"http://{ALLOWED_HOST}:{port}/{path.relative_to(root).as_posix()}"
+
+    def stop_static_server(self) -> None:
+        if self.static_server is not None:
+            self.static_server.shutdown()
+            self.static_server.server_close()
+            self.static_server = None
 
     def locator(self, selector: str):
         return self.scope.locator(selector)
@@ -157,7 +187,7 @@ class Session:
 
 def do_goto(session: Session, value: str) -> None:
     if value.startswith(("file://", "http://", "https://")):
-        url = value
+        url = session.local_page_url(value) if value.startswith("file://") else value
     else:
         if not session.port:
             raise ActionFailed("ORGANON_PORT is not set")
@@ -165,7 +195,7 @@ def do_goto(session: Session, value: str) -> None:
     session.goto_started = time.monotonic()
     response = session.page.goto(url, timeout=GOTO_TIMEOUT_MS)
     session.scope = session.page
-    if not url.startswith("file://") and (response is None or response.status != 200):
+    if response is None or response.status != 200:
         raise ActionFailed(f"goto {url} gave status {response.status if response else 'none'}")
 
 
