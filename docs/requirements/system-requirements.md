@@ -2,130 +2,190 @@
 
 Status: proposal for review. Date: 2026-12-06.
 
-Each system requirement traces to its parent stakeholder requirements in [stakeholder-requirements.md](stakeholder-requirements.md). The allocation to components is in [../architecture/components-and-allocation.md](../architecture/components-and-allocation.md).
+Each system requirement derives from one or more stakeholder requirements in [stakeholder-requirements.md](stakeholder-requirements.md).
+Each requirement is one EARS statement.
 
-Verification methods: **T** test (automatic, no running service), **I** inspection, **D** demonstration, **A** analysis.
+## Glossary
 
-## Learning paths and blueprint
+| Term | Meaning |
+|---|---|
+| Platform | The study platform in this repository: the server, the web interface and the API. |
+| Agent | The AI agent that the learner uses. |
+| Source | One book, PDF, web page, audio file, course or video that the learner or the agent adds. |
+| Corpus | All the sources of one subject, as raw files and as extracted text. |
+| Unit | One part of a source that the platform stores, shows, searches and links as one piece: a section of a document or a time range of a recording. A unit has its text, its title, its exact source location (file and page range, or file and time range) and its parent unit. Units nest: a chapter unit contains its section units. |
+| Passage | One short piece of the text of a unit, in reading order: a paragraph of a document or a segment of a transcript. A passage has its id and its locator (page and line, or start and end time). |
+| Unit card | A short description of a unit that the agent writes: its summary, its key terms, its prerequisite units and its citations of passages. |
+| Learning item | One card, question or exercise that tests the content of one or more units. |
+| Learning path | An ordered list of units and learning items that a goal needs, with the goal, an optional deadline and the time target. |
+| Input | One answer, recording, text or rating that the learner gives. |
 
-| Id | Requirement | Parents | Verification |
+Example: a Spanish grammar book is a source. Its chapter 4, "The past tenses", is a unit. Section 4.2, "Preterite of regular verbs", on PDF pages 58 to 61, is a unit with chapter 4 as its parent. The card "hablar, yo, preterite → hablé" is a learning item linked to section 4.2.
+
+Verification methods: **T** test (automatic and offline), **D** demonstration, **I** inspection, **A** analysis.
+
+Requirements marked **(research)** come from the learning research report (`assistant-learning-sota/report.md`, 2026-12-06).
+The mark gives the report section.
+The user can accept or remove each of them.
+
+## 1. Overview
+
+```mermaid
+flowchart TB
+    access[Installation and access] --> corpus[Corpus]
+    corpus --> path[Learning path and scheduling]
+    path --> study[Study sections]
+    study --> input[Input sections and records]
+    input --> progress[Progress and time]
+    progress --> path
+    input --> agent[Records for the agent]
+    agent --> path
+```
+
+## 2. Installation and access
+
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_WorkspaceRegistry` | The platform shall keep a registry of the installed learning paths and of the active one. | `REQ_STUDY_ChooseLearningPath` | T |
-| `SYS_STUDY_PathSelector` | The web UI shall let the learner change the active learning path. | `REQ_STUDY_ChooseLearningPath` | T |
-| `SYS_STUDY_BlueprintFormat` | The platform shall define each blueprint file with a versioned JSON Schema. | `REQ_STUDY_BlueprintContract` | I, T |
-| `SYS_STUDY_BlueprintCatalog` | The platform shall list its built-in ingestors, item kinds, topic builders, derivers, linkers and modifiers, with the option schema of each. | `REQ_STUDY_BlueprintContract`, `REQ_STUDY_NoPlatformChangeForPath` | T |
-| `SYS_STUDY_BlueprintValidation` | If a blueprint breaks a validation rule, then the platform shall refuse it and report the file, the key or line, the rule and a message for each error. | `REQ_STUDY_ValidateBeforeUse` | T |
-| `SYS_STUDY_BlueprintApply` | When a valid blueprint is applied, the platform shall create or update the learning-path database, and the same blueprint applied twice shall give the same database. | `REQ_STUDY_BlueprintContract`, `REQ_STUDY_NoPlatformChangeForPath` | T |
-| `SYS_STUDY_HistoryPreservedOnUpdate` | When a blueprint is applied again, the platform shall retire removed entries and shall not change attempts, sessions, cycles, reading, recordings or budgets. | `REQ_STUDY_ExtendPath` | T |
-| `SYS_STUDY_PathIsData` | A learning path shall consist only of blueprint files and corpus files, with no code. | `REQ_STUDY_NoPlatformChangeForPath` | I, D |
-| `SYS_STUDY_CorpusIngestion` | The platform shall convert each source into units and passages with the ingestor that the blueprint names. | `REQ_STUDY_ActiveReading`, `REQ_STUDY_BlueprintContract` | T |
-| `SYS_STUDY_SearchAndLinks` | The platform shall search the corpus by exact word and by meaning, and shall link items and recordings to units with the link origin and score. | `REQ_STUDY_SetupWithClaude`, `REQ_STUDY_ActiveReading` | T |
+| `SYS_STUDY_InstallFromRepo` | The platform shall install from a clone of its GitHub repository with the documented install command. | `REQ_STUDY_LocalInstall` | D |
+| `SYS_STUDY_SingleCommandStart` | The platform shall start its server and its web interface on the computer of the learner with one command. | `REQ_STUDY_LocalInstall` | D |
+| `SYS_STUDY_LocalData` | The platform shall store the corpus and the records of the learner in files on the computer of the learner. | `REQ_STUDY_LocalInstall`, `REQ_STUDY_LearnerRecord` | I, T |
+| `SYS_STUDY_LoopbackServer` | The server shall listen on the loopback address of the computer. | `REQ_STUDY_PhoneAccess` | T |
+| `SYS_STUDY_PrivateNetworkAccess` | The platform shall document the command that publishes the web interface on the private network (VPN) of the learner. | `REQ_STUDY_PhoneAccess` | D |
+| `SYS_STUDY_PhoneLayout` | The web interface shall fit the width of each page in a screen of 360 CSS pixels. | `REQ_STUDY_PhoneAccess`, `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_ApiOperations` | The platform shall provide an HTTP API with operations to add sources, structure the corpus, write learning paths, add learning items and read the records. | `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_ApiDescription` | The platform shall publish an OpenAPI description of each API operation, with its input schema and its output schema. | `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_ApiValidation` | If an API request breaks its input schema, then the platform shall reject the request and return each error with the field and a message. | `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_AgentGuide` | The repository shall contain a plain-text guide that tells any agent the API steps to collect a corpus and to write a learning path. | `REQ_STUDY_AgentApi` | I |
 
-## Setup by Claude
+## 3. Corpus
 
-| Id | Requirement | Parents | Verification |
+These requirements state what the corpus processing gives the agent.
+The processing and retrieval technique (for example, retrieval-augmented generation with hybrid search) is selected in the architecture, after a study that a separate research task does now.
+
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_SetupTools` | The platform shall expose the setup operations (catalog, schema, init, ingest, unit read, search, validate, apply, activate, job status) as MCP tools. | `REQ_STUDY_SetupWithClaude` | T |
-| `SYS_STUDY_SetupOnlyMcp` | The MCP server shall expose no operation outside the setup group. | `REQ_STUDY_ClaudeSetupOnly` | T |
-| `SYS_STUDY_SetupSkill` | The repository shall contain a Claude Code skill that follows the blueprint setup steps. | `REQ_STUDY_SetupWithClaude` | D |
-| `SYS_STUDY_NoLLMClient` | The platform shall contain no LLM client and no LLM credential handling. | `REQ_STUDY_StudyWithoutLLM`, `REQ_STUDY_ClaudeSetupOnly` | I |
+| `SYS_STUDY_SourceDownload` | The platform shall provide tools that download a source from a URL or import it from a local file, for books, PDFs, audio, courses and videos. | `REQ_STUDY_CollectCorpus` | T |
+| `SYS_STUDY_RawCorpus` | The platform shall keep each source file unchanged in the raw corpus of its subject. | `REQ_STUDY_CollectCorpus` | T |
+| `SYS_STUDY_OriginRecord` | When a source enters the corpus, the platform shall record its title, its type, its URL or file path, the date of entry and a hash of its content. | `REQ_STUDY_SourceOrigin` | T |
+| `SYS_STUDY_TextExtraction` | The platform shall extract the text of each source type: the text of documents with page numbers, and a transcript with time stamps for audio and video. | `REQ_STUDY_StructureCorpus` | T |
+| `SYS_STUDY_UnitSplit` | The platform shall split the text of each source into units, each with its text, its title, its exact source location and its parent unit. | `REQ_STUDY_StructureCorpus` | T |
+| `SYS_STUDY_CorpusOutline` | The API shall return the outline of a subject or of a source as a tree of units, each with its id, its title, its source location, its size and, where it exists, its unit card. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_UnitRead` | The API shall return the full text of a unit in reading order, with the id and the locator of each passage. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi`, `REQ_STUDY_TraceToSource` | T |
+| `SYS_STUDY_CorpusSearch` | The API shall provide a search over the corpus that takes a query and returns the matching units in rank order, each with its text, its source and its exact source location. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_UnitCard` | When the agent writes a unit card through the API, the platform shall store its summary, its key terms, its prerequisite units and its citations with the unit, and shall return a typed error for each citation that fails verification. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_RelatedUnits` | The API shall return, for a unit, the units of the other sources with related content, each with a score. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_VerifyCitation` | When the agent sends a passage id and a quote through the API, the platform shall return whether the quote matches the text of that passage, and the position of the best match. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_SearchResultSize` | The platform shall limit the text of each search result to a configured size, 1,000 tokens by default, so that the results fit the context of an agent. | `REQ_STUDY_StructureCorpus`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_ItemSourceLink` | The platform shall store with each learning item the unit and the position in the source that the item comes from. | `REQ_STUDY_TraceToSource` | T |
+| `SYS_STUDY_SourceLinkView` | When the learner opens the source link of a learning item, the web interface shall show the text of the unit and the origin of its source. | `REQ_STUDY_TraceToSource`, `REQ_STUDY_SourceOrigin` | T |
 
-## Reading, recall and review
+## 4. Learning path and scheduling
 
-| Id | Requirement | Parents | Verification |
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_Reader` | The web UI shall show each unit as text that fits a phone screen. | `REQ_STUDY_ActiveReading` | D |
-| `SYS_STUDY_ReadingTime` | The platform shall record the visible seconds of each unit, and shall not count reading faster than a configured characters-per-second limit. | `REQ_STUDY_ActiveReading`, `REQ_STUDY_AdaptPlanToTime` | T |
-| `SYS_STUDY_CycleRecall` | When the learner finishes a topic review, the platform shall record a recall value from 0.2 to 1.0 and a rating (hard, good, easy). | `REQ_STUDY_ActiveRecall` | T |
-| `SYS_STUDY_CycleInterval` | The platform shall compute the next topic review date from the review scale, the last recall, the last rating and the topic score. | `REQ_STUDY_SpacedRepetition`, `REQ_STUDY_ActiveRecall` | T |
-| `SYS_STUDY_ImplicitCycle` | When study outside the plan covers at least the configured share of a topic's characters, the platform shall record an implicit review cycle. | `REQ_STUDY_SpacedRepetition` | T |
-| `SYS_STUDY_ItemFSRS` | The platform shall schedule each reviewed item with FSRS. | `REQ_STUDY_SpacedRepetition` | T |
-| `SYS_STUDY_ReviewSession` | The platform shall build review sessions that mix item kinds and origins, in the order: due, wrong last time, new. | `REQ_STUDY_SpacedRepetition`, `REQ_STUDY_ActiveRecall` | T |
+| `SYS_STUDY_PathSchema` | The platform shall define the learning-path format with a versioned JSON Schema. | `REQ_STUDY_PathFormat` | I, T |
+| `SYS_STUDY_PathAccept` | When the agent submits a learning path that matches the schema, the platform shall store it and show it in the web interface. | `REQ_STUDY_PathFormat` | T |
+| `SYS_STUDY_PathErrors` | If a submitted learning path breaks the schema, then the platform shall reject it and report each error with its location and a message. | `REQ_STUDY_PathFormat` | T |
+| `SYS_STUDY_PathUpdate` | When the agent submits a new version of a learning path, the platform shall keep the inputs and the review state of each learning item that stays in the path. | `REQ_STUDY_PathFormat`, `REQ_STUDY_LearnerRecord` | T |
+| `SYS_STUDY_PathGoal` | The platform shall store with each learning path its goal and, where the learner gives one, its deadline. | `REQ_STUDY_GoalShapedPath`, `REQ_STUDY_DeadlineWarning` | T |
+| `SYS_STUDY_PathUnits` | The platform shall store each learning path as an ordered list of the units that its goal needs, and shall show in the path the units of that list. | `REQ_STUDY_GoalShapedPath` | T |
+| `SYS_STUDY_PathChoice` | The platform shall keep more than one learning path over one corpus, and shall let the learner choose the active path. | `REQ_STUDY_GoalShapedPath` | T |
+| `SYS_STUDY_ItemFsrs` | The platform shall schedule the reviews of each learning item with the FSRS memory model. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_RecallFirst` | When a review starts, the platform shall ask the learner to recall the answer before it shows the answer. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_DesiredRetention` (research) | The platform shall schedule the learning items of a path to a desired retention, 0.90 by default, in the range 0.80 to 0.95. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_SubjectParameters` (research) | When a subject has the configured minimum number of reviews, the platform shall fit the FSRS parameters of that subject from its review history, and shall fit them again at the configured period. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_GradedRating` (research) | When the learner answers a graded learning item, the platform shall give FSRS the rating 1 for a wrong answer and the rating 3 for a correct answer. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_RelearningCriterion` (research) | When the learner answers a learning item wrongly, the platform shall show the item again later in the same session until the learner recalls it correctly the configured number of times (default: 3 for a new item, 1 for a reviewed item). | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_UnitMemoryModel` (research) | The platform shall schedule the recall review of each unit with an FSRS memory state, with the idea-unit recall score of the learner mapped to the FSRS rating. | `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_DeadlineCap` (research) | Where a learning path has a deadline, the platform shall limit each review interval to the days left before the deadline. | `REQ_STUDY_ValidatedTechniques`, `REQ_STUDY_DeadlineWarning` | T |
+| `SYS_STUDY_ConfusableInterleave` (research) | Where the learning path marks a group of units as confusable, the platform shall mix the learning items of that group in one review session, and shall keep the other learning items in the order of the scheduler. | `REQ_STUDY_ValidatedTechniques`, `REQ_STUDY_StudySections` | T |
 
-## Tests and grading
+Research sources: `SYS_STUDY_DesiredRetention` and `SYS_STUDY_SubjectParameters` §1 item 2 and §4.1; `SYS_STUDY_GradedRating` §1 item 5 and §4.1; `SYS_STUDY_RelearningCriterion` §1 item 6 and §7.2; `SYS_STUDY_UnitMemoryModel` and `SYS_STUDY_DeadlineCap` §1 item 3 and §4.2; `SYS_STUDY_ConfusableInterleave` §1 item 7 and §7.2.
 
-| Id | Requirement | Parents | Verification |
+## 5. Study sections
+
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_DeterministicGrading` | The platform shall grade each item kind with a deterministic rule or with a learner self-rating against a reference answer. | `REQ_STUDY_PracticeTests`, `REQ_STUDY_StudyWithoutLLM` | T |
-| `SYS_STUDY_PracticeTestRun` | The platform shall run a practice test and record each answer with the context `test`. | `REQ_STUDY_PracticeTests` | T |
-| `SYS_STUDY_ItemDispute` | When the learner disputes an item, the platform shall exclude it from every score and schedule until the learner restores it. | `REQ_STUDY_PracticeTests`, `REQ_STUDY_TraceableNumbers` | T |
-| `SYS_STUDY_OriginSeparation` | The platform shall keep item origins (course, setup, learner, derived) separate in the data and in every filter. | `REQ_STUDY_TrackProgress`, `REQ_STUDY_TraceableNumbers` | T |
+| `SYS_STUDY_ReadSection` | The web interface shall show the text of each unit in a read section. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_MediaSection` | The web interface shall play the audio and the video of each unit from its start time to its end time, with speed control and the last position of the learner. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_NarrationText` | When the agent submits the narration text of a learning item through the API, the platform shall store the text with its learning item and its source unit. | `REQ_STUDY_StudySections`, `REQ_STUDY_ReadyAhead`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_LocalSpeech` | The platform shall convert each narration text into natural speech with a text-to-speech model that runs on the computer of the learner. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_SpeechAhead` | The platform shall generate the speech for the narration texts of the prepared sessions before each session starts. | `REQ_STUDY_ReadyAhead` | T |
+| `SYS_STUDY_NarrationPlayback` | The listen section of the web interface shall play the generated speech on the computer and on the phone, with its narration text and the link to its source unit. | `REQ_STUDY_StudySections`, `REQ_STUDY_TraceToSource` | T, D |
+| `SYS_STUDY_VoiceSettings` | The platform shall store the voice and the language of the narration as settings of each learning path. | `REQ_STUDY_StudySections` | T |
+| `SYS_STUDY_CardSection` | The web interface shall show the due cards one at a time in a card review section. | `REQ_STUDY_StudySections`, `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_SessionPrebuild` | The platform shall build and store the sessions of the next day ahead of time, each with its learning items, their order and their media. | `REQ_STUDY_ReadyAhead` | T |
+| `SYS_STUDY_SessionStart` | When the learner opens the next session, the web interface shall show its first learning item in 2 seconds or less. | `REQ_STUDY_ReadyAhead` | T |
+| `SYS_STUDY_StudyOffline` | The platform shall run each study section and each input section while the agent is disconnected. | `REQ_STUDY_ReadyAhead` | T |
 
-## Progress
+## 6. Input sections and records
 
-| Id | Requirement | Parents | Verification |
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_PerformanceTree` | The platform shall show the score, the count and the weight for each node of the source tree and of the outline tree, from test answers only. | `REQ_STUDY_TrackProgress` | T |
-| `SYS_STUDY_PerformanceSeries` | The platform shall show the score of each node as a series by test or by week. | `REQ_STUDY_TrackProgress` | T |
-| `SYS_STUDY_UnitState` | The platform shall derive the level of each unit from recorded activity only. | `REQ_STUDY_TrackProgress`, `REQ_STUDY_ActiveReading` | T |
-| `SYS_STUDY_TraceableValues` | The platform shall compute each displayed value from database rows, and each planned task shall store the numbers that produced it. | `REQ_STUDY_TraceableNumbers` | I, T |
+| `SYS_STUDY_AudioRecall` | The web interface shall record the spoken recall of the learner on the computer and on the phone, and the platform shall transcribe it on the computer of the learner. | `REQ_STUDY_InputSections` | T, D |
+| `SYS_STUDY_IdeaUnitRecall` (research) | When the learner finishes a recall of a unit, the platform shall show the unit split into idea units, record the idea units that the learner marks as recalled, and give the count of marked idea units as the recall score. | `REQ_STUDY_InputSections`, `REQ_STUDY_ValidatedTechniques` | T |
+| `SYS_STUDY_WrittenInput` | The web interface shall accept a written summary and a free debate as text, each linked to a unit. | `REQ_STUDY_InputSections` | T |
+| `SYS_STUDY_ExercisesAndTests` | The platform shall run exercises and tests from the learning items of a path, and shall grade each answer with a fixed rule or with a self-rating of the learner against a reference answer. | `REQ_STUDY_InputSections` | T |
+| `SYS_STUDY_AnswerFeedback` (research) | When the learner submits a graded answer, the platform shall show the correct answer and the link to its source unit. | `REQ_STUDY_InputSections`, `REQ_STUDY_TraceToSource` | T |
+| `SYS_STUDY_ConfidenceRating` (research) | When the learner answers a test item, the platform shall record a confidence rating (sure or not sure) with the answer. | `REQ_STUDY_InputSections`, `REQ_STUDY_CompareInputs` | T |
+| `SYS_STUDY_Pretest` (research) | When the learner starts a new unit, the platform shall offer a pretest on its learning items, and shall store the answers with the context "pretest", apart from the review schedule and the progress scores. | `REQ_STUDY_InputSections` | T |
+| `SYS_STUDY_InputRecord` | When the learner gives an input, the platform shall store its kind, its content, its date and time, its duration, its learning item, its unit and its grade. | `REQ_STUDY_StructuredInput` | T |
+| `SYS_STUDY_InputHistory` | The web interface shall show the inputs for one learning item or one unit in time order, each with its date and its source link, and shall show two chosen attempts side by side. | `REQ_STUDY_CompareInputs` | T |
+| `SYS_STUDY_WeakPoints` | The platform shall rank the learning items of a unit by their count of wrong answers, and shall show the highest-ranked items as weak points. | `REQ_STUDY_CompareInputs` | T |
+| `SYS_STUDY_Calibration` (research) | The platform shall show, for each part of the learning path, the confidence of the learner against the actual share of correct answers. | `REQ_STUDY_CompareInputs` | T |
 
-## Plan and time
+Research sources: `SYS_STUDY_IdeaUnitRecall` §1 item 4 and §7.2; `SYS_STUDY_AnswerFeedback` §1 item 8 and §7.2; `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest` and `SYS_STUDY_Calibration` §7.2.
 
-| Id | Requirement | Parents | Verification |
+## 7. Progress and time
+
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_TimeBudget` | The platform shall store a time budget in minutes per weekday, with the date from which it is valid. | `REQ_STUDY_SetTimeBudget` | T |
-| `SYS_STUDY_SessionTiming` | The platform shall measure active session seconds from heartbeats sent while the page is visible, and shall stop counting after the idle timeout. | `REQ_STUDY_AdaptPlanToTime` | T |
-| `SYS_STUDY_ManualSession` | The platform shall let the learner add a manual session for study done outside the platform. | `REQ_STUDY_AdaptPlanToTime` | T |
-| `SYS_STUDY_TaskEstimates` | The platform shall estimate the minutes of each plan task from the measured times of the learner, with defaults before there is data. | `REQ_STUDY_AdaptPlanToTime` | T |
-| `SYS_STUDY_PlanAdaptation` | The platform shall adapt the projection with an adherence ratio and the estimates with a correction ratio per task kind, both with a 7-day half-life and clipped to a range. | `REQ_STUDY_AdaptPlanToTime` | T |
-| `SYS_STUDY_DayPlan` | The platform shall fill each day with due reviews, due topics and new content by priority, within the budget of the day. | `REQ_STUDY_SetTimeBudget`, `REQ_STUDY_SpacedRepetition` | T |
-| `SYS_STUDY_LegacyPlanFallback` | While no time budget is set, the platform shall give the current PSCPP plan in review cycles per day. | `REQ_STUDY_KeepExistingData` | T |
+| `SYS_STUDY_ProgressSeries` | The platform shall show, for each part of the learning path, the score of the test answers per week as a time series. | `REQ_STUDY_ProgressViews` | T |
+| `SYS_STUDY_ProgressFromRecords` | The platform shall compute each shown progress value from the stored inputs. | `REQ_STUDY_ProgressViews`, `REQ_STUDY_LearnerRecord` | I, T |
+| `SYS_STUDY_PredictedRetention` (research) | The platform shall show, for each part of the learning path, the predicted retention today and, where the path has a deadline, at the deadline, from the FSRS state of its learning items. | `REQ_STUDY_ProgressViews`, `REQ_STUDY_DeadlineWarning` | T |
+| `SYS_STUDY_TimeTarget` | The platform shall store the time target of each learning path in minutes per weekday, with the date from which it is valid. | `REQ_STUDY_TimeTarget` | T |
+| `SYS_STUDY_ActiveTime` | The platform shall measure the active study time from signals that the web interface sends while the page is visible, and shall stop the count after the configured idle time. | `REQ_STUDY_TimeTarget` | T |
+| `SYS_STUDY_TimeDetails` | When the learner opens the time details, the web interface shall show the time target and the actual study time per day for the chosen period. | `REQ_STUDY_TimeTarget` | T |
+| `SYS_STUDY_TaskEstimates` | The platform shall estimate the minutes of each planned task from the measured times of the learner, with configured default values before there is data. | `REQ_STUDY_AdaptRoadmap` | T |
+| `SYS_STUDY_RoadmapFit` | When the mean actual study time of the last 14 days is less than the time target, the platform shall build the roadmap of the next days to fit that mean time. | `REQ_STUDY_AdaptRoadmap` | T |
+| `SYS_STUDY_RetentionFromBudget` (research) | The platform shall set the desired retention of a path to the highest value whose simulated review minutes fit in the available study time, and shall show the extra minutes per day of a higher value. | `REQ_STUDY_AdaptRoadmap`, `REQ_STUDY_TimeTarget` | T |
+| `SYS_STUDY_NewContentFromCapacity` (research) | The platform shall set the number of new learning items per day so that the simulated review minutes stay in the available study time. | `REQ_STUDY_AdaptRoadmap` | T |
+| `SYS_STUDY_BacklogOrder` (research) | When the due reviews need more minutes than the day has, the platform shall order them from the lowest predicted retention to the highest. | `REQ_STUDY_AdaptRoadmap` | T |
+| `SYS_STUDY_LoadBalance` (research) | The platform shall put each review on the day, in the FSRS fuzz range, that has the lowest planned minutes relative to the time of that day. | `REQ_STUDY_AdaptRoadmap` | T |
+| `SYS_STUDY_DeadlineNeed` | Where a learning path has a deadline, the platform shall compute the daily minutes needed to finish the path before the deadline, from the remaining learning items and the task estimates. | `REQ_STUDY_DeadlineWarning` | T |
+| `SYS_STUDY_DeadlineAlert` | Where a learning path has a deadline, when the actual study time is less than the daily minutes needed, the web interface shall show a warning on the roadmap with the daily minutes needed. | `REQ_STUDY_DeadlineWarning` | T |
 
-## Audio
+Research sources: `SYS_STUDY_PredictedRetention` §1 item 9 and §7.2; `SYS_STUDY_RetentionFromBudget` §1 item 10 and §4.3; `SYS_STUDY_NewContentFromCapacity` §1 item 11 and §4.3; `SYS_STUDY_BacklogOrder` §4.3 and §7.3; `SYS_STUDY_LoadBalance` §4.3 and §7.2.
 
-| Id | Requirement | Parents | Verification |
+## 8. Records for the agent
+
+| Id | Requirement | Derives from | Verification |
 |---|---|---|---|
-| `SYS_STUDY_LocalRecording` | Where audio is enabled, the platform shall record audio on a unit and play recordings and clips by start and end time. | `REQ_STUDY_OwnRecordings` | T, D |
-| `SYS_STUDY_LocalTranscription` | The platform shall transcribe recordings on the local computer in the language of the learning path. | `REQ_STUDY_OwnRecordings`, `REQ_STUDY_PrivateLocalData` | T |
-| `SYS_STUDY_ReadOnlySources` | The platform shall not move, delete or rewrite a source file or a recording. | `REQ_STUDY_PrivateLocalData`, `REQ_STUDY_KeepExistingData` | T, I |
-| `SYS_STUDY_BackgroundJobs` | The platform shall run ingestion, transcription and linking as background jobs with a status and a low priority. | `REQ_STUDY_SetupWithClaude`, `REQ_STUDY_OwnRecordings` | T |
+| `SYS_STUDY_SubjectRecordApi` | The API shall return the record of a subject: its sources with their origins, its units and its learning paths. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_LearnerRecordApi` | The API shall return the record of the learner for a learning path: the goal, the inputs with their grades, the progress values, the review states and the study time. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi` | T |
+| `SYS_STUDY_AgentItems` | When the agent adds learning items through the API, the platform shall link each item to its unit and shall include the items in the next prepared session. | `REQ_STUDY_LearnerRecord`, `REQ_STUDY_AgentApi`, `REQ_STUDY_ReadyAhead` | T |
 
-## Data and compatibility
-
-| Id | Requirement | Parents | Verification |
-|---|---|---|---|
-| `SYS_STUDY_DatabasePerPath` | The platform shall keep the data of each learning path in its own SQLite file. | `REQ_STUDY_PrivateLocalData`, `REQ_STUDY_KeepExistingData` | T |
-| `SYS_STUDY_LocalOnlyServer` | The server shall listen on 127.0.0.1 only. | `REQ_STUDY_PrivateLocalData` | T |
-| `SYS_STUDY_BackupBeforeMigration` | Before a migration runs, the platform shall make an online backup of the database and shall stop if the backup fails the integrity check. | `REQ_STUDY_KeepExistingData` | T |
-| `SYS_STUDY_LegacyCompatibility` | The platform shall give the current PSCPP code and screens the same data, through generic views first and compatibility views after a storage change. | `REQ_STUDY_KeepExistingData` | T |
-| `SYS_STUDY_StableIds` | The platform shall give unique, stable text ids to items and attempts that come from more than one legacy table. | `REQ_STUDY_KeepExistingData` | T |
-
-## Contributors and public use
-
-| Id | Requirement | Parents | Verification |
-|---|---|---|---|
-| `SYS_STUDY_OperationRegistry` | The platform shall declare each operation once, with typed input and output models, in one registry. | `REQ_STUDY_EasyFeatureAddition`, `REQ_STUDY_SetupWithClaude` | T |
-| `SYS_STUDY_CommandLine` | The platform shall expose every registered operation on a CLI with JSON output. | `REQ_STUDY_EasyFeatureAddition`, `REQ_STUDY_SetupWithClaude` | T |
-| `SYS_STUDY_PluginProtocols` | The platform shall define each catalog part type as a typed protocol, and external parts shall register through a Python entry point group. | `REQ_STUDY_EasyFeatureAddition`, `REQ_STUDY_NoPlatformChangeForPath` | T |
-| `SYS_STUDY_OfflineTests` | All automatic tests shall run with no running server or external service. | `REQ_STUDY_EasyFeatureAddition`, `REQ_STUDY_SimpleInstall` | T |
-| `SYS_STUDY_SingleCommandRun` | The platform shall start with one command after the requirements are installed. | `REQ_STUDY_SimpleInstall` | D |
-| `SYS_STUDY_EnglishDocs` | New code, schema names and documentation shall be in English. | `REQ_STUDY_PublicRepository` | I |
-| `SYS_STUDY_NoPrivateDataInRepo` | The repository shall not track databases, corpus files, recordings or course material. | `REQ_STUDY_PublicRepository`, `REQ_STUDY_PrivateLocalData` | I, T |
-
-## Coverage of stakeholder requirements
+## 9. Coverage of stakeholder requirements
 
 | Stakeholder requirement | System requirements |
 |---|---|
-| `REQ_STUDY_ChooseLearningPath` | `SYS_STUDY_WorkspaceRegistry`, `SYS_STUDY_PathSelector` |
-| `REQ_STUDY_SetTimeBudget` | `SYS_STUDY_TimeBudget`, `SYS_STUDY_DayPlan` |
-| `REQ_STUDY_AdaptPlanToTime` | `SYS_STUDY_ReadingTime`, `SYS_STUDY_SessionTiming`, `SYS_STUDY_ManualSession`, `SYS_STUDY_TaskEstimates`, `SYS_STUDY_PlanAdaptation` |
-| `REQ_STUDY_ActiveReading` | `SYS_STUDY_CorpusIngestion`, `SYS_STUDY_SearchAndLinks`, `SYS_STUDY_Reader`, `SYS_STUDY_ReadingTime`, `SYS_STUDY_UnitState` |
-| `REQ_STUDY_ActiveRecall` | `SYS_STUDY_CycleRecall`, `SYS_STUDY_CycleInterval`, `SYS_STUDY_ReviewSession` |
-| `REQ_STUDY_SpacedRepetition` | `SYS_STUDY_CycleInterval`, `SYS_STUDY_ImplicitCycle`, `SYS_STUDY_ItemFSRS`, `SYS_STUDY_ReviewSession`, `SYS_STUDY_DayPlan` |
-| `REQ_STUDY_PracticeTests` | `SYS_STUDY_DeterministicGrading`, `SYS_STUDY_PracticeTestRun`, `SYS_STUDY_ItemDispute` |
-| `REQ_STUDY_TrackProgress` | `SYS_STUDY_OriginSeparation`, `SYS_STUDY_PerformanceTree`, `SYS_STUDY_PerformanceSeries`, `SYS_STUDY_UnitState` |
-| `REQ_STUDY_TraceableNumbers` | `SYS_STUDY_ItemDispute`, `SYS_STUDY_OriginSeparation`, `SYS_STUDY_TraceableValues` |
-| `REQ_STUDY_StudyWithoutLLM` | `SYS_STUDY_NoLLMClient`, `SYS_STUDY_DeterministicGrading` |
-| `REQ_STUDY_KeepExistingData` | `SYS_STUDY_LegacyPlanFallback`, `SYS_STUDY_ReadOnlySources`, `SYS_STUDY_DatabasePerPath`, `SYS_STUDY_BackupBeforeMigration`, `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds` |
-| `REQ_STUDY_PrivateLocalData` | `SYS_STUDY_LocalTranscription`, `SYS_STUDY_ReadOnlySources`, `SYS_STUDY_DatabasePerPath`, `SYS_STUDY_LocalOnlyServer`, `SYS_STUDY_NoPrivateDataInRepo` |
-| `REQ_STUDY_OwnRecordings` | `SYS_STUDY_LocalRecording`, `SYS_STUDY_LocalTranscription`, `SYS_STUDY_BackgroundJobs` |
-| `REQ_STUDY_BlueprintContract` | `SYS_STUDY_BlueprintFormat`, `SYS_STUDY_BlueprintCatalog`, `SYS_STUDY_BlueprintApply`, `SYS_STUDY_CorpusIngestion` |
-| `REQ_STUDY_NoPlatformChangeForPath` | `SYS_STUDY_BlueprintCatalog`, `SYS_STUDY_BlueprintApply`, `SYS_STUDY_PathIsData`, `SYS_STUDY_PluginProtocols` |
-| `REQ_STUDY_SetupWithClaude` | `SYS_STUDY_SearchAndLinks`, `SYS_STUDY_SetupTools`, `SYS_STUDY_SetupSkill`, `SYS_STUDY_BackgroundJobs`, `SYS_STUDY_OperationRegistry`, `SYS_STUDY_CommandLine` |
-| `REQ_STUDY_ClaudeSetupOnly` | `SYS_STUDY_SetupOnlyMcp`, `SYS_STUDY_NoLLMClient` |
-| `REQ_STUDY_ValidateBeforeUse` | `SYS_STUDY_BlueprintValidation` |
-| `REQ_STUDY_ExtendPath` | `SYS_STUDY_HistoryPreservedOnUpdate` |
-| `REQ_STUDY_SimpleInstall` | `SYS_STUDY_OfflineTests`, `SYS_STUDY_SingleCommandRun` |
-| `REQ_STUDY_PublicRepository` | `SYS_STUDY_EnglishDocs`, `SYS_STUDY_NoPrivateDataInRepo` |
-| `REQ_STUDY_EasyFeatureAddition` | `SYS_STUDY_OperationRegistry`, `SYS_STUDY_CommandLine`, `SYS_STUDY_PluginProtocols`, `SYS_STUDY_OfflineTests` |
+| `REQ_STUDY_LocalInstall` | `SYS_STUDY_InstallFromRepo`, `SYS_STUDY_SingleCommandStart`, `SYS_STUDY_LocalData` |
+| `REQ_STUDY_PhoneAccess` | `SYS_STUDY_LoopbackServer`, `SYS_STUDY_PrivateNetworkAccess`, `SYS_STUDY_PhoneLayout` |
+| `REQ_STUDY_AgentApi` | `SYS_STUDY_ApiOperations`, `SYS_STUDY_ApiDescription`, `SYS_STUDY_ApiValidation`, `SYS_STUDY_AgentGuide`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits`, `SYS_STUDY_VerifyCitation` |
+| `REQ_STUDY_CollectCorpus` | `SYS_STUDY_SourceDownload`, `SYS_STUDY_RawCorpus` |
+| `REQ_STUDY_SourceOrigin` | `SYS_STUDY_OriginRecord`, `SYS_STUDY_SourceLinkView` |
+| `REQ_STUDY_StructureCorpus` | `SYS_STUDY_TextExtraction`, `SYS_STUDY_UnitSplit`, `SYS_STUDY_CorpusSearch`, `SYS_STUDY_CorpusOutline`, `SYS_STUDY_UnitRead`, `SYS_STUDY_SearchResultSize`, `SYS_STUDY_UnitCard`, `SYS_STUDY_RelatedUnits` |
+| `REQ_STUDY_TraceToSource` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_SourceLinkView`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_NarrationPlayback`, `SYS_STUDY_UnitRead`, `SYS_STUDY_VerifyCitation` |
+| `REQ_STUDY_PathFormat` | `SYS_STUDY_PathSchema`, `SYS_STUDY_PathAccept`, `SYS_STUDY_PathErrors`, `SYS_STUDY_PathUpdate` |
+| `REQ_STUDY_GoalShapedPath` | `SYS_STUDY_PathGoal`, `SYS_STUDY_PathUnits`, `SYS_STUDY_PathChoice` |
+| `REQ_STUDY_ValidatedTechniques` | `SYS_STUDY_ItemFsrs`, `SYS_STUDY_RecallFirst`, `SYS_STUDY_DesiredRetention`, `SYS_STUDY_SubjectParameters`, `SYS_STUDY_GradedRating`, `SYS_STUDY_RelearningCriterion`, `SYS_STUDY_UnitMemoryModel`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_CardSection`, `SYS_STUDY_IdeaUnitRecall` |
+| `REQ_STUDY_StudySections` | `SYS_STUDY_PhoneLayout`, `SYS_STUDY_ReadSection`, `SYS_STUDY_MediaSection`, `SYS_STUDY_CardSection`, `SYS_STUDY_ConfusableInterleave`, `SYS_STUDY_NarrationText`, `SYS_STUDY_LocalSpeech`, `SYS_STUDY_NarrationPlayback`, `SYS_STUDY_VoiceSettings` |
+| `REQ_STUDY_InputSections` | `SYS_STUDY_AudioRecall`, `SYS_STUDY_IdeaUnitRecall`, `SYS_STUDY_WrittenInput`, `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Pretest` |
+| `REQ_STUDY_StructuredInput` | `SYS_STUDY_InputRecord` |
+| `REQ_STUDY_CompareInputs` | `SYS_STUDY_InputHistory`, `SYS_STUDY_WeakPoints`, `SYS_STUDY_ConfidenceRating`, `SYS_STUDY_Calibration` |
+| `REQ_STUDY_ReadyAhead` | `SYS_STUDY_SessionPrebuild`, `SYS_STUDY_SessionStart`, `SYS_STUDY_StudyOffline`, `SYS_STUDY_AgentItems`, `SYS_STUDY_NarrationText`, `SYS_STUDY_SpeechAhead` |
+| `REQ_STUDY_ProgressViews` | `SYS_STUDY_ProgressSeries`, `SYS_STUDY_ProgressFromRecords`, `SYS_STUDY_PredictedRetention` |
+| `REQ_STUDY_TimeTarget` | `SYS_STUDY_TimeTarget`, `SYS_STUDY_ActiveTime`, `SYS_STUDY_TimeDetails`, `SYS_STUDY_RetentionFromBudget` |
+| `REQ_STUDY_AdaptRoadmap` | `SYS_STUDY_TaskEstimates`, `SYS_STUDY_RoadmapFit`, `SYS_STUDY_RetentionFromBudget`, `SYS_STUDY_NewContentFromCapacity`, `SYS_STUDY_BacklogOrder`, `SYS_STUDY_LoadBalance` |
+| `REQ_STUDY_DeadlineWarning` | `SYS_STUDY_PathGoal`, `SYS_STUDY_DeadlineCap`, `SYS_STUDY_PredictedRetention`, `SYS_STUDY_DeadlineNeed`, `SYS_STUDY_DeadlineAlert` |
+| `REQ_STUDY_LearnerRecord` | `SYS_STUDY_LocalData`, `SYS_STUDY_PathUpdate`, `SYS_STUDY_ProgressFromRecords`, `SYS_STUDY_SubjectRecordApi`, `SYS_STUDY_LearnerRecordApi`, `SYS_STUDY_AgentItems` |
