@@ -3,6 +3,8 @@
 Aba "Gravar": os capítulos em ordem de prioridade. Logo abaixo de cada capítulo vêm os seus itens (linhas recuadas,
 que dá para recolher no botão "−" à esquerda), também em ordem de prioridade.
 Aba "Itens": só os itens, todos juntos, em ordem de prioridade.
+Coluna "Matéria Nova / Antiga": tipo dos tópicos da planilha de giros do mesmo capítulo (ou do livro, se o capítulo
+não tem tópico); "Nova e Antiga" quando há tópicos dos dois tipos.
 
 1. Questões: todas as do curso (SP) dos simulados com respostas suas (95 a 223), fora as inválidas.
    - Livro e capítulo: classificação dos agentes (q.obra, q.secao). Em leis e convenções sem capítulo (RIPEAM, CIS,
@@ -171,6 +173,17 @@ def main(saida):
         sec_topicos[s].add(t)
     top_grav = {t for t, in con.execute("SELECT DISTINCT topico FROM gravacao_unica WHERE topico IS NOT NULL")}
     nome_top = {i: t for i, t in con.execute("SELECT id, titulo FROM giro_topico")}
+    tipos_cap, tipos_obra = defaultdict(set), defaultdict(set)
+    for o, c, tp in con.execute("SELECT obra, capitulo, tipo FROM giro_topico WHERE obra IS NOT NULL AND tipo IS NOT NULL"):
+        tipos_cap[(o, c)].add(tp)
+        tipos_obra[o].add(tp)
+
+    def tipo(o, c):
+        """Matéria Nova/Antiga pelos tópicos da planilha do mesmo capítulo; sem tópico no capítulo, pelos do livro."""
+        ts = tipos_cap.get((o, c)) or tipos_obra.get(o)
+        if not ts:
+            return "— (livro sem tópico na planilha)"
+        return next(iter(ts)) if len(ts) == 1 else "Nova e Antiga"
 
     def cobertura(obra, alvo, ids, nome_alvo):
         secs = [s for n, s in numsec.get(obra, []) if n and alvo and n[:len(alvo)] == alvo] if alvo else []
@@ -193,7 +206,7 @@ def main(saida):
             g, base, chars, tops = cobertura(o, (int(mc.group(1)),) if mc else None, ids, "número do capítulo / regra / artigo")
         n_w = sum(peso[i] for i in ids) / w_medio
         return {
-            "nivel": nivel, "livro": desempenho.obra_nome(o) or o, "cap": c, "item": fmt(item) if item else "",
+            "nivel": nivel, "tipo": tipo(o, c), "livro": desempenho.obra_nome(o) or o, "cap": c, "item": fmt(item) if item else "",
             "sub": ", ".join(sorted(subitens.get((o, c, item), ()), key=chave_num))[:200] if item else "",
             "n": len(ids), "n_w": n_w, "n_rec": sum(1 for i in ids if qs[i]["simulado"] > s_max - 10),
             "d": d, "g": g, "p": (1 - d) * n_w * (1 - g),
@@ -219,11 +232,11 @@ def escrever(capitulos, qs, peso, resp, saida):
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    cab = ["#", "Livro", "Capítulo", "Item", "Subitens citados", "Questões", "Questões ponderadas pela recência",
+    cab = ["#", "Livro", "Matéria Nova / Antiga", "Capítulo", "Item", "Subitens citados", "Questões", "Questões ponderadas pela recência",
            "Questões nos últimos 10 simulados", "Desempenho ponderado", "% gravado", "Prioridade", "Acertos", "Respostas",
            "Desempenho de referência", "Último simulado", "Base do %", "Texto (caracteres)",
            "Tópicos da planilha ligados (🎙 = tem gravação)"]
-    larg = [7, 32, 12, 8, 28, 9, 11, 11, 12, 9, 10, 9, 10, 12, 9, 24, 11, 70]
+    larg = [7, 32, 14, 12, 8, 28, 9, 11, 11, 12, 9, 10, 9, 10, 12, 9, 24, 11, 70]
 
     def cabecalho(ws, cab, larg):
         ws.append(cab)
@@ -233,19 +246,19 @@ def escrever(capitulos, qs, peso, resp, saida):
             c.alignment = Alignment(wrap_text=True, vertical="center")
         for i, w in enumerate(larg, 1):
             ws.column_dimensions[get_column_letter(i)].width = w
-        ws.freeze_panes = "E2"
+        ws.freeze_panes = "F2"
 
     def valores(num, x):
-        return [num, x["livro"], x["cap"], x["item"], x["sub"], x["n"], x["n_w"], x["n_rec"], x["d"], x["g"], x["p"],
+        return [num, x["livro"], x["tipo"], x["cap"], x["item"], x["sub"], x["n"], x["n_w"], x["n_rec"], x["d"], x["g"], x["p"],
                 x["acertos"], x["resp"], x["ref"], x["ultimo"], x["base"], x["chars"], x["tops"]]
 
     def formatar(ws):
         for row in ws.iter_rows(min_row=2):
-            for idx in (8, 9, 13):
+            for idx in (9, 10, 14):
                 row[idx].number_format = "0%"
-            row[6].number_format = "0.0"
-            row[10].number_format = "0.00"
-            row[11].number_format = "0.#"
+            row[7].number_format = "0.0"
+            row[11].number_format = "0.00"
+            row[12].number_format = "0.#"
 
     wb = Workbook()
     ws = wb.active
@@ -307,6 +320,6 @@ if __name__ == "__main__":
     print(f"{len(cs)} capítulos, {sum(len(c['filhos']) for c in cs)} itens → {saida}")
     print(Counter(c["base"] for c in cs))
     for i, c in enumerate(cs[:30], 1):
-        print(f"{i:2d} P={c['p']:5.2f} D={c['d']:.0%} g={c['g']:4.0%} n={c['n']:3d} rec={c['n_rec']:2d} | {c['livro'][:28]:28} | {c['cap'][:10]:10} | {c['base'][:14]}")
+        print(f"{i:2d} P={c['p']:5.2f} D={c['d']:.0%} g={c['g']:4.0%} n={c['n']:3d} rec={c['n_rec']:2d} | {c['livro'][:28]:28} | {c['tipo'][:13]:13} | {c['cap'][:10]:10} | {c['base'][:14]}")
         for f in c["filhos"][:2]:
             print(f"      {f['item']:7} P={f['p']:5.2f} D={f['d']:.0%} g={f['g']:4.0%} n={f['n']:3d} {f['sub'][:40]}")
