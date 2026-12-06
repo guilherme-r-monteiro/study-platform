@@ -20,6 +20,8 @@ flowchart TB
 | Decisions | [../decisions/](../decisions/README.md) | `NNNN` | the `SYS_STUDY_*` each decision satisfies |
 | Build steps | [../architecture/implementation-slices.md](../architecture/implementation-slices.md) | slice number | the `SYS_STUDY_*` each slice delivers |
 
+How the learner uses the platform, alone and with an agent, is in the [concept of operations](../concept/concept-of-operations.md): modes, sections, journeys and the gaps against the system requirements.
+
 Rules:
 
 1. Every system requirement traces to at least one stakeholder requirement.
