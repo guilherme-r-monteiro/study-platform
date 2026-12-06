@@ -2,6 +2,8 @@
 
 Status: proposed. Date: 2026-12-06.
 
+Satisfies: `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds`, `SYS_STUDY_BackupBeforeMigration`.
+
 ## Context
 
 The learner uses the PSCPP platform every day until the exam in November 2027. The code is Portuguese, with tables such as `questao`, `resposta`, `giro_evento`, `biblio_secao`. A rewrite would stop that use or create two systems to keep in step.
@@ -17,11 +19,11 @@ The learner uses the PSCPP platform every day until the exam in November 2027. T
 ## Alternatives
 
 - **Big-bang rewrite with a one-time data conversion.** High risk during exam preparation; one failure blocks study.
-- **Keep PSCPP forever on legacy tables, generic engine only for new subjects.** Two code paths for the same features, forever.
+- **Keep PSCPP forever on legacy tables, generic engine only for new learning paths.** Two code paths for the same features, forever.
 - **Copy PSCPP data once into a new database and freeze the old one.** The learner loses current behavior until every screen is ported.
 
 ## Consequences
 
 - Each step is shippable and reversible.
 - For some time, two sets of names exist. Contract tests keep them equal.
-- Phase C can wait until after the exam without blocking new subjects.
+- Phase C can wait until after the exam without blocking new learning paths.

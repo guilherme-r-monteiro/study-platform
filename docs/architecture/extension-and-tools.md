@@ -1,97 +1,91 @@
-# Extension points and the tool surface for Claude
+# Extension points and setup tools
 
 Two goals drive this part:
 
-1. A new feature must be easy to add, by the learner with Claude's help.
-2. Claude must use the platform without friction: read data, add content, generate and grade items, and adjust the plan.
+1. A new platform feature must be easy to add, once, for all learning paths.
+2. Claude must set up a new learning path through the blueprint without friction. Claude has no other role.
 
-## 1. One operation registry, three surfaces
+## 1. One operation registry
 
-Every business operation is one Python function in `services/`, with a typed input model and a typed output model (Pydantic). A small registry lists the operations. The CLI, the MCP server and the HTTP API are generated from the registry.
+Every business operation is one Python function in `services/`, with a typed input model and a typed output model (Pydantic). A small registry lists the operations. The CLI and the HTTP API are generated from the registry. The MCP server is generated from the **setup group** of the registry only.
 
 ```mermaid
 flowchart LR
     op[Operation: function + input model + output model] --> reg[Operation registry]
-    reg --> cli[CLI: study op-name --json]
-    reg --> mcp[MCP server: one tool per operation]
-    reg --> http[HTTP API: POST /api/ops/op-name]
-    ui[Web UI] --> http
-    claude[Claude] --> mcp
-    claude --> cli
+    reg --> cli[CLI: all operations]
+    reg --> http[HTTP API: all operations]
+    reg --> mcp[MCP server: setup operations only]
+    ui[Web UI: study, review, tests, progress] --> http
+    claude[Claude: setup only] --> mcp
 ```
 
-To add a feature, a contributor writes one operation and its tests. The feature is then available in the CLI, in the MCP server and in the HTTP API. Screens that need a special layout keep their own routes, and these routes also call the services.
+To add a feature, a contributor writes one operation and its tests. Screens that need a special layout keep their own routes, and these routes also call the services.
 
-See [ADR 0002](../decisions/0002-tool-interface-for-claude.md) for the choice of CLI plus MCP.
+See [ADR 0002](../decisions/0002-tool-interface-for-claude.md) for the choice of the setup tool surface.
 
 ### Operation metadata
 
 | Field | Use |
 |---|---|
-| `name` | Stable dotted name, for example `plan.today` |
+| `name` | Stable dotted name, for example `path.validate` |
+| `group` | `setup` or `study`; only `setup` operations are exposed to Claude |
 | `input_model`, `output_model` | Validation at the boundary; JSON schema for MCP |
 | `effect` | `read`, `write` or `long_running` |
 | `summary` | One sentence for the MCP tool description and CLI help |
 
 A `long_running` operation (ingest, transcription, linking) starts a job and returns a job id. `job.status` reads its progress. The current transcriber already runs as a background process with batches (`pscpp/transcritor.py`); jobs generalize that.
 
-## 2. Tool catalog for Claude
+## 2. Setup tools for Claude
 
-First version of the catalog. Names are operation names; the MCP tool name replaces the dot with an underscore.
+The setup tools follow the setup steps of [learning-path-blueprint.md](learning-path-blueprint.md) §5.
 
-| Group | Operations | Effect |
+| Operation | Effect | Use in setup |
 |---|---|---|
-| Subject | `subject.list`, `subject.create`, `subject.use`, `subject.describe` | read, write |
-| Corpus | `corpus.ingest`, `corpus.search`, `unit.read`, `unit.tree` | long_running, read |
-| Topics | `topic.list`, `topic.create`, `topic.link_units` | read, write |
-| Items | `item.create_batch`, `item.list`, `item.get`, `dispute.pending`, `dispute.resolve` | read, write |
-| Review | `review.next`, `review.answer` | read, write |
-| Tests | `test.create`, `test.list`, `test.results` | read, write |
-| Grading | `grade.pending`, `grade.submit` | read, write |
-| Plan | `plan.today`, `plan.project`, `budget.get`, `budget.set`, `session.log_manual` | read, write |
-| Performance | `performance.tree`, `performance.series`, `activity.recent`, `unit.state` | read |
-| Media | `recording.list`, `recording.search`, `transcription.status` | read |
-| Data | `query.readonly`, `param.get`, `param.set` | read, write |
+| `catalog.list` | read | Built-in ingestors, item kinds, builders, derivers, linkers and modifiers, with their option schemas |
+| `blueprint.schema` | read | JSON Schema of each blueprint file |
+| `path.list`, `path.describe` | read | Existing learning paths and their state |
+| `path.init` | write | New learning-path folder from the template |
+| `corpus.ingest` | long_running | Ingest sources; `dry_run` gives units without a database write |
+| `unit.tree`, `unit.read`, `corpus.search` | read | Check the structure; read units; find passages for items and topics |
+| `path.validate` | read | Validation report of the folder |
+| `path.apply` | write | Create or update the database from the blueprint; summary of rows added, changed and retired |
+| `path.activate` | write | Make the learning path visible in the platform |
+| `job.status` | read | Progress of a long-running operation |
 
-Rules for the catalog:
+Rules for the setup tools:
 
-- **No delete of sources, recordings or history.** No operation deletes a source file, an audio file, an attempt or a cycle event. Retire and exclude are flags.
-- **`query.readonly`** opens the database with `mode=ro` and rejects any statement that is not a single `SELECT`. It lets Claude answer analysis questions without a new operation for each question.
-- **`item.create_batch`** requires the origin, the linked units and a verification flag. Items from Claude stay `draft` until a verification step sets `approved`. This keeps the current blind-verification rule of the `simulado` skill.
-- **`review.next` and `review.answer`** let Claude quiz the learner in a chat. The answers go to the same `attempt` table with the same scheduling.
-- **`grade.submit`** writes the grade, the feedback and the rubric version for one pending attempt. The platform never calls an LLM itself.
-- Output is JSON. Long text (a unit) is returned whole for one unit only. Search returns short passages with ids.
+- **Files are the input.** Claude writes blueprint files in the learning-path folder with its normal file tools. The setup tools read, check and apply them. No setup tool writes learner data.
+- **No delete.** No operation deletes a source file, an audio file, an attempt or a cycle event. A removed blueprint entry is retired.
+- **No study operations.** The MCP server does not expose sessions, reviews, grading, plan or progress operations. The learner uses the web UI for these.
+- Output is JSON. `unit.read` returns one unit. `corpus.search` returns short passages with ids and selectors.
 
-### Skills
+### Setup skill
 
-Claude Code skills stay the place for multi-step workflows. They call the tools. Planned skills:
+One Claude Code skill, `new-learning-path`, holds the setup workflow: ask the learner for the goal and the material, write the blueprint, validate, apply, activate. The same skill extends an existing learning path (more sources or items) by editing its blueprint and applying it again.
 
-| Skill | Workflow |
-|---|---|
-| `generate-items` (generalizes `simulado`) | Process the dispute queue, select units, generate items in the style of the subject, verify blind, `item.create_batch` |
-| `grade-pending` | Read `grade.pending`, compare each answer with the linked passages, `grade.submit` |
-| `study-plan` | Read `plan.project` and performance, explain priorities, adjust budget or parameters with the learner |
-| `new-subject` | Create a subject, choose plugins, ingest the corpus, build topics |
+The current PSCPP skill `simulado` generates and verifies questions in the PSCPP exam style. In the new structure, generating items for a learning path is a setup action: the skill writes items into the blueprint item bank, and `path.apply` loads them.
 
-## 3. Plugins
+## 3. Platform plugins (catalog parts)
 
-A plugin adds subject-specific behavior behind a small typed protocol. Built-in plugins live in the package. External plugins register through the Python entry point group `study.plugins`. The manifest enables plugins by name.
+A plugin adds behavior to the platform behind a small typed protocol. Each plugin is an entry of the catalog, available to every learning path. External plugins register through the Python entry point group `study.plugins`. A blueprint enables catalog entries by name.
 
-| Protocol | Method | Built-in plugins | PSCPP plugin |
+| Protocol | Method | Built-in entries | Entries that come from PSCPP |
 |---|---|---|---|
-| `SourceIngestor` | path → source, units, passages | `markdown`, `plain_text`, `pdf_text`, `word_list` | PPT with read-state colors, PDF with two columns and OCR, catalog |
-| `ItemKind` | body and answer schema, `grade(item, response)`, rating map | `mcq`, `true_false`, `cloze`, `flashcard`, `free_text`, `listening`, `speaking`, `audio_clip` | none new |
-| `Linker` | items or recordings → units with score | `bm25`, `embedding` | glossary expansion EN↔PT |
-| `TopicBuilder` | units → topics | `by_chapter`, `by_size` | import of the topic spreadsheet |
+| `SourceIngestor` | path → source, units, passages | `markdown`, `plain_text`, `pdf_text`, `html`, `word_list`, `pptx` | PowerPoint with read-state colors, two-column PDF with OCR |
+| `ItemKind` | body and answer schema, `grade(item, response)`, rating map | ten kinds (blueprint §2) | none new |
+| `Deriver` | units or recordings → `derived` items | `cloze_from_passages`, `flashcards_from_word_list`, `audio_clips_from_recordings` | audio clips (R4) |
+| `Linker` | items or recordings → units with score | `bm25`, `embedding`, `glossary_expansion` | glossary EN↔PT |
+| `TopicBuilder` | units → topics | `explicit`, `by_chapter`, `by_size` | topic spreadsheet import |
 | `IntervalModifier` | factor on the next cycle interval | none | class difficulty (Rasch) |
-| `PriorityModifier` | factor on topic priority | none | "Matéria Nova" weight |
-| `HistoryImporter` | external history → attempts and cycles | `csv` | spreadsheet "Base Simulados" and "Giro de Tópicos" |
-| `WordLookup` | word in a passage → glossary entry | `glossary_csv` | glossary EN↔PT |
+| `PriorityModifier` | factor on topic priority | `outline_weight`, `recency_weight` | "Matéria Nova" weight |
+| `HistoryImporter` | external history → attempts and cycles | `csv` | spreadsheets "Base Simulados" and "Giro de Tópicos" |
+| `WordLookup` | term in a passage → glossary entry | `glossary_csv` | none |
 
 Rules:
 
 - A protocol method gets typed inputs and returns new objects. It does not write to the database. The service that calls it writes.
 - A plugin raises typed domain errors. The service translates them at the boundary.
+- No plugin calls an LLM.
 - Every plugin has unit tests with fixture files. No test needs a running server.
 
 ## 4. Package layout (target)
@@ -100,15 +94,16 @@ Rules:
 study/
   domain/       types, enums, typed errors
   store/        connection, migrations, repositories (all SQL here)
+  blueprint/    schemas, loader, validator, apply
   engine/       fsrs scheduling, cycles, activity, unit state, performance
   planner/      time budget, estimates, adaptation, day fill
-  plugins/      protocols and built-in plugins
+  plugins/      protocols and catalog entries
   services/     operations (one module per group) and the registry
   cli/          CLI generated from the registry
-  mcp/          MCP server generated from the registry
+  mcp/          MCP server generated from the setup group
   web/          FastAPI app, screens, static files
-subjects/
-  pscpp/        PSCPP plugin: current pscpp/ code moves here step by step
+paths/
+  pscpp/        PSCPP blueprint that points to the existing data
 tests/
 ```
 

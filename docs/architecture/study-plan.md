@@ -1,6 +1,6 @@
 # Study plan and time budget
 
-The learner chooses a subject and how much time to spend. The planner builds a daily plan in minutes. The planner then adapts to the time that the learner really spends.
+The learner chooses a learning path and how much time to spend. The planner builds a daily plan in minutes. The planner then adapts to the time that the learner really spends.
 
 ## 1. What exists today
 
@@ -40,7 +40,6 @@ The plan is a list of tasks. Each task has an estimate in minutes.
 | `item_review` (due FSRS items) | Due items × median seconds per attempt, per item kind, last 30 days |
 | `new_content` (first reading of units) | Unit characters ÷ learner reading rate |
 | `practice_test` | Items × median seconds per test item |
-| `pending_grade` | Zero for the learner; Claude does it |
 
 The learner reading rate is the median characters per minute of counted `reading` rows in the last 30 days. Before there is data, the parameter `default_reading_cpm` applies.
 
@@ -59,7 +58,7 @@ Rules:
 
 1. **Today's plan uses the full budget.** It respects what the learner chose.
 2. **The projection uses budget × adherence.** It shows what will really happen at the current pace.
-3. **Feasibility.** With a goal date, the planner compares the minutes needed (all new content once, plus the review load to keep due items and cycles current) with the projected capacity to the goal date. The result is a number of minutes of slack or deficit. The screen shows the number only. Claude explains it when the learner asks.
+3. **Feasibility.** With a goal date, the planner compares the minutes needed (all new content once, plus the review load to keep due items and cycles current) with the projected capacity to the goal date. The result is a number of minutes of slack or deficit. The screen shows the number and the tasks that do not fit.
 4. **No budget set.** The planner falls back to the current rule: cycles per day from the last 28 days. The existing PSCPP plan does not change until the learner sets a budget.
 
 ## 5. Filling one day
@@ -87,7 +86,7 @@ flowchart TB
 - The session stores `planned_minutes` when it starts from a plan task. Then the estimate correction can compare plan and reality per task.
 - Time outside the platform (paper book, phone audio outside the app) can be added by hand as a session with kind `manual`. It counts for adherence but not for estimate correction.
 
-## 7. Example: Spanish with 30 minutes on weekdays
+## 7. Example: a learning path with 30 minutes on weekdays
 
 1. The learner sets 30 minutes Monday to Friday and 60 minutes on Saturday.
 2. Week 1: no data. The planner uses `default_reading_cpm` and 20 seconds per flashcard. Day plan: 10 minutes of due flashcards, 20 minutes of a new lesson.

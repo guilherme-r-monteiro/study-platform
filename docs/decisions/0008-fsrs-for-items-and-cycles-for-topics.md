@@ -2,6 +2,8 @@
 
 Status: proposed. Date: 2026-12-06.
 
+Satisfies: `SYS_STUDY_ItemFSRS`, `SYS_STUDY_CycleRecall`, `SYS_STUDY_CycleInterval`, `SYS_STUDY_ImplicitCycle`, `SYS_STUDY_ReviewSession`.
+
 ## Context
 
 The platform has two schedulers. FSRS schedules cards (`pscpp/revisao.py`). Review cycles with active recall schedule topics (`pscpp/agenda.py`). A general tool could keep only one.
@@ -22,4 +24,4 @@ Keep both, with clear roles:
 ## Consequences
 
 - The planner combines both in one day plan, in minutes.
-- A subject with only small facts (vocabulary) can set topics as lessons and rely mostly on FSRS.
+- A learning path with only small facts (vocabulary) can set topics as lessons and rely mostly on FSRS.

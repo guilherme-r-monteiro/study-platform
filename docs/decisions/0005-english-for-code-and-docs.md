@@ -2,6 +2,8 @@
 
 Status: proposed. Date: 2026-12-06.
 
+Satisfies: `SYS_STUDY_EnglishDocs`.
+
 ## Context
 
 The code, schema, docs and UI text are in Portuguese. The user wants to publish the platform on GitHub as a general tool. The current learner reads Portuguese.

@@ -1,58 +1,38 @@
 # Domain model
 
-This document defines the subject concept, its pluggable parts, and the data model that all subjects share.
+This document defines the learning path concept and the data model that all learning paths share.
 
-## 1. Subject
+## 1. Learning path
 
-A subject is what the learner wants to learn. Examples: "PSCPP 2027", "Spanish B1".
+A learning path is what the learner wants to learn, for example "PSCPP 2027". The platform has no knowledge of the subject: the learning path supplies it as data.
 
-A subject has:
+A learning path is a folder in the blueprint format ([learning-path-blueprint.md](learning-path-blueprint.md)). It has:
 
-- a **manifest** (`subject.toml`) that names the subject, its languages, its goal and its plugins;
-- one **database** (SQLite) with all study data of the subject (see [ADR 0003](../decisions/0003-one-database-per-subject.md));
-- a **corpus folder** with source files, outside git when the files have copyright or personal data;
-- zero or more **plugins** that add subject-specific behavior (see [extension-and-tools.md](extension-and-tools.md)).
+- a **manifest** (`path.toml`) with the identity, languages, goal, enabled catalog parts and plan parameters;
+- the **blueprint files**: sources, topics, outline, item bank, tests, glossary;
+- one **database** (SQLite) with all study data of the learning path (see [ADR 0003](../decisions/0003-one-database-per-learning-path.md));
+- a **corpus folder** with source files, outside git when the files have copyright or personal data.
 
-A **workspace** is a folder that contains subjects. A small registry file (`workspace.toml`) lists the subjects and the active one.
+A **workspace** is a folder that contains learning paths. A small registry file (`workspace.toml`) lists the learning paths and the active one.
 
 ```text
 workspace/
   workspace.toml
-  subjects/
+  paths/
     pscpp/
-      subject.toml
-      data/subject.sqlite      -> existing desempenho/desempenho.sqlite, by path in the manifest
-      corpus/                  -> existing fontes/, bibliografia_ppt/, audio folders, by path
-    spanish/
-      subject.toml
-      data/subject.sqlite
+      path.toml              -> points to desempenho/desempenho.sqlite, fontes/, bibliografia_ppt/, audio folders
+      sources.toml
+      topics.toml
+    <other-path>/
+      path.toml
+      sources.toml
+      topics.toml
+      items/
       corpus/
+      data/path.sqlite
 ```
 
-### Manifest
-
-The manifest is the only place where a subject declares what it is. Example for Spanish:
-
-```toml
-id = "spanish"
-title = "Spanish B1"
-learner_language = "pt"
-target_language = "es"
-goal = { kind = "level", label = "B1", target_date = "2027-12-31" }
-
-[plugins]
-ingest = ["markdown", "plain_text", "word_list"]
-items = ["flashcard", "cloze", "mcq", "free_text", "listening"]
-grading = ["exact", "fuzzy_text", "claude_queue"]
-audio = { transcribe_language = "es" }
-
-[plan]
-review_scale_days = [1, 3, 7, 14, 30, 60]
-```
-
-The PSCPP manifest names the existing database path and the existing PSCPP plugin. The PSCPP data stays where it is.
-
-The manifest is validated with a schema at load time. An invalid manifest stops the load with a typed error that names the field.
+The manifest is validated with a schema at load time. An invalid manifest stops the load with a typed error that names the field. The PSCPP manifest names the existing database path and the PSCPP catalog parts. The PSCPP data stays where it is.
 
 ## 2. Content: corpus, source, unit, passage
 
@@ -79,25 +59,14 @@ Links that come from a guess (cosine, BM25) keep their origin and score. A link 
 
 ## 3. Items and attempts
 
-An **item** is something the learner answers. Each item has a kind, an origin and links to units.
-
-| Item kind | Front | Answer and grading | Example subject |
-|---|---|---|---|
-| `mcq` | Question with options | One correct option; exact grading | PSCPP practice tests |
-| `true_false` | Statement | Exact grading | Both |
-| `cloze` | Passage with a gap | Exact or fuzzy text grading | Spanish grammar, PSCPP definitions |
-| `flashcard` | Prompt | Learner self-rating 1 to 4 | Spanish vocabulary |
-| `free_text` | Open question or translation | Claude grading queue or rubric | Spanish translation, PSCPP oral exam |
-| `audio_clip` | Prompt, then a clip of a recording | Learner self-rating 1 to 4 | PSCPP audio cards (R4) |
-| `listening` | Audio | Typed answer; fuzzy text grading | Spanish listening |
-| `speaking` | Prompt | Learner records; local transcription; Claude grading queue | Spanish speaking, PSCPP oral exam |
+An **item** is something the learner answers. Each item has a kind, an origin and links to units. The item kinds and their deterministic grading rules are in [learning-path-blueprint.md](learning-path-blueprint.md) §2. No kind needs an LLM: open answers (`free_recall`, `speaking`) are self-rated by the learner against a reference answer (see [ADR 0009](../decisions/0009-deterministic-grading-and-self-rating.md)).
 
 | Item origin | Meaning | PSCPP value |
 |---|---|---|
 | `course` | Imported from an external course or past exam | `SP` |
-| `ai` | Generated by Claude and verified | `IA` |
-| `learner` | Written by the learner | none today |
-| `derived` | Made by the platform from content (cloze from a passage, audio clip from a recording) | audio cards |
+| `setup` | Written during setup of the learning path | `IA` |
+| `learner` | Written by the learner in the platform | none today |
+| `derived` | Made by a platform plugin from content (cloze from a passage, audio clip from a recording) | audio cards |
 
 An **attempt** is one answer to an item. It records the time, the session, the context, the response, the score (0 to 1), the self-rating (1 to 4, when the kind asks for one) and the seconds spent.
 
@@ -119,11 +88,11 @@ A **session** is a measured period of study. It records start, end, active secon
 
 ## 5. Media
 
-Media are audio recordings that the learner makes or imports. A recording links to a unit or a topic directly (recorded on top of a unit) or by a guess from its transcript. Transcription is local (faster-whisper) and never done by Claude. A clip is a reference (recording, start, end). The platform never cuts or rewrites audio files.
+Media are audio recordings that the learner makes or imports. A recording links to a unit or a topic directly (recorded on top of a unit) or by a guess from its transcript. Transcription is local (faster-whisper) and never done by an LLM. A clip is a reference (recording, start, end). The platform never cuts or rewrites audio files.
 
 ## 6. Generic schema
 
-The tables below are the shared schema. Every subject database has them. English names apply to new tables only; existing PSCPP tables keep their names (see [ADR 0005](../decisions/0005-english-for-code-and-docs.md) and [pscpp-mapping-and-migration.md](pscpp-mapping-and-migration.md)).
+The tables below are the shared schema. Every learning path database has them. English names apply to new tables only; existing PSCPP tables keep their names (see [ADR 0005](../decisions/0005-english-for-code-and-docs.md) and [pscpp-mapping-and-migration.md](pscpp-mapping-and-migration.md)).
 
 ```mermaid
 erDiagram
@@ -149,7 +118,7 @@ erDiagram
 
 | Table | Main columns |
 |---|---|
-| `subject_meta` | `key`, `value` |
+| `path_meta` | `key`, `value` |
 | `source` | `id`, `title`, `kind`, `language`, `path`, `reference`, `meta_json` |
 | `unit` | `id`, `source_id`, `parent_id`, `kind`, `title`, `ordinal`, `label`, `char_count` |
 | `passage` | `id`, `unit_id`, `ordinal`, `text`, `html`, `is_heading` |
@@ -168,7 +137,6 @@ erDiagram
 | `recording`, `transcript`, `recording_window`, `recording_unit` | audio and its links |
 | `time_budget`, `plan_snapshot` | see [study-plan.md](study-plan.md) |
 | `param` | `key`, `value_json`, `changed_at` (same role as `parametro`) |
-| `pending_grade` | `attempt_id`, `rubric`, `status`, `grader`, `graded_at`, `feedback` |
 
 Enumerated columns (`kind`, `origin`, `context`, `link_origin`, `status`) are Python `StrEnum` types in code and `CHECK` constraints in SQL.
 

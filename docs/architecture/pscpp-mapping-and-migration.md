@@ -2,6 +2,8 @@
 
 This document maps each current PSCPP feature to the new structure. It then gives the migration path. At every step, the existing PSCPP installation and its database keep working, with no data loss.
 
+Satisfies: `SYS_STUDY_LegacyCompatibility`, `SYS_STUDY_StableIds`, `SYS_STUDY_BackupBeforeMigration`, `SYS_STUDY_LegacyPlanFallback`, `SYS_STUDY_DatabasePerPath`, `SYS_STUDY_ReadOnlySources`. Components: `CMP_LegacyBridge`, `CMP_PscppParts`, `CMP_Store`.
+
 ## 1. What is generic and what is PSCPP-specific
 
 | Part | Generic already | PSCPP-specific |
@@ -24,19 +26,19 @@ This document maps each current PSCPP feature to the new structure. It then give
 | Implicit cycles from free study | `pscpp/atividade.py` | `engine/activity` | Generalize |
 | Capacity in cycles per day | `agenda.capacidade` | Fallback in `planner/` when no budget | Kept as fallback |
 | Planning screen (60-day queue, simulation) | `/api/planejamento` | `plan.project` operation + screen | Adds minutes |
-| Class difficulty (Rasch) | `pscpp/dificuldade.py`, `scripts/dificuldade.py`, migration 004 | PSCPP plugin: `IntervalModifier`, `PriorityModifier` | Moves to plugin |
-| "Matéria Nova" weight | `config.PADRAO["peso_materia_nova"]` | PSCPP plugin: `PriorityModifier` | Moves to plugin |
+| Class difficulty (Rasch) | `pscpp/dificuldade.py`, `scripts/dificuldade.py`, migration 004 | PSCPP catalog part (`CMP_PscppParts`): `IntervalModifier`, `PriorityModifier` | Moves to plugin |
+| "Matéria Nova" weight | `config.PADRAO["peso_materia_nova"]` | PSCPP catalog part (`CMP_PscppParts`): `PriorityModifier` | Moves to plugin |
 | Exam date | `config.PADRAO["data_prova"]` | Manifest `goal.target_date` | Moves to manifest |
 | Algorithm parameters | `config.PADRAO`, `parametro` | `param` + defaults per plugin | Key map from Portuguese to English names |
-| Bibliography from PowerPoint, read-state colors | `pscpp/bibliografia.py`, migration 011 | PSCPP plugin: `SourceIngestor` | Moves to plugin |
+| Bibliography from PowerPoint, read-state colors | `pscpp/bibliografia.py`, migration 011 | PSCPP catalog part (`CMP_PscppParts`): `SourceIngestor` | Moves to plugin |
 | Books without PowerPoint | `pscpp/livros.py` | `pdf_text` ingestor + PSCPP rules | Split generic and PSCPP |
 | Corpus ingestion with OCR and two columns | `scripts/ingest.py`, `catalogo.json` | `pdf_text` ingestor; catalog → `source` table | Generalize |
 | Search index | `indice/base.sqlite`, `scripts/search.py`, `pscpp/indice.py` | `corpus.search`, `Linker` plugins; index path in manifest | Generalize |
-| EN↔PT glossary | `traducao/glossario.csv`, `scripts/glossario.py` | `glossary_csv` plugin (search expansion and `WordLookup`) | Generalize; useful for Spanish |
+| EN↔PT glossary | `traducao/glossario.csv`, `scripts/glossario.py` | `glossary_csv` plugin (search expansion and `WordLookup`) | Generalize |
 | Reader, maturity matrix | `pscpp/matriz.py`, `/api/matriz`, `/api/biblio/secao` | `unit.read`, `unit.tree`, `unit.state` + reader screen | Generalize |
 | Reading time | `leitura`, `POST /api/leitura` | `reading` + session heartbeat | Generalize |
 | Record on a unit | `pscpp/gravar.py`, `gravacao_secao` | `recording_unit` with `link_origin = direct` | Generalize |
-| Audio scan and topic link by file name | `pscpp/audio.py` | Generic scan + PSCPP plugin for naming rules | Split |
+| Audio scan and topic link by file name | `pscpp/audio.py` | Generic scan + PSCPP catalog part for naming rules | Split |
 | Local transcription (faster-whisper) | `pscpp/audio.py`, `pscpp/transcritor.py` | Generic job; language from manifest | Generalize |
 | Remote GPU transcription | `pscpp/remoto.py`, `scripts/transcritor_gpu.py` | Generic job worker | Generalize |
 | Transcript windows (R1) | `pscpp/trechos.py`, `janela` | `recording_window` | Rename |
@@ -47,15 +49,15 @@ This document maps each current PSCPP feature to the new structure. It then give
 | Archive consolidation report (R7) | `scripts/acervo_r7.py` | Stays a PSCPP script | No change |
 | Practice tests in the browser | `pscpp/questoes.py`, `/api/simulados`, `/api/resolver` | `test.*` operations + screen | Generalize |
 | Practice batches (wrong 5, new 3, right 1 to 3) | `questoes.selecionar_pratica` | `review.next` with a practice policy | Generalize |
-| Dispute queue | `pscpp/feedback.py`, migration 002 | `dispute.*` operations | Rename |
+| Dispute queue | `pscpp/feedback.py`, migration 002 | `item_dispute`: the learner excludes or restores an item; a correction of a course or setup item is made in the blueprint at the next setup update | Rename; the queue is no longer read during study |
 | Performance drill-down (source or outline) | `pscpp/desempenho.py` | `performance.tree`, `performance.series` | Generalize; outline optional |
 | Mastery per topic | `scripts/dominio.py` | `engine/performance` | Generalize |
-| Import of spreadsheet history | `pscpp/giros.py`, `scripts/desempenho.py` | PSCPP plugin: `HistoryImporter` | Moves to plugin |
-| Course answer keys extraction | `scripts/extrair_gabaritos.py` | PSCPP plugin script | No change |
-| Question generation with blind verification | `skill/SKILL.md`, `scripts/simulado.py`, `questoes/prompts/` | `generate-items` skill + `item.create_batch`; PSCPP style file stays | Generalize the workflow |
-| PDF of generated tests | `gerador_pdf/` | PSCPP plugin script | No change |
+| Import of spreadsheet history | `pscpp/giros.py`, `scripts/desempenho.py` | PSCPP catalog part (`CMP_PscppParts`): `HistoryImporter` | Moves to plugin |
+| Course answer keys extraction | `scripts/extrair_gabaritos.py` | PSCPP script, outside the platform core | No change |
+| Question generation with blind verification | `skill/SKILL.md`, `scripts/simulado.py`, `questoes/prompts/` | Setup action: the skill writes items into the PSCPP blueprint item bank; `path.apply` loads them. PSCPP style file stays | Becomes setup |
+| PDF of generated tests | `gerador_pdf/` | PSCPP script, outside the platform core | No change |
 | Legacy dashboard | `painel/` | Removed after the platform covers it | Later |
-| Access by Tailscale only, no password | `CLAUDE.md`, `pscpp/web/app.py` | Same rule for all subjects | No change |
+| Access by Tailscale only, no password | `CLAUDE.md`, `pscpp/web/app.py` | Same rule for all learning paths | No change |
 | Test database by environment variable | `PSCPP_DB`, `PSCPP_INDICE`, `PSCPP_PORTA`, `PSCPP_TRANSCREVER` | `STUDY_*` variables; `PSCPP_*` stay as aliases | Alias |
 
 ## 3. Table map (PSCPP database)
@@ -91,7 +93,7 @@ This document maps each current PSCPP feature to the new structure. It then give
 | `attempt` | `card_revisao` | `card_revisao:<card_revisao.id>` | item id of `card_revisao.card` |
 | `item_schedule` | `card` + `card_estado` | none: the key is `item_id` | `card.ref` for `SP` and `IA`, `audio:<card.ref>` for `AUDIO` |
 
-Question ids have no colon, so they do not collide with the prefixed ids. `trecho.id` is not an item id: a new cut of a recording deletes and inserts the `trecho` rows again with new ids. `card.ref` is stable, and an AUDIO card stays, with `trecho = NULL` and its review history, after its clip is gone. Phase C copies keep the same ids. New rows in new subjects use the same text id column.
+Question ids have no colon, so they do not collide with the prefixed ids. `trecho.id` is not an item id: a new cut of a recording deletes and inserts the `trecho` rows again with new ids. `card.ref` is stable, and an AUDIO card stays, with `trecho = NULL` and its review history, after its clip is gone. Phase C copies keep the same ids. New rows in new learning paths use the same text id column.
 
 ## 4. Migration path
 
@@ -101,7 +103,7 @@ The path has three phases. Each step is a release that the learner can use. Each
 flowchart LR
     a[Phase A: register and read through views] --> b[Phase B: new features in new tables]
     b --> c[Phase C: flip storage per group]
-    c --> d[PSCPP code moves into the PSCPP plugin]
+    c --> d[PSCPP code moves into CMP_PscppParts]
 ```
 
 ### Safety rules for every step
@@ -117,14 +119,14 @@ flowchart LR
 
 1. Add the workspace registry and a PSCPP manifest. The manifest points to the current paths: `desempenho/desempenho.sqlite`, `indice/base.sqlite`, `fontes/`, `bibliografia_ppt/`, audio folders. No file moves.
 2. Add generic **views** with the generic names over the legacy tables (section 3). The views are read-only.
-3. The new engine and the tool surface read the PSCPP subject through the views. All writes for PSCPP still go through the current `pscpp/` code and routes.
-4. Result: Claude can use `plan.today`, `performance.tree`, `unit.read`, `query.readonly` on the real PSCPP data, with zero change to stored data.
+3. The new engine and the tool surface read the PSCPP learning path through the views. All writes for PSCPP still go through the current `pscpp/` code and routes.
+4. Result: the new engine, planner and progress operations run on the real PSCPP data, with zero change to stored data.
 
 ### Phase B: new features in new tables
 
-1. Add new tables only: `time_budget`, `plan_snapshot`, `pending_grade`, session heartbeat columns in a new `session_activity` table.
+1. Add new tables only: `time_budget`, `plan_snapshot`, and session heartbeats in a new `session_activity` table.
 2. The planner with time budget works on PSCPP. With no budget, it gives the same plan as `pscpp/agenda.py` (contract test).
-3. New subjects (Spanish) use real generic tables from the start. The same engine code runs on both, because PSCPP exposes the same names as views.
+3. New learning paths use real generic tables from the start. The same engine code runs on both, because PSCPP exposes the same names as views.
 
 ### Phase C: flip the storage, one group at a time
 

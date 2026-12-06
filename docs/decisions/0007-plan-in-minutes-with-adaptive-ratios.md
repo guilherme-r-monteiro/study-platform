@@ -2,6 +2,8 @@
 
 Status: proposed. Date: 2026-12-06.
 
+Satisfies: `SYS_STUDY_TimeBudget`, `SYS_STUDY_TaskEstimates`, `SYS_STUDY_PlanAdaptation`, `SYS_STUDY_DayPlan`, `SYS_STUDY_LegacyPlanFallback`.
+
 ## Context
 
 The learner chooses how much time to spend, and the plan must adapt to the time really spent. The current agenda plans in review cycles per day, from the mean of the last 28 days. Session, reading, review and answer times are already recorded but not used by the plan.
