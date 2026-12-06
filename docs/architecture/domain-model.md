@@ -113,7 +113,7 @@ An item that the learner disputes goes to `item_dispute`. A disputed item is out
 
 ## 4. Sessions and activity
 
-A **session** is a measured period of study. It records start, end, active seconds, kind (`study`, `review`, `reading`, `test`, `listening`), the topic when there is one, and the planned minutes when the plan proposed it.
+A **session** is a measured period of study. It records start, end, active seconds, kind (`study`, `review`, `reading`, `test`, `listening`, `manual`), the topic when there is one, and the planned minutes when the plan proposed it.
 
 **Activity** is one view over all events that touch a unit: reading time, recording, attempt, review rating, completed review cycle. The current `atividade` view (`pscpp/vistas/atividade.sql`) is the model. Unit state (exposure, last contact, level) is derived from activity and is never typed by hand.
 
@@ -156,11 +156,11 @@ erDiagram
 | `outline_node`, `outline_unit` | outline tree; `weight` per unit link |
 | `topic` | `id`, `title`, `kind`, `weight_override`, `origin` |
 | `topic_unit` | `topic_id`, `unit_id`, `link_origin`, `score` |
-| `item` | `id`, `kind`, `origin`, `body_json`, `answer_json`, `explanation`, `source_id`, `status`, `created_at` |
+| `item` | `id` (text), `kind`, `origin`, `body_json`, `answer_json`, `explanation`, `source_id`, `status`, `created_at` |
 | `item_unit` | `item_id`, `unit_id`, `rank`, `score`, `link_origin` |
 | `item_dispute` | `item_id`, `reason`, `created_at`, `processed_at`, `action`, `excluded` |
-| `item_schedule` | `item_id`, `fsrs_json`, `due`, `stability`, `difficulty`, `reps`, `last_review` |
-| `attempt` | `id`, `item_id`, `session_id`, `at`, `context`, `response_json`, `score`, `rating`, `seconds` |
+| `item_schedule` | `item_id` (primary key), `fsrs_json`, `due`, `stability`, `difficulty`, `reps`, `last_review` |
+| `attempt` | `id` (text), `item_id`, `session_id`, `at`, `context`, `response_json`, `score`, `rating`, `seconds` |
 | `session` | `id`, `kind`, `topic_id`, `started_at`, `ended_at`, `active_seconds`, `planned_minutes` |
 | `cycle_event` | `id`, `topic_id`, `at`, `session_id`, `recall`, `rating`, `implicit` |
 | `reading` | `id`, `unit_id`, `session_id`, `at`, `seconds` |

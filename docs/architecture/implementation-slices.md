@@ -10,7 +10,7 @@ Each slice is independently shippable and testable. Each slice keeps the PSCPP i
 | 2 | Workspace and manifest | `workspace.toml`, `subject.toml` schema, PSCPP manifest that points to current paths, `subject.list`, `subject.describe` | Invalid manifest gives a typed error; PSCPP manifest loads with the real paths in a fixture | 1 |
 | 3 | Operation registry and CLI | Registry, `study` CLI with JSON output, `query.readonly` | CLI output matches the output schema; a write statement in `query.readonly` is rejected | 2 |
 | 4 | MCP server | MCP server generated from the registry (stdio) | MCP tool list equals the registry; one call per tool on a fixture database | 3 |
-| 5 | Generic views over PSCPP | Phase A views (`unit`, `passage`, `topic`, `item`, `attempt`, and others) | Row counts of views equal the legacy tables on the test fixture | 1 |
+| 5 | Generic views over PSCPP | Phase A views (`unit`, `passage`, `topic`, `item`, `attempt`, and others) | Row counts of views equal the legacy tables on the test fixture; ids are unique in `item`, `attempt` and `item_schedule` | 1 |
 | 6 | Read operations on PSCPP | `unit.read`, `unit.tree`, `topic.list`, `performance.tree`, `activity.recent`, `plan.today` (legacy plan) | Contract tests: same numbers as `pscpp/desempenho.py` and `pscpp/agenda.py` | 3, 5 |
 | 7 | Session time measurement | `session_activity` with heartbeats, idle timeout, `session.log_manual` | Unit tests on active-seconds rules; existing session routes still pass | 1 |
 | 8 | Time budget planner | `time_budget`, estimates, adherence and correction ratios, day fill, `plan.project`, `budget.set` | Pure-function tests per rule; with no budget the plan equals the legacy plan | 6, 7 |
@@ -23,7 +23,7 @@ Each slice is independently shippable and testable. Each slice keeps the PSCPP i
 | 15 | Language-learning plugins | `word_list` ingestor, `listening`, `speaking`, `WordLookup` | Fixture word list → flashcards; listening answer graded with fuzzy match | 11, 12 |
 | 16 | Generic audio pipeline | Transcription language from the manifest; generic scan and windows | Fixture transcript windows equal the R1 rules; PSCPP naming rules only in the PSCPP plugin | 10 |
 | 17 | Skills | `generate-items`, `grade-pending`, `study-plan`, `new-subject` skills on top of the tools | Dry run on a fixture subject | 4, 11, 13 |
-| 18 to 25 | Phase C storage flip, one slice per group | Disputes, reading, sessions, cycles, schedule and attempts, items, units and passages, recordings | Per group: counts and checksums equal; legacy routes still pass through compatibility views | 6 and the slice that ports the group |
+| 18 to 25 | Phase C storage flip, one slice per group | Disputes, reading, sessions, cycles, schedule and attempts, items, units and passages, recordings | Per group: counts and checksums equal; ids unique; legacy routes still pass through compatibility views; a row written through a compatibility view is read back through the dependent legacy views (`atividade`, `gravacao_unica`) | 6 and the slice that ports the group |
 | 26 | PSCPP plugin package | Remaining `pscpp/` code moves to `subjects/pscpp` | Full existing test suite passes from the new location | 18 to 25 |
 
 Slices 1 to 9 give value to the current PSCPP learner without any new subject. Slices 10 to 15 give the Spanish subject. Slices 18 to 26 can wait without blocking new subjects.

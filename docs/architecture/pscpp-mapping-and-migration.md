@@ -70,7 +70,7 @@ This document maps each current PSCPP feature to the new structure. It then give
 | `item` | `questao` (kind `mcq`), `trecho` (kind `audio_clip`) | Origin `SP` → `course`, `IA` → `ai`, audio → `derived` |
 | `item_unit` | `questao_secao` | |
 | `item_dispute` | `questao_invalida`, `questao_feedback` | |
-| `item_schedule` | `card`, `card_estado` | `card.ref` is the question id for `SP` and `IA` |
+| `item_schedule` | `card`, `card_estado` | Keyed by item id: `card.ref` for `SP` and `IA`, `audio:<card.trecho>` for `AUDIO` |
 | `attempt` | `resposta`, `card_revisao` | Context from `resposta.origem` and `sessao.tipo` |
 | `session` | `sessao`, `sessao_estudo` | |
 | `cycle_event` | `giro_evento` | |
@@ -78,6 +78,20 @@ This document maps each current PSCPP feature to the new structure. It then give
 | `recording`, `transcript`, `recording_window`, `recording_unit` | `gravacao`, `transcricao`, `janela`, `gravacao_secao`, `biblio_ouvido` | |
 | `param` | `parametro` | Key map in a fixed table |
 | `plan_snapshot` | `agenda` | |
+
+### Ids of tables with more than one source
+
+`item`, `attempt` and `item_schedule` merge legacy tables with separate id spaces. Their ids are namespaced text, so that each id is unique and each join is correct.
+
+| Generic table | Legacy row | Generic id | Generic `item_id` |
+|---|---|---|---|
+| `item` | `questao` | `questao.id` (for example `SP223-01`, `IA-006-01`) | |
+| `item` | `trecho` | `audio:<trecho.id>` | |
+| `attempt` | `resposta` | `resposta:<resposta.id>` | `resposta.questao` |
+| `attempt` | `card_revisao` | `card_revisao:<card_revisao.id>` | item id of `card_revisao.card` |
+| `item_schedule` | `card` + `card_estado` | none: the key is `item_id` | `card.ref` for `SP` and `IA`, `audio:<card.trecho>` for `AUDIO` |
+
+Question ids have no colon, so they do not collide with the prefixed ids. Phase C copies keep the same ids. New rows in new subjects use the same text id column.
 
 ## 4. Migration path
 
@@ -119,10 +133,17 @@ Groups, in order of risk (lowest first): disputes, reading, sessions, cycles, it
 For each group:
 
 1. Create the generic tables under temporary names, copy the rows, and verify counts and a checksum per table.
-2. In one transaction, drop the generic read views of the group, rename the legacy tables to `legacy_<name>`, and rename the new tables to the generic names.
-3. Create **compatibility views** with the old Portuguese names over the new tables, with `INSTEAD OF` triggers for the writes that `pscpp/` code still does. The legacy code keeps working.
+2. In one transaction, drop the generic read views of the group and every legacy view or trigger that reads a table of the group (for example `atividade` and `gravacao_unica`). Then rename the legacy tables to `legacy_<name>` and rename the new tables to the generic names.
+3. In the same transaction, create **compatibility views** with the old Portuguese names over the new tables, with `INSTEAD OF` triggers for the writes that `pscpp/` code still does. Then create the dropped legacy views and triggers again from their SQL, so that they read the compatibility views. The legacy code keeps working.
 4. Port the `pscpp/` routes of the group to the new services. Remove the triggers when no legacy code writes to the group.
 5. Keep the `legacy_<name>` copy until the learner approves its removal.
+
+SQLite 3.26 and later rewrites view and trigger references on `ALTER TABLE ... RENAME`. A dependent view that is not dropped stays bound to `legacy_<name>` and stops seeing new rows, with no error. Step 2 prevents this.
+
+The contract test of each group checks these points:
+
+- Ids are unique in each generic table.
+- A row written through a compatibility view is read back through each dependent legacy view, such as `atividade` or `gravacao_unica`.
 
 A failed step rolls back its transaction. The backup from rule 1 restores any other failure.
 
