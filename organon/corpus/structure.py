@@ -82,6 +82,7 @@ class Passage:
     text: str
     locator: Locator
     ocr: bool = False
+    passage_id: str | None = None
 
     @property
     def words(self) -> int:

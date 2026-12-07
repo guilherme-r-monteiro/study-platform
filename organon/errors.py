@@ -40,6 +40,7 @@ class ErrorCode(StrEnum):
     UNKNOWN_PASSAGE = "unknown_passage"
     NO_INGESTOR_FOR_TYPE = "no_ingestor_for_type"
     INVALID_EDIT = "invalid_edit"
+    INGEST_FAILED = "ingest_failed"
 
 
 @dataclass(frozen=True)

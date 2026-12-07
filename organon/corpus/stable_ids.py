@@ -2,9 +2,10 @@ import hashlib
 import json
 import secrets
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, replace
 
-from organon.corpus.structure import Locator, Node, UnitTree
+from organon.corpus.structure import Locator, Node, Passage, UnitTree
 
 UNIT_ID_PREFIX = "u-"
 UNIT_ID_HEX = 10
@@ -31,11 +32,33 @@ def normalized_text(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
-def passage_id(text: str, locator: Locator) -> str:
-    material = normalized_text(text) + HASH_SEPARATOR + canonical_json(locator)
+def passage_id(source_id: str, text: str, locator: Locator, occurrence: int) -> str:
+    material = HASH_SEPARATOR.join(
+        (source_id, normalized_text(text), canonical_json(locator), str(occurrence))
+    )
     return (
         PASSAGE_ID_PREFIX
         + hashlib.sha256(material.encode("utf-8")).hexdigest()[:PASSAGE_ID_HEX]
+    )
+
+
+def _identified(
+    node: Node, source_id: str, seen: Counter[tuple[str, str]]
+) -> Node:
+    passages: list[Passage] = []
+    for passage in node.passages:
+        key = normalized_text(passage.text), canonical_json(passage.locator)
+        new_id = passage_id(source_id, passage.text, passage.locator, seen[key])
+        passages.append(replace(passage, passage_id=new_id))
+        seen[key] += 1
+    children = tuple(_identified(child, source_id, seen) for child in node.children)
+    return replace(node, passages=tuple(passages), children=children)
+
+
+def assign_passage_ids(tree: UnitTree, source_id: str) -> UnitTree:
+    seen: Counter[tuple[str, str]] = Counter()
+    return replace(
+        tree, roots=tuple(_identified(root, source_id, seen) for root in tree.roots)
     )
 
 

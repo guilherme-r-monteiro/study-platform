@@ -48,10 +48,10 @@ flowchart TB
 | Module | Public interface |
 |---|---|
 | `organon/corpus/ingestor_choice.py` | `choose_ingestor(source: SourceRow, forced: str or None, plugins: list[PluginInfo], params: CorpusParams) -> str`. Order: the forced id; then the subject parameter `corpus.default_ingestor.<ext>` when that plugin is installed and confirmed; then the first confirmed ingestor whose `kind_fields.file_types` holds the file extension or the media type. No match raises `Invalid(code="no_ingestor_for_type")` |
-| `organon/corpus/pipeline.py` | `run_ingest(conn, subject_dir, source_id, forced_ingestor) -> IngestResult`. This step replaces the body of `organon/corpus/ingest_entry.py::ingest_source` of S03A with a call to `run_ingest`, so the `add_source` job ingests the file at once. It also registers `run_ingest` as the handler of the new job kind `ingest`, which `reingest_source` submits |
+| `organon/corpus/pipeline.py` | `run_ingest(conn, subject_dir, source_id, forced_ingestor) -> IngestResult`. Each exception during the ingest records a failed run with the selected ingestor, its version and a typed error code. This step replaces the body of `organon/corpus/ingest_entry.py::ingest_source` of S03A with a call to `run_ingest`, so the `add_source` job ingests the file at once. It also registers `run_ingest` as the handler of the new job kind `ingest`, which `reingest_source` submits |
 | `organon/corpus/structure.py` | Pure: `build_tree(lines: list[IngestLine]) -> UnitTree`; `fallback_ranges(passages, params) -> UnitTree` (leaf ranges of at most `leaf_max_words` words, or `leaf_max_seconds` seconds for timed passages) |
 | `organon/corpus/size_rules.py` | Pure: `apply_size_rules(tree: UnitTree, params: CorpusParams) -> UnitTree`. A leaf above `leaf_max_words` splits at its child headings when the ingestor gave them, else at passage boundaries into near-equal parts. A leaf below `leaf_min_words` merges with its next sibling under the same parent, or with its previous sibling when it is the last one; repeat until no leaf is below the minimum or the parent has one leaf. Timed leaves use `leaf_min_seconds` and `leaf_max_seconds`. A passage never crosses a leaf |
-| `organon/corpus/stable_ids.py` | Pure: `assign_unit_ids(new: UnitTree, old: list[UnitRow]) -> UnitTree` keeps the id of an old unit with the same title path and the same `locator_start` and `locator_end`; other units get `u-` plus 10 random lowercase hex characters. `passage_id(text, locator) -> str` is `p-` plus the first 16 hex characters of the SHA-256 of the normalized text (NFC, white space folded to one space, stripped) and the canonical JSON of the locator (sorted keys) |
+| `organon/corpus/stable_ids.py` | Pure: `assign_unit_ids(new: UnitTree, old: list[UnitRow]) -> UnitTree` keeps the id of an old unit with the same title path and the same `locator_start` and `locator_end`; other units get `u-` plus 10 random lowercase hex characters. `passage_id(source_id, text, locator, occurrence) -> str` is `p-` plus the first 16 hex characters of the SHA-256 of these four values, one per line: the source id, the normalized text (NFC, white space folded to one space, stripped), the canonical JSON of the locator (sorted keys) and the occurrence. `assign_passage_ids(tree: UnitTree, source_id: str) -> UnitTree` sets the id of each passage of a new detection. The occurrence is the number of earlier passages of the source, in reading order, with the same normalized text and locator (0 for the first). A structure edit keeps the passage ids |
 | `organon/corpus/edits.py` | `apply_edit(tree, edit) -> (UnitTree, IdMap)` (pure) and `replay(tree, edits: list[UnitEditRow]) -> UnitTree` (pure); `edit_structure(...)` service that stores the edit and writes `unit_id_map` |
 | `organon/corpus/report.py` | Pure: `build_report(lines, tree, ingestor, version, started_at, ended_at) -> IngestReport` |
 | `organon/corpus/hooks.py` | `register_after_ingest(fn: Callable[[sqlite3.Connection, str], None])`; the pipeline calls each hook after the write, inside the job |
@@ -73,7 +73,7 @@ flowchart TB
 | `reingest_source` | A | yes | `{"subject_id", "source_id", "ingestor"?}` | `{"job_id"}`. Runs the pipeline again on the same raw file |
 | `update_corpus_params` | A | yes | `{"subject_id", "leaf_min_words"?: int >= 1, "leaf_max_words"?: int, "leaf_min_seconds"?: int, "leaf_max_seconds"?: int, "numbering_patterns"?: [regular expressions]}` | `{"params": {"leaf_min_words", "leaf_max_words", "leaf_min_seconds", "leaf_max_seconds", "numbering_patterns"}}`. Defaults 1000, 6000, 300, 1800, `[]`. Stored in `param` with keys `corpus.<name>` |
 
-Domain errors (add to `ErrorCode`): `unknown_source` 404, `unknown_unit` 404, `unknown_passage` 404, `no_ingestor_for_type` 422, `invalid_edit` 422 (for example a merge of units with different parents), `schema_violation` 422 (an ingestor line that breaks the output schema; the job fails with this code and the line number).
+Domain errors (add to `ErrorCode`): `unknown_source` 404, `unknown_unit` 404, `unknown_passage` 404, `no_ingestor_for_type` 422, `invalid_edit` 422 (for example a merge of units with different parents), `schema_violation` 422 (an ingestor line that breaks the output schema; the job fails with this code and the line number), `ingest_failed` 500 (an unexpected exception during the ingest; the message names only the exception class).
 
 The rules of edits:
 
@@ -93,6 +93,8 @@ As [data-model.md §2.1](../../architecture/data-model.md), with these exact def
 | `unit_id_map` | `old_id TEXT NOT NULL`, `new_id TEXT NOT NULL`, `edit_id TEXT`, primary key (`old_id`, `new_id`) |
 | `passage` | `id TEXT PRIMARY KEY`, `unit_id TEXT NOT NULL REFERENCES unit(id)`, `ordinal INTEGER NOT NULL`, `text TEXT NOT NULL`, `locator_json TEXT NOT NULL`, `ocr INTEGER NOT NULL DEFAULT 0` |
 | `figure` | `id TEXT PRIMARY KEY`, `unit_id TEXT NOT NULL REFERENCES unit(id)`, `file_path TEXT NOT NULL`, `page INTEGER`, `region_json TEXT`, `caption TEXT` |
+
+`passage.id` is unique in the subject because it includes the source id and the occurrence (§3.2).
 
 A new detection retires units that are not in the new tree (`retired_at` set); it never deletes a unit row, because items and schedules can point to it. Passages of retired units are deleted and written again for the new tree. `get_outline` hides retired units.
 
@@ -148,7 +150,7 @@ tests/integration/test_ingest_pipeline.py  test_corpus_read_api.py  test_structu
 | `test_size_rules.py::test_large_leaf_splits_at_passage_ends` | A 13,000-word leaf with `leaf_max_words` 6000 gives three leaves; no passage is cut |
 | `test_size_rules.py::test_no_merge_across_parents` | Small leaves under different parents stay apart |
 | `test_stable_ids.py::test_same_title_path_and_span_keep_id` | A second detection keeps each unit id |
-| `test_stable_ids.py::test_passage_id_is_stable_for_same_text_and_locator` | Same text and locator give the same id; a changed locator gives a new id |
+| `test_stable_ids.py::test_passage_id_is_stable_for_same_text_and_locator` | Same source, text, locator and occurrence give the same id; a change of one of them gives a new id |
 | `test_edits.py::test_rename_keeps_id` | Rename changes only the title |
 | `test_edits.py::test_merge_makes_new_id_and_map` | Merge of two leaves gives one new leaf and two map rows |
 | `test_edits.py::test_replay_after_new_detection` | Edits replayed on a fresh tree give the same titles and leaf count |

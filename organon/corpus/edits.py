@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, JsonValue
 
 from organon import clock
 from organon.corpus.size_rules import merge_nodes
-from organon.corpus.stable_ids import new_unit_id, passage_id
+from organon.corpus.stable_ids import new_unit_id
 from organon.corpus.structure import IngestWarning, Node, StructureOrigin, UnitTree
 from organon.corpus.unit_store import live_unit, load_tree, write_tree
 from organon.errors import ErrorCode, Invalid, NotFound
@@ -154,7 +154,7 @@ def _split(
     node = located.node
     if not node.is_leaf:
         raise _invalid(f"unit {args.unit_id} is not a leaf; only a leaf can be split")
-    ids = [passage_id(p.text, p.locator) for p in node.passages]
+    ids = [p.passage_id for p in node.passages]
     if args.at_passage_id not in ids[1:]:
         raise _invalid(
             f"passage {args.at_passage_id} is not a passage of {args.unit_id} after its first one"

@@ -3,7 +3,6 @@ import json
 import sqlite3
 
 from organon import clock
-from organon.corpus.stable_ids import passage_id
 from organon.corpus.structure import Figure, Node, Passage, StructureOrigin, UnitTree
 from organon.errors import ErrorCode, NotFound
 
@@ -43,7 +42,12 @@ def _passages(conn: sqlite3.Connection, unit_id: str) -> tuple[Passage, ...]:
         "SELECT * FROM passage WHERE unit_id = ? ORDER BY ordinal", (unit_id,)
     ).fetchall()
     return tuple(
-        Passage(row["text"], json.loads(row["locator_json"]), bool(row["ocr"]))
+        Passage(
+            row["text"],
+            json.loads(row["locator_json"]),
+            bool(row["ocr"]),
+            row["id"],
+        )
         for row in rows
     )
 
@@ -130,7 +134,7 @@ def _write_node(
         "INSERT INTO passage (id, unit_id, ordinal, text, locator_json, ocr) VALUES (?, ?, ?, ?, ?, ?)",
         [
             (
-                passage_id(p.text, p.locator),
+                p.passage_id,
                 node.unit_id,
                 index,
                 p.text,
