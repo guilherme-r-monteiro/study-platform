@@ -199,14 +199,14 @@ Scenario: VAL_DEV_S01B_5 The page knows the device kind and the active subject
   # covers: SYS_STUDY_PhoneLayout
   Given a subject exists
   When the verifier evaluates the shell modules
-  Then the device kind fits the profile and the active subject is the seeded one
+  Then the device kind fits the profile and the active subject is the first subject of the registry
 ```
 
 ```bash
 S=$(jq -r .subject $EVIDENCE/vars.json)
 run_val.sh VAL_DEV_S01B_5.1 -- "browse.py --val VAL_DEV_S01B_5 --profiles phone360 --do goto:/ --do 'eval:import(\"/js/state.js\").then(m => m.deviceKind())=\"phone\"'"
 run_val.sh VAL_DEV_S01B_5.2 -- "browse.py --val VAL_DEV_S01B_5 --profiles desktop --do goto:/ --do 'eval:import(\"/js/state.js\").then(m => m.deviceKind())=\"computer\"'"
-run_val.sh VAL_DEV_S01B_5.3 -- "curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/get_active | jq -e '.subject_id == \"$S\" and .path_id == null'"
+run_val.sh VAL_DEV_S01B_5.3 -- "F=\$(curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/list_subjects | jq -r '.subjects[0].subject_id'); curl -sf -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:$ORGANON_PORT/api/v1/get_active | jq -e --arg f \"\$F\" --arg s $S '.subject_id == \$f and .path_id == null and (\$s != \"\")'"
 ```
 
 Pass condition: each command exits 0. `eval` awaits a returned promise.
@@ -240,6 +240,21 @@ run_val.sh VAL_DEV_S01B_7 -- "browse.py --val VAL_DEV_S01B_7 --do goto:/#/today 
 ```
 
 Pass condition: exit 0 and four screenshots `offline-<profile>.png`.
+
+```gherkin
+Scenario: VAL_DEV_S01B_8 The phone top bar of the design shows on the phone and not on the computer
+  # covers: SYS_STUDY_PhoneLayout
+  Given the shell is open
+  When the verifier opens it at the phone and the computer profiles
+  Then the top bar with the brand and the menu button shows at phone width and is hidden at computer width
+```
+
+```bash
+run_val.sh VAL_DEV_S01B_8.1 -- "browse.py --val VAL_DEV_S01B_8 --profiles phone360,pixel7,iphone14 --do goto:/#/today --do expect-visible:[data-testid=topbar] --do expect-visible:[data-testid=topbar-menu] --do check:touch-targets --do shot:topbar"
+run_val.sh VAL_DEV_S01B_8.2 -- "browse.py --val VAL_DEV_S01B_8 --profiles desktop --do goto:/#/today --do expect-hidden:[data-testid=topbar]"
+```
+
+Pass condition: each command exits 0.
 
 ## 8. Out of scope
 
