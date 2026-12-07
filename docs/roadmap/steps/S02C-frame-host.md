@@ -254,7 +254,7 @@ Scenario: VAL_DEV_S02C_6 The frame host loads, reads state and shows feedback on
 
 ```bash
 S=$(ls "$WORK/plugins/f-tool/fixtures/states" | head -1)
-run_val.sh VAL_DEV_S02C_6 -- "browse.py --val VAL_DEV_S02C_6 --do \"goto:/_test/harness?dir=$WORK/plugins/f-tool&fixture=fixtures/states/$S&mode=frame\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'tap:[data-testid=get-state]' --do 'expect-text:[data-testid=harness-status]=state-ok' --do \"eval:JSON.parse(document.querySelector('[data-testid=harness-output]').textContent).count=$(jq .count "$WORK/plugins/f-tool/fixtures/states/$S")\" --do 'tap:[data-testid=send-feedback]' --do 'expect-text:[data-testid=harness-status]=feedback-shown' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'check:no-external' --do 'check:console-clean' --do 'shot:harness'"
+run_val.sh VAL_DEV_S02C_6 -- "browse.py --val VAL_DEV_S02C_6 --do \"goto:/_test/harness?dir=$WORK/plugins/f-tool&fixture=fixtures/states/$S&mode=frame\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'tap:[data-testid=get-state]' --do 'expect-text:[data-testid=harness-status]=state-ok' --do \"eval:JSON.parse(document.querySelector('[data-testid=harness-output]').textContent).count=$(jq .count "$WORK/plugins/f-tool/fixtures/states/$S")\" --do 'tap:[data-testid=send-feedback]' --do 'expect-text:[data-testid=harness-status]=feedback-shown' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe' --do 'check:no-external' --do 'shot:harness'"
 ```
 
 Pass condition: exit 0, and `$EVIDENCE/VAL_DEV_S02C_6/` has the four files `harness-desktop.png`, `harness-phone360.png`, `harness-pixel7.png`, `harness-iphone14.png`.
