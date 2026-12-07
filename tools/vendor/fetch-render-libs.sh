@@ -31,7 +31,7 @@ fetch markdown-it 15.0.3 markdown-it
 fetch katex 0.19.1 katex
 fetch @highlightjs/cdn-assets 11.12.0 highlight
 
-copy markdown-it/package/dist/markdown-it.min.js markdown-it/markdown-it.min.js
+copy markdown-it/package/dist/browser/markdown-it.umd.min.js markdown-it/markdown-it.min.js
 copy markdown-it/package/LICENSE markdown-it/LICENSE
 
 copy katex/package/dist/katex.min.js katex/katex.min.js
