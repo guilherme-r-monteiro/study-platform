@@ -86,6 +86,13 @@ def test_fence_renderer_option_makes_placeholder(computer_page: Page, base_url: 
     expect(computer_page.locator(".katex")).to_have_count(0)
 
 
+def test_escaped_dollar_is_not_math(computer_page: Page, base_url: str) -> None:
+    _render(computer_page, base_url, "Pay \\$5 and \\$10 now.")
+
+    expect(computer_page.locator(CHECK_MAIN)).to_contain_text("Pay $5 and $10 now.")
+    expect(computer_page.locator(".katex")).to_have_count(0)
+
+
 @pytest.mark.parametrize(
     ("markdown", "links", "target"),
     [
@@ -114,6 +121,14 @@ def test_wide_blocks_wrapped_and_scroll(phone_page: Page, base_url: str) -> None
     assert phone_page.evaluate(ALL_WRAPPED_SCRIPT)
     table_block = phone_page.locator(".wide-block[aria-label=Table]")
     assert table_block.evaluate("(block) => block.scrollWidth > block.clientWidth")
+    assert phone_page.evaluate(PAGE_FITS_SCRIPT)
+
+
+def test_long_text_does_not_widen_the_page(phone_page: Page, base_url: str) -> None:
+    markdown = f"{'w' * 300} `{'c' * 300}` https://example.org/{'p' * 300}\n\nInline $\\text{{{'m' * 300}}}$ math."
+
+    _render(phone_page, base_url, markdown)
+
     assert phone_page.evaluate(PAGE_FITS_SCRIPT)
 
 
