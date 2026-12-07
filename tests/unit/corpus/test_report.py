@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from organon.corpus.report import build_report
-from corpus_helpers import leaf, parent, tree
+from corpus.corpus_helpers import leaf, parent, tree
 
 STARTED = datetime.fromisoformat("2026-12-07T10:00:00+00:00")
 ENDED = datetime.fromisoformat("2026-12-07T10:00:05+00:00")

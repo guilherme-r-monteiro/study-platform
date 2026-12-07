@@ -1,6 +1,6 @@
 from organon.corpus.size_rules import apply_size_rules
 from organon.corpus.structure import CorpusParams
-from corpus_helpers import leaf, leaf_titles, parent, tree
+from corpus.corpus_helpers import leaf, leaf_titles, parent, tree
 
 PARAMS = CorpusParams(leaf_min_words=100, leaf_max_words=6000)
 

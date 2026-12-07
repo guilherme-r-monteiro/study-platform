@@ -1,6 +1,6 @@
 from organon.corpus.stable_ids import assign_unit_ids, passage_id, unit_rows
 from organon.corpus.structure import UnitTree
-from corpus_helpers import leaf, parent, tree
+from corpus.corpus_helpers import leaf, parent, tree
 
 
 def detection() -> UnitTree:

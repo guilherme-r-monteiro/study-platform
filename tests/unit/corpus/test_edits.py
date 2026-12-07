@@ -1,7 +1,7 @@
 from organon.corpus.edits import EditOp, UnitEditRow, apply_edit, replay
 from organon.corpus.stable_ids import assign_unit_ids, unit_rows
 from organon.corpus.structure import UnitTree
-from corpus_helpers import leaf, leaf_titles, parent, tree
+from corpus.corpus_helpers import leaf, leaf_titles, parent, tree
 
 AT = "2026-12-07T10:00:00+00:00"
 LATER = "2026-12-07T10:05:00+00:00"

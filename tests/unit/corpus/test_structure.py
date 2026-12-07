@@ -6,7 +6,7 @@ from organon.corpus.structure import (
     build_tree,
     fallback_ranges,
 )
-from corpus_helpers import passage
+from corpus.corpus_helpers import passage
 
 
 def unit(ref: str, parent_ref: str | None, ordinal: int, title: str, line: int) -> UnitLine:
