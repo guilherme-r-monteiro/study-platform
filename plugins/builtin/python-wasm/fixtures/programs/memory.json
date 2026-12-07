@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-memory",
+    "files": {
+      "solution.py": "x = [0] * (400 * 1024 * 1024)\ny = 1\n"
+    },
+    "entry": "solution.py",
+    "tests": [
+      {
+        "name": "allocates",
+        "code": "assert len(x) > 0",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 10000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [],
+    "tests_failed": [
+      "allocates"
+    ],
+    "timed_out": false,
+    "memory_exceeded": true
+  }
+}

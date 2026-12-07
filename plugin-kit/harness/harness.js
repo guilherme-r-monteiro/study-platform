@@ -48,15 +48,25 @@ function showError(error) {
   show(`error: ${code}`);
 }
 
-async function loadFixture() {
-  if (!config.fixture) {
+async function loadFixture(address = config.fixture) {
+  if (!address) {
     return {};
   }
-  const response = await fetch(config.fixture);
+  const response = await fetch(address);
   if (!response.ok) {
-    throw new HarnessError("fixture_unreadable", `${config.fixture} gave status ${response.status}`);
+    throw new HarnessError("fixture_unreadable", `${address} gave status ${response.status}`);
   }
   return response.json();
+}
+
+function pluginBase() {
+  const relative = new URLSearchParams(window.location.search).get("fixture") ?? "";
+  return config.fixture.endsWith(relative) ? config.fixture.slice(0, config.fixture.length - relative.length) : "";
+}
+
+async function runFixture(handle, relative) {
+  const fixture = await loadFixture(pluginBase() + relative);
+  return runProgram(handle, fixture.run);
 }
 
 async function getState(handle) {
@@ -129,6 +139,9 @@ async function start() {
     run: (message) => runProgram(handle, message),
     showFeedback: () => sendFeedback(handle),
   };
+  if (config.mode === "run") {
+    window.harnessRun = (relative) => runFixture(handle, relative);
+  }
   show("ready");
   await (MODE_ACTIONS[config.mode] ?? MODE_ACTIONS.frame)(handle, fixture);
 }

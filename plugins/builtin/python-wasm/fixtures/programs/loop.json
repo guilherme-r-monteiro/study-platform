@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-loop",
+    "files": {
+      "solution.py": "while True:\n    pass\n"
+    },
+    "entry": "solution.py",
+    "tests": [
+      {
+        "name": "empty list",
+        "code": "assert total([]) == 0",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 1000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [],
+    "tests_failed": [
+      "empty list"
+    ],
+    "timed_out": true,
+    "memory_exceeded": false
+  }
+}

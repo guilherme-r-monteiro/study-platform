@@ -1,0 +1,43 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-correct",
+    "files": {
+      "solution.py": "def total(xs):\n    return sum(xs)\n"
+    },
+    "entry": "solution.py",
+    "tests": [
+      {
+        "name": "empty list",
+        "code": "assert total([]) == 0",
+        "hidden": false
+      },
+      {
+        "name": "three numbers",
+        "code": "assert total([1, 2, 3]) == 6",
+        "hidden": false
+      },
+      {
+        "name": "negative numbers",
+        "code": "assert total([-1, 1]) == 0",
+        "hidden": true
+      }
+    ],
+    "limits": {
+      "time_ms": 5000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [
+      "empty list",
+      "three numbers",
+      "negative numbers"
+    ],
+    "tests_failed": [],
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}
