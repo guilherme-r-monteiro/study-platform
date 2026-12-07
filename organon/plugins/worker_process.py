@@ -6,6 +6,8 @@ import sys
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 
 from pydantic import JsonValue
@@ -36,7 +38,13 @@ def worker_environment(plugin_dir: Path) -> dict[str, str]:
 
 
 class WorkerProcess:
-    def __init__(self, plugin_dir: Path, entry: str) -> None:
+    def __init__(
+        self,
+        plugin_dir: Path,
+        entry: str,
+        preexec_fn: Callable[[], None] | None = None,
+        on_start: Callable[["subprocess.Popen[str]"], None] | None = None,
+    ) -> None:
         self._process = subprocess.Popen(
             [sys.executable, "-I", "-B", entry],
             cwd=plugin_dir,
@@ -46,7 +54,10 @@ class WorkerProcess:
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
+            preexec_fn=preexec_fn,
         )
+        if on_start:
+            on_start(self._process)
         self._replies: queue.Queue[str | None] = queue.Queue()
         self._stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
         self._next_id = 0
@@ -69,7 +80,8 @@ class WorkerProcess:
 
     def close(self) -> bool:
         if self._process.stdin is not None and not self._process.stdin.closed:
-            self._process.stdin.close()
+            with suppress(OSError):
+                self._process.stdin.close()
         try:
             self._process.wait(CLOSE_WAIT_S)
         except subprocess.TimeoutExpired:

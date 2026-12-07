@@ -23,6 +23,7 @@ ROUTES = {
     "paths": "paths",
     "paths/plugins": "plugins",
 }
+FILLED_SECTIONS = {"plugins"}
 PHONE_BAR_ITEMS = ["today", "review", "practice", "progress"]
 PHONE_SHEET_ITEMS = ["listen", "plan", "corpus", "paths"]
 OFFLINE_BANNER = "[data-testid=offline-banner]"
@@ -53,7 +54,8 @@ def test_tokens_file_equals_design_tokens() -> None:
 def test_each_route_renders_its_section(computer_page: Page, base_url: str, route: str, section: str) -> None:
     _open(computer_page, base_url, route)
     expect(computer_page.locator("main[data-section]")).to_have_attribute("data-section", section)
-    expect(computer_page.locator(f"[data-testid=empty-{section}]")).to_be_visible()
+    if section not in FILLED_SECTIONS:
+        expect(computer_page.locator(f"[data-testid=empty-{section}]")).to_be_visible()
 
 
 def test_unknown_hash_goes_to_today(computer_page: Page, base_url: str) -> None:

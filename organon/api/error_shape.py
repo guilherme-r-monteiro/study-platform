@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from dataclasses import asdict
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -31,7 +32,7 @@ def validation_errors(errors: Sequence[dict[str, object]]) -> dict[str, list[dic
 
 
 def domain_errors(error: OrganonError) -> dict[str, list[dict[str, object]]]:
-    return {"errors": [{"field": error.field, "code": error.code, "message": error.message}]}
+    return {"errors": [asdict(entry) for entry in error.entries()]}
 
 
 def pydantic_errors(error: ValidationError) -> dict[str, list[dict[str, object]]]:

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import StrEnum
 
 STATUS_FORBIDDEN = 403
@@ -28,6 +29,20 @@ class ErrorCode(StrEnum):
     WORKER_TIMEOUT = "worker_timeout"
     WORKER_EXITED = "worker_exited"
     WORKER_BAD_REPLY = "worker_bad_reply"
+    UNKNOWN_PLUGIN = "unknown_plugin"
+    UNKNOWN_PATH = "unknown_path"
+    PLUGIN_NOT_CONFIRMED = "plugin_not_confirmed"
+    PLUGIN_CHECK_FAILED = "plugin_check_failed"
+    CONFIRMATION_REQUIRED_FROM_WEB = "confirmation_required_from_web"
+    VERSION_CONFLICT = "version_conflict"
+    SCHEMA_VIOLATION = "schema_violation"
+
+
+@dataclass(frozen=True)
+class ErrorEntry:
+    field: str | None
+    code: str
+    message: str
 
 
 class OrganonError(Exception):
@@ -37,6 +52,9 @@ class OrganonError(Exception):
         self.message = message
         self.field = field
         self.status = status
+
+    def entries(self) -> list[ErrorEntry]:
+        return [ErrorEntry(self.field, self.code, self.message)]
 
 
 class NotFound(OrganonError):
@@ -67,3 +85,12 @@ class Forbidden(OrganonError):
 class DownloadFailed(OrganonError):
     def __init__(self, message: str) -> None:
         super().__init__(ErrorCode.DOWNLOAD_FAILED, message, None, STATUS_BAD_GATEWAY)
+
+
+class PluginCheckFailed(Invalid):
+    def __init__(self, failed: list[tuple[str, str]]) -> None:
+        super().__init__(ErrorCode.PLUGIN_CHECK_FAILED, "the plugin did not pass its checks")
+        self._failed = failed
+
+    def entries(self) -> list[ErrorEntry]:
+        return [ErrorEntry(check_id, self.code, message) for check_id, message in self._failed]

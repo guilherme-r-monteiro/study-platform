@@ -19,6 +19,9 @@ from organon.api.registry import OperationSpec, OpContext, invoke, visible_opera
 from organon.corpus.intake import ADD_SOURCE_JOB, add_source_job
 from organon.errors import ErrorCode, Forbidden, NotFound
 from organon.jobs.runner import JobRunner
+from organon.plugins.builtin import register_builtins
+from organon.plugins.index_file import REPOSITORY_ROOT, PluginIndex
+from organon.plugins.workers import close_pool
 from organon.settings import Settings
 
 API_PREFIX = "/api/v1"
@@ -31,8 +34,8 @@ class Health(BaseModel):
 
 
 def _endpoint(spec: OperationSpec, context: OpContext) -> Callable[..., BaseModel]:
-    def endpoint(body: spec.input_model) -> BaseModel:  # type: ignore[name-defined]
-        return invoke(spec, body, context)
+    def endpoint(body: spec.input_model, request: Request) -> BaseModel:  # type: ignore[name-defined]
+        return invoke(spec, body, context, request.headers)
 
     endpoint.__name__ = spec.name.replace("/", "_")
     return endpoint
@@ -61,11 +64,13 @@ def create_app(settings: Settings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        register_builtins(PluginIndex(settings.home), REPOSITORY_ROOT)
         runner.start()
         try:
             yield
         finally:
             runner.stop()
+            close_pool(settings.home)
 
     app = FastAPI(
         title="Organon",
