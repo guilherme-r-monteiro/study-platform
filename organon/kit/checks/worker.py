@@ -2,13 +2,14 @@ from organon.errors import OrganonError
 from organon.kit.manifest import Manifest
 from organon.kit.report import CheckResult, check_result
 from organon.plugins.worker_process import WorkerProcess
+from organon.plugins.workers import MEMORY_LIMIT_BYTES, start_limited
 
 HEALTH_TIMEOUT_S = 5.0
 HEALTHY_REPLY = {"status": "ok"}
 
 
 def open_worker(manifest: Manifest) -> WorkerProcess:
-    return WorkerProcess(manifest.folder, manifest.worker or "")
+    return start_limited(manifest.folder, manifest.worker or "", MEMORY_LIMIT_BYTES)
 
 
 def health(manifest: Manifest) -> CheckResult:

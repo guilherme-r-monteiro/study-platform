@@ -19,7 +19,8 @@ A plugin view must not read the session, call the API or send data to the networ
 
 The learner decided that a plugin with a server part needs a confirmation in the web interface before it can run.
 
-- `install_plugin` installs and checks such a plugin as before, but registers it with the state `awaiting_confirmation` and names each server part in the response.
+- `install_plugin` runs only the static package checks on such a plugin, so that no plugin code runs. It registers the plugin with the state `awaiting_confirmation` and names each server part in the response.
+- The worker checks run after the learner confirms. They use the memory limit and the time limits of the plugin workers. A failed check rejects the plugin.
 - `enable_plugin` refuses a plugin in this state with the typed error `plugin_not_confirmed` (status 409).
 - The web interface lists the plugins that wait for a confirmation, with their server parts, their license and the report of the checks. The learner confirms or rejects each one. Only the operation `confirm_plugin`, sent from the web interface of the computer, changes the state to `confirmed`.
 - `confirm_plugin` refuses requests that come through the private network (the Tailscale identity headers) and requests without the `Origin` of the server. This stops an accidental confirmation by an agent. It is not a security boundary against an agent that sends forged headers.

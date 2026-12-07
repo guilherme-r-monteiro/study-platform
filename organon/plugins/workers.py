@@ -91,7 +91,7 @@ def _limit_address_space(limit: int) -> Callable[[], None]:
     return partial(resource.setrlimit, resource.RLIMIT_AS, (bounded, bounded))
 
 
-def _start_limited(folder: Path, entry: str, limit: int) -> WorkerProcess:
+def start_limited(folder: Path, entry: str, limit: int) -> WorkerProcess:
     if sys.platform == "win32":
         return WorkerProcess(folder, entry, on_start=partial(_assign_memory_job, limit))
     return WorkerProcess(folder, entry, preexec_fn=_limit_address_space(limit))
@@ -155,7 +155,7 @@ class WorkerPool:
         entry = load_manifest(folder).worker
         if entry is None:
             raise NotFound(ErrorCode.UNKNOWN_PLUGIN, f"{plugin_id} has no server part")
-        return _start_limited(folder, entry, self._memory_limit_bytes)
+        return start_limited(folder, entry, self._memory_limit_bytes)
 
 
 _pools: dict[Path, WorkerPool] = {}
