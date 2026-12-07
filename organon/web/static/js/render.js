@@ -10,9 +10,11 @@ const MATH_DELIMITERS = [
 ];
 const MATH_FENCE = "$$";
 const CODE_INDENT = 4;
-const MATH_IGNORED_TAGS = ["pre", "code", "script", "noscript", "style", "textarea"];
 const PLACEHOLDER_CLASS = "fence-placeholder";
-const LITERAL_DOLLAR_CLASS = "literal-dollar";
+const MATH_CLASS = "math";
+const WHITESPACE = /\s/;
+const DIGIT = /\d/;
+const LINK_TARGET = /\]\((https?:|mailto:|#|\/)/;
 const WIDE_BLOCK_CLASS = "wide-block";
 const WIDE_KINDS = [
   { selector: "table", label: "Table" },
@@ -26,14 +28,27 @@ function isAllowedLink(url) {
   return !scheme || ALLOWED_SCHEMES.includes(scheme[1].toLowerCase());
 }
 
+function closesMath(source, index, delimiter) {
+  if (delimiter === MATH_FENCE) {
+    return true;
+  }
+  return !WHITESPACE.test(source[index - 1]) && !DIGIT.test(source.charAt(index + 1));
+}
+
 function findMathEnd(source, start, delimiter) {
-  for (let index = start + delimiter.length; index < source.length; index += 1) {
+  const opensOnSpace = delimiter !== MATH_FENCE && WHITESPACE.test(source.charAt(start + 1));
+  let depth = 0;
+  for (let index = start + delimiter.length; !opensOnSpace && index < source.length; index += 1) {
     if (source[index] === "\\") {
       index += 1;
     } else if (source[index] === "`") {
       return -1;
-    } else if (source.startsWith(delimiter, index)) {
-      return index + delimiter.length;
+    } else if (source[index] === "{") {
+      depth += 1;
+    } else if (source[index] === "}") {
+      depth -= 1;
+    } else if (depth <= 0 && source.startsWith(delimiter, index)) {
+      return closesMath(source, index, delimiter) ? index + delimiter.length : -1;
     }
   }
   return -1;
@@ -45,24 +60,16 @@ function keepMathSource(state, silent) {
   }
   const delimiter = state.src.startsWith(MATH_FENCE, state.pos) ? MATH_FENCE : "$";
   const end = findMathEnd(state.src.slice(0, state.posMax), state.pos, delimiter);
-  if (end < 0) {
+  const source = state.src.slice(state.pos, end);
+  if (end < 0 || LINK_TARGET.test(source)) {
     return false;
   }
   if (!silent) {
-    state.push("text", "", 0).content = state.src.slice(state.pos, end);
+    state.push("math_open", "span", 1).attrSet("class", MATH_CLASS);
+    state.push("text", "", 0).content = source;
+    state.push("math_close", "span", -1);
   }
   state.pos = end;
-  return true;
-}
-
-function keepLiteralDollar(state, silent) {
-  if (!state.src.startsWith("\\$", state.pos)) {
-    return false;
-  }
-  if (!silent) {
-    state.push("literal_dollar", "", 0);
-  }
-  state.pos += 2;
   return true;
 }
 
@@ -142,10 +149,8 @@ function createImageRule(md) {
 function createParser(fenceRenderers) {
   const md = window.markdownit({ html: false, linkify: false, typographer: false, breaks: false });
   md.validateLink = isAllowedLink;
-  md.inline.ruler.before("escape", "literal_dollar", keepLiteralDollar);
   md.inline.ruler.before("escape", "math", keepMathSource);
   md.block.ruler.before("fence", "math_block", keepMathBlock, { alt: ["paragraph", "blockquote", "list"] });
-  md.renderer.rules.literal_dollar = () => `<span class="${LITERAL_DOLLAR_CLASS}">$</span>`;
   md.renderer.rules.fence = (tokens, index) => renderFence(md, tokens[index], fenceRenderers);
   md.renderer.rules.link_open = renderLinkOpen;
   md.renderer.rules.image = createImageRule(md);
@@ -153,11 +158,8 @@ function createParser(fenceRenderers) {
 }
 
 function renderMath(container) {
-  window.renderMathInElement(container, {
-    delimiters: MATH_DELIMITERS,
-    ignoredTags: MATH_IGNORED_TAGS,
-    ignoredClasses: [PLACEHOLDER_CLASS, LITERAL_DOLLAR_CLASS],
-    throwOnError: false,
+  container.querySelectorAll(`.${MATH_CLASS}`).forEach((element) => {
+    window.renderMathInElement(element, { delimiters: MATH_DELIMITERS, throwOnError: false });
   });
 }
 
