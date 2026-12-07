@@ -633,7 +633,7 @@ a {
   display: flex;
   align-items: flex-start;
   gap: var(--s-3);
-  min-height: var(--touch);
+  min-height: calc(var(--touch-min) + 2px);
   padding: var(--s-2) var(--s-3);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
