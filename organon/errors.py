@@ -36,6 +36,10 @@ class ErrorCode(StrEnum):
     CONFIRMATION_REQUIRED_FROM_WEB = "confirmation_required_from_web"
     VERSION_CONFLICT = "version_conflict"
     SCHEMA_VIOLATION = "schema_violation"
+    UNKNOWN_UNIT = "unknown_unit"
+    UNKNOWN_PASSAGE = "unknown_passage"
+    NO_INGESTOR_FOR_TYPE = "no_ingestor_for_type"
+    INVALID_EDIT = "invalid_edit"
 
 
 @dataclass(frozen=True)

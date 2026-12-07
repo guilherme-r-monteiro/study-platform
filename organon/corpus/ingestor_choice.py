@@ -1,0 +1,91 @@
+import mimetypes
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+
+from organon.corpus.structure import CorpusParams
+from organon.errors import ErrorCode, Invalid
+from organon.kit.manifest import ManifestUnreadable, PluginKind, load_manifest
+from organon.plugins.index_file import IndexEntry, PluginIndex, PluginState
+
+FILE_TYPES_FIELD = "file_types"
+EXTENSIONS_FIELD = "extensions"
+MEDIA_TYPES_FIELD = "media_types"
+
+SourceRow = sqlite3.Row
+
+
+@dataclass(frozen=True)
+class PluginInfo:
+    plugin_id: str
+    version: str
+    kind: PluginKind
+    state: PluginState
+    extensions: tuple[str, ...]
+    media_types: tuple[str, ...]
+
+    @property
+    def confirmed_ingestor(self) -> bool:
+        return self.kind == PluginKind.INGESTOR and self.state == PluginState.CONFIRMED
+
+
+def source_extension(source: SourceRow) -> str:
+    return Path(
+        source["raw_path"] or source["origin_path"] or source["origin_url"] or ""
+    ).suffix.lower()
+
+
+def _media_type(extension: str) -> str | None:
+    return mimetypes.guess_type(f"file{extension}", strict=False)[0]
+
+
+def choose_ingestor(
+    source: SourceRow,
+    forced: str | None,
+    plugins: list[PluginInfo],
+    params: CorpusParams,
+) -> str:
+    if forced:
+        return forced
+    extension = source_extension(source)
+    confirmed = [plugin for plugin in plugins if plugin.confirmed_ingestor]
+    default = params.default_ingestors.get(extension.lstrip("."))
+    if default is not None and any(plugin.plugin_id == default for plugin in confirmed):
+        return default
+    media_type = _media_type(extension)
+    for plugin in confirmed:
+        if extension in plugin.extensions or (
+            media_type is not None and media_type in plugin.media_types
+        ):
+            return plugin.plugin_id
+    raise Invalid(
+        ErrorCode.NO_INGESTOR_FOR_TYPE,
+        f"no confirmed ingestor reads {extension or 'this file'}",
+        "ingestor",
+    )
+
+
+def _file_types(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    try:
+        file_types = load_manifest(folder).kind_fields.get(FILE_TYPES_FIELD)
+    except ManifestUnreadable:
+        return (), ()
+    if not isinstance(file_types, dict):
+        return (), ()
+    extensions = file_types.get(EXTENSIONS_FIELD)
+    media_types = file_types.get(MEDIA_TYPES_FIELD)
+    return (
+        tuple(str(e).lower() for e in extensions) if isinstance(extensions, list) else (),
+        tuple(str(m).lower() for m in media_types) if isinstance(media_types, list) else (),
+    )
+
+
+def _info(index: PluginIndex, entry: IndexEntry) -> PluginInfo:
+    is_ingestor = entry.kind == PluginKind.INGESTOR
+    extensions, media_types = _file_types(index.folder(entry)) if is_ingestor else ((), ())
+    return PluginInfo(entry.plugin_id, entry.version, entry.kind, entry.state, extensions, media_types)
+
+
+def installed_plugins(home: Path) -> list[PluginInfo]:
+    index = PluginIndex(home)
+    return [_info(index, entry) for entry in index.entries()]
