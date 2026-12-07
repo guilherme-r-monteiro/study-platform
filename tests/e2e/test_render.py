@@ -60,9 +60,9 @@ def test_math_source_survives_markdown(computer_page: Page, base_url: str) -> No
 
 
 def test_broken_formula_shows_its_source(computer_page: Page, base_url: str) -> None:
-    _render(computer_page, base_url, "$\\frac{$")
+    _render(computer_page, base_url, "$\\frac{a}$")
 
-    expect(computer_page.locator(".katex-error")).to_have_text("\\frac{")
+    expect(computer_page.locator(".katex-error")).to_have_text("\\frac{a}")
 
 
 def test_known_language_is_highlighted(computer_page: Page, base_url: str) -> None:
