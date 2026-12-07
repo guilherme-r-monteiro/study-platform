@@ -19,6 +19,9 @@ dependencies = [
     "python-multipart==0.0.34",
     "jsonschema==4.26.0",
     "fsrs==6.3.4",
+    "python-pptx==1.0.2",
+    "ebooklib==0.21",
+    "trafilatura==2.4.0",
 ]
 
 [project.optional-dependencies]
@@ -26,7 +29,6 @@ dev = [
     "pytest==9.2.0",
     "playwright==1.65.3",
     "numpy==2.5.5",
-    "python-pptx==1.0.2",
 ]
 docling = []
 optimizer = []

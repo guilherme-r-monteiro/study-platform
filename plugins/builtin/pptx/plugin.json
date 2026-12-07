@@ -1,0 +1,26 @@
+{
+  "id": "pptx",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "PowerPoint slides",
+  "description": "Reads .pptx slide decks. Slide titles give units; the bullets and the notes of one slide become one passage.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".pptx"
+      ],
+      "media_types": [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      ]
+    }
+  }
+}

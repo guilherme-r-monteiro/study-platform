@@ -1,0 +1,26 @@
+{
+  "id": "epub",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "EPUB e-books",
+  "description": "Reads .epub books. The navigation document gives the units; paragraphs become passages with spine locators.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".epub"
+      ],
+      "media_types": [
+        "application/epub+zip"
+      ]
+    }
+  }
+}

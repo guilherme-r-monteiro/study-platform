@@ -1,0 +1,27 @@
+{
+  "id": "html",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "Web pages",
+  "description": "Reads saved web pages. The main content is extracted; headings give the units; paragraphs become passages with heading paths.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".html",
+        ".htm"
+      ],
+      "media_types": [
+        "text/html"
+      ]
+    }
+  }
+}

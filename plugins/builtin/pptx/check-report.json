@@ -1,0 +1,57 @@
+{
+  "plugin_id": "pptx",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "checks": [
+    {
+      "id": "package.manifest_valid",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.contract_supported",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.files_exist",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.license_spdx",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "ingestor.fixtures_match",
+      "group": "ingestor",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "ingestor.output_valid",
+      "group": "ingestor",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "ingestor.passage_in_leaf",
+      "group": "ingestor",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "worker.health",
+      "group": "worker",
+      "status": "passed",
+      "message": "ok"
+    }
+  ],
+  "passed": true
+}
