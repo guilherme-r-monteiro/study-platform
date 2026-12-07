@@ -1,0 +1,323 @@
+import json
+import logging
+import secrets
+import sqlite3
+import tempfile
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import datetime
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+from pydantic import BaseModel, JsonValue, ValidationError
+
+from organon import clock
+from organon.corpus.edits import load_edits, replay
+from organon.corpus.hooks import run_after_ingest
+from organon.corpus.ingestor_choice import choose_ingestor, installed_plugins
+from organon.corpus.params import load_params
+from organon.corpus.report import IngestReport, ReportError, build_report, failed_report
+from organon.corpus.size_rules import apply_size_rules
+from organon.corpus.stable_ids import UnitRow, assign_unit_ids, unit_rows
+from organon.corpus.structure import (
+    CorpusParams,
+    FigureLine,
+    IngestLine,
+    IngestWarning,
+    LineKind,
+    PassageLine,
+    UnitLine,
+    UnitTree,
+    build_tree,
+    fallback_ranges,
+    needs_fallback,
+)
+from organon.corpus.unit_store import require_source, write_tree
+from organon.errors import ErrorCode, Invalid, NotFound, OrganonError
+from organon.kit.files import contract_validator
+from organon.plugins.index_file import PluginIndex, PluginState
+from organon.plugins.workers import WorkerMethod, pool_for
+from organon.settings import Settings
+from organon.store.db import subject_dir
+
+INGEST_JOB = "ingest"
+OUTPUT_SCHEMA = "ingestor-output.schema.json"
+RUN_ID_PREFIX = "run-"
+RUN_ID_BYTES = 6
+OUT_FILE_NAME = "ingest.jsonl"
+LINES_FIELD = "lines"
+VERSION_FIELD = "ingestor_version"
+
+LOGGER = logging.getLogger(__name__)
+
+
+class IngestJobArgs(BaseModel):
+    subject_id: str
+    source_id: str
+    ingestor: str | None = None
+
+
+class IngestResult(BaseModel):
+    source_id: str
+    ingestor: str
+    ingestor_version: str
+    leaf_count: int
+
+
+def _violation(number: int, message: str) -> Invalid:
+    return Invalid(
+        ErrorCode.SCHEMA_VIOLATION, f"ingestor output line {number}: {message}"
+    )
+
+
+def _model(data: dict[str, JsonValue]) -> IngestLine:
+    kind = LineKind(str(data["kind"]))
+    if kind == LineKind.UNIT:
+        return UnitLine.model_validate(data)
+    if kind == LineKind.PASSAGE:
+        return PassageLine.model_validate(data)
+    if kind == LineKind.FIGURE:
+        return FigureLine.model_validate(data)
+    return IngestWarning.model_validate(data)
+
+
+def _typed(number: int, data: dict[str, JsonValue]) -> IngestLine:
+    try:
+        return _model(data)
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = "/".join(str(part) for part in first["loc"])
+        raise _violation(number, f"/{where}: {first['msg']}") from error
+
+
+def _parsed(number: int, raw: str, validator: Draft202012Validator) -> IngestLine:
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise _violation(number, f"not JSON: {error.msg}") from error
+    problems = sorted(
+        validator.iter_errors(data), key=lambda error: list(error.absolute_path)
+    )
+    if problems:
+        where = "/".join(str(part) for part in problems[0].absolute_path)
+        raise _violation(number, f"/{where}: {problems[0].message}")
+    return _typed(number, data)
+
+
+def read_lines(out_path: Path) -> list[IngestLine]:
+    validator = contract_validator(OUTPUT_SCHEMA)
+    raw_lines = (
+        out_path.read_text(encoding="utf-8").splitlines() if out_path.exists() else []
+    )
+    return [
+        _parsed(number, raw, validator)
+        for number, raw in enumerate(raw_lines, start=1)
+        if raw.strip()
+    ]
+
+
+def _confirmed_version(home: Path, plugin_id: str) -> str:
+    confirmed = [
+        entry
+        for entry in PluginIndex(home).versions(plugin_id)
+        if entry.state == PluginState.CONFIRMED
+    ]
+    if not confirmed:
+        raise NotFound(
+            ErrorCode.UNKNOWN_PLUGIN, f"no confirmed plugin {plugin_id}", "ingestor"
+        )
+    return confirmed[-1].version
+
+
+def _raw_file(folder: Path, source: sqlite3.Row) -> Path:
+    if not source["raw_path"]:
+        raise Invalid(
+            ErrorCode.FILE_NOT_FOUND,
+            f"source {source['id']} has no raw file",
+            "source_id",
+        )
+    return folder / source["raw_path"]
+
+
+def _worker_params(
+    raw_path: Path, source: sqlite3.Row, params: CorpusParams, out_path: Path
+) -> dict[str, JsonValue]:
+    return {
+        "raw_path": str(raw_path.resolve()),
+        "source": {
+            "source_id": source["id"],
+            "title": source["title"],
+            "type": source["type"],
+            "language": source["language"],
+        },
+        "params": {"numbering_patterns": list(params.numbering_patterns)},
+        "out_path": str(out_path),
+    }
+
+
+def _ingest_lines(
+    home: Path,
+    plugin_id: str,
+    version: str,
+    worker_params: Callable[[Path], dict[str, JsonValue]],
+) -> tuple[list[IngestLine], str]:
+    with tempfile.TemporaryDirectory(prefix="organon-ingest-") as out_dir:
+        out_path = Path(out_dir) / OUT_FILE_NAME
+        reply = pool_for(home).call(
+            plugin_id, version, WorkerMethod.INGEST, worker_params(out_path)
+        )
+        reported = reply.get(VERSION_FIELD)
+        return read_lines(out_path), reported if isinstance(
+            reported, str
+        ) and reported else version
+
+
+def detect(
+    lines: list[IngestLine], params: CorpusParams, previous: list[UnitRow]
+) -> UnitTree:
+    tree = build_tree(lines)
+    if needs_fallback(tree):
+        ranges = fallback_ranges(tree.roots[0].passages, params)
+        tree = replace(ranges, warnings=(*tree.warnings, *ranges.warnings))
+    return assign_unit_ids(apply_size_rules(tree, params), previous)
+
+
+def previous_detection(conn: sqlite3.Connection, source_id: str) -> list[UnitRow]:
+    row = conn.execute(
+        "SELECT detected_json FROM ingest_run WHERE source_id = ? AND detected_json IS NOT NULL"
+        " ORDER BY started_at DESC, rowid DESC LIMIT 1",
+        (source_id,),
+    ).fetchone()
+    if row is None:
+        return []
+    return [
+        UnitRow(
+            item["unit_id"],
+            tuple(item["title_path"]),
+            item["locator_start"],
+            item["locator_end"],
+        )
+        for item in json.loads(row["detected_json"])
+    ]
+
+
+def _detected_json(rows: list[UnitRow]) -> str:
+    return json.dumps(
+        [
+            {
+                "unit_id": r.unit_id,
+                "title_path": list(r.title_path),
+                "locator_start": r.locator_start,
+                "locator_end": r.locator_end,
+            }
+            for r in rows
+        ],
+        ensure_ascii=False,
+    )
+
+
+def _insert_run(
+    conn: sqlite3.Connection, report: IngestReport, detected_json: str | None
+) -> None:
+    conn.execute(
+        "INSERT INTO ingest_run (id, source_id, ingestor, ingestor_version, started_at, ended_at, state, report_json,"
+        " detected_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            RUN_ID_PREFIX + secrets.token_hex(RUN_ID_BYTES),
+            report.source_id,
+            report.ingestor,
+            report.ingestor_version,
+            report.started_at,
+            report.ended_at,
+            report.state,
+            report.model_dump_json(),
+            detected_json,
+        ),
+    )
+
+
+def _record_failure(
+    conn: sqlite3.Connection,
+    source_id: str,
+    ingestor: str | None,
+    version: str | None,
+    started_at: datetime,
+    error: OrganonError,
+) -> None:
+    conn.rollback()
+    report = failed_report(
+        source_id,
+        ingestor,
+        version,
+        started_at,
+        clock.now(),
+        ReportError(code=error.code, message=error.message),
+    )
+    _insert_run(conn, report, None)
+    conn.commit()
+
+
+def _ingest(
+    conn: sqlite3.Connection,
+    folder: Path,
+    source: sqlite3.Row,
+    forced: str | None,
+    started_at: datetime,
+) -> IngestResult:
+    home = folder.parents[1]
+    params = load_params(conn)
+    plugin_id = choose_ingestor(source, forced, installed_plugins(home), params)
+    version = _confirmed_version(home, plugin_id)
+    raw_path = _raw_file(folder, source)
+    lines, version = _ingest_lines(
+        home,
+        plugin_id,
+        version,
+        lambda out: _worker_params(raw_path, source, params, out),
+    )
+    detected = detect(lines, params, previous_detection(conn, source["id"]))
+    tree = replay(detected, load_edits(conn, source["id"]))
+    report = build_report(
+        source["id"], lines, tree, plugin_id, version, started_at, clock.now()
+    )
+    write_tree(conn, source["id"], tree)
+    _insert_run(conn, report, _detected_json(unit_rows(detected)))
+    conn.commit()
+    return IngestResult(
+        source_id=source["id"],
+        ingestor=plugin_id,
+        ingestor_version=version,
+        leaf_count=report.leaf_count,
+    )
+
+
+def run_ingest(
+    conn: sqlite3.Connection, folder: Path, source_id: str, forced_ingestor: str | None
+) -> IngestResult:
+    source = require_source(conn, source_id)
+    started_at = clock.now()
+    try:
+        result = _ingest(conn, folder, source, forced_ingestor, started_at)
+    except OrganonError as error:
+        LOGGER.warning(
+            "ingest failed", extra={"source_id": source_id, "code": error.code}
+        )
+        _record_failure(conn, source_id, forced_ingestor, None, started_at, error)
+        raise
+    run_after_ingest(conn, source_id)
+    return result
+
+
+def database_folder(conn: sqlite3.Connection) -> Path:
+    return Path(conn.execute("PRAGMA database_list").fetchone()["file"]).parent
+
+
+def ingest_job(
+    settings: Settings,
+    conn: sqlite3.Connection,
+    args: JsonValue,
+    report_progress: Callable[[float], None],
+) -> JsonValue:
+    job_args = IngestJobArgs.model_validate(args)
+    folder = subject_dir(settings.home, job_args.subject_id)
+    return run_ingest(conn, folder, job_args.source_id, job_args.ingestor).model_dump()

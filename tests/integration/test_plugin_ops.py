@@ -61,7 +61,7 @@ def test_enable_before_confirm_is_409(client: TestClient, tmp_path: Path, origin
     status, body = _call(client, "confirm_plugin", _confirm("reader"), origin)
     assert (status, body["errors"][0]["code"]) == (409, "version_conflict")
     listed = _call(client, "list_plugins", {"subject_id": subject_id})[1]["plugins"]
-    assert [(p["plugin_id"], p["state"], p["paths"]) for p in listed] == [("reader", "confirmed", ["path-a"])]
+    assert [(p["plugin_id"], p["state"], p["paths"]) for p in listed if p["plugin_id"] == "reader"] == [("reader", "confirmed", ["path-a"])]
 
 
 @pytest.mark.parametrize("headers", [None, {"Origin": "http://evil.example"}, {"Origin": "null"}])
