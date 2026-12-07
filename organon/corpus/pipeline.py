@@ -18,7 +18,12 @@ from organon.corpus.ingestor_choice import choose_ingestor, installed_plugins
 from organon.corpus.params import load_params
 from organon.corpus.report import IngestReport, ReportError, build_report, failed_report
 from organon.corpus.size_rules import apply_size_rules
-from organon.corpus.stable_ids import UnitRow, assign_unit_ids, unit_rows
+from organon.corpus.stable_ids import (
+    UnitRow,
+    assign_passage_ids,
+    assign_unit_ids,
+    unit_rows,
+)
 from organon.corpus.structure import (
     CorpusParams,
     FigureLine,
@@ -173,13 +178,17 @@ def _ingest_lines(
 
 
 def detect(
-    lines: list[IngestLine], params: CorpusParams, previous: list[UnitRow]
+    source_id: str,
+    lines: list[IngestLine],
+    params: CorpusParams,
+    previous: list[UnitRow],
 ) -> UnitTree:
     tree = build_tree(lines)
     if needs_fallback(tree):
         ranges = fallback_ranges(tree.roots[0].passages, params)
         tree = replace(ranges, warnings=(*tree.warnings, *ranges.warnings))
-    return assign_unit_ids(apply_size_rules(tree, params), previous)
+    sized = assign_passage_ids(apply_size_rules(tree, params), source_id)
+    return assign_unit_ids(sized, previous)
 
 
 def previous_detection(conn: sqlite3.Connection, source_id: str) -> list[UnitRow]:
@@ -261,13 +270,12 @@ def _ingest(
     conn: sqlite3.Connection,
     folder: Path,
     source: sqlite3.Row,
-    forced: str | None,
+    params: CorpusParams,
+    plugin_id: str,
+    version: str,
     started_at: datetime,
 ) -> IngestResult:
     home = folder.parents[1]
-    params = load_params(conn)
-    plugin_id = choose_ingestor(source, forced, installed_plugins(home), params)
-    version = _confirmed_version(home, plugin_id)
     raw_path = _raw_file(folder, source)
     lines, version = _ingest_lines(
         home,
@@ -275,7 +283,8 @@ def _ingest(
         version,
         lambda out: _worker_params(raw_path, source, params, out),
     )
-    detected = detect(lines, params, previous_detection(conn, source["id"]))
+    previous = previous_detection(conn, source["id"])
+    detected = detect(source["id"], lines, params, previous)
     tree = replay(detected, load_edits(conn, source["id"]))
     report = build_report(
         source["id"], lines, tree, plugin_id, version, started_at, clock.now()
@@ -291,19 +300,39 @@ def _ingest(
     )
 
 
+def _typed_failure(error: Exception) -> OrganonError:
+    if isinstance(error, OrganonError):
+        return error
+    return OrganonError(
+        ErrorCode.INGEST_FAILED, f"ingest failed with {type(error).__name__}"
+    )
+
+
 def run_ingest(
     conn: sqlite3.Connection, folder: Path, source_id: str, forced_ingestor: str | None
 ) -> IngestResult:
     source = require_source(conn, source_id)
     started_at = clock.now()
+    plugin_id, version = forced_ingestor, None
     try:
-        result = _ingest(conn, folder, source, forced_ingestor, started_at)
-    except OrganonError as error:
-        LOGGER.warning(
-            "ingest failed", extra={"source_id": source_id, "code": error.code}
+        home = folder.parents[1]
+        params = load_params(conn)
+        plugin_id = choose_ingestor(
+            source, forced_ingestor, installed_plugins(home), params
         )
-        _record_failure(conn, source_id, forced_ingestor, None, started_at, error)
-        raise
+        version = _confirmed_version(home, plugin_id)
+        result = _ingest(
+            conn, folder, source, params, plugin_id, version, started_at
+        )
+    except Exception as error:
+        failure = _typed_failure(error)
+        LOGGER.warning(
+            "ingest failed",
+            extra={"source_id": source_id, "code": failure.code},
+            exc_info=error,
+        )
+        _record_failure(conn, source_id, plugin_id, version, started_at, failure)
+        raise failure from error
     run_after_ingest(conn, source_id)
     return result
 

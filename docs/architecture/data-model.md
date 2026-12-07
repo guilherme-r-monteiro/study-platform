@@ -45,7 +45,7 @@ flowchart TB
 | `unit` | `id`, `source_id`, `parent_id`, `ordinal`, `title`, `structure_origin`, `locator_start_json`, `locator_end_json`, `words`, `seconds`, `is_leaf`, `retired_at` | `SYS_STUDY_UnitSplit`. `structure_origin` is `toc`, `heading`, `media_chapter`, `topic_cut`, `page_range` or `manual` |
 | `unit_edit` | `id`, `op`, `args_json`, `reason`, `author`, `at` | `SYS_STUDY_StructureEdit`. Applied again after each detection |
 | `unit_id_map` | `old_id`, `new_id`, `edit_id` | Old unit to new units |
-| `passage` | `id`, `unit_id`, `ordinal`, `text`, `locator_json`, `ocr` | `id` is a hash of the normalized text and the locator |
+| `passage` | `id`, `unit_id`, `ordinal`, `text`, `locator_json`, `ocr` | `id` is a hash of the source id, the normalized text, the locator and the occurrence of that text and locator in the source |
 | `passage_fts` | FTS5 over `prefix` and `text` | BM25 |
 | `passage_vector` | `passage_id`, `model`, `vector` | Model name and version per row |
 | `figure` | `id`, `unit_id`, `file_path`, `page`, `region_json`, `caption` | `SYS_STUDY_UnitFigures` |
