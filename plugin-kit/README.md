@@ -15,6 +15,20 @@ The kit gives one contract document, one working template and one offline test t
 | `ingestor` | Reads one source format into units, passages, figures and warnings | Server worker | [contracts/ingestor.md](contracts/ingestor.md) |
 | `audio-grader` | Scores a recording against a reference, with errors at their times | Server worker | [contracts/audio-grader.md](contracts/audio-grader.md) |
 
+## Install
+
+The frame and runner check groups open the frame in a headless Chromium.
+Install Chromium once, when you install Organon: `python -m playwright install chromium`.
+After that, `organon plugin check` needs no network.
+When Chromium is missing, each frame and runner check has the status `failed` with the message `chromium not installed`.
+
+## Frame side
+
+A browser plugin talks to the platform only through messages.
+`lib/frame-client.js` is the frame side of the message protocol, as an ES module: `ready(contract)`, `onInit(fn)`, `onGetState(fn)`, `submit(input)`, `state(value)`, `resize()`, `activity(action)`, `onShowFeedback(fn)`, `onRun(fn)`, `result(value)` and `error(code, message)`.
+Each template with a frame has a copy of it in `frame/frame-client.js`.
+The frame runs in `<iframe sandbox="allow-scripts">`: it cannot read the page, cannot call the API and can fetch only files of its own plugin folder.
+
 ## Workflow
 
 1. Read the catalog of the learning path. If a plugin that does the work is already installed, enable it and stop.

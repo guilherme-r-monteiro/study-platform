@@ -1,16 +1,11 @@
+import { onGetState, onInit, onRun, ready, resize, result } from "./frame-client.js";
+
 const CONTRACT = "code-runner@1";
-const host = window.parent;
 const statusElement = document.getElementById("status");
 const BYTES_PER_MB = 1024 * 1024;
 const BYTES_PER_KB = 1024;
 const DEFAULT_LIMITS = { time_ms: 3000, memory_mb: 128, output_kb: 16 };
 const MEMORY_ERROR_PATTERN = /memory|allocation/i;
-let messageCount = 0;
-
-function send(type, fields = {}) {
-  messageCount += 1;
-  host.postMessage({ type, contract: CONTRACT, id: `runner-${messageCount}`, ...fields }, "*");
-}
 
 function prelude(files, limits) {
   return `
@@ -94,7 +89,7 @@ function run(message) {
     worker.terminate();
     URL.revokeObjectURL(url);
     statusElement.textContent = fields.timed_out ? "Stopped at the time limit" : "Done";
-    host.postMessage({ type: "result", contract: CONTRACT, id: message.id, ...fields }, "*");
+    result({ id: message.id, ...fields });
   };
   const timer = setTimeout(() => {
     finish({ tests: failAll(message.tests, "time limit reached"), stdout: "", stderr: "", timed_out: true, memory_exceeded: false });
@@ -107,25 +102,11 @@ function run(message) {
   };
 }
 
-const handlers = {
-  init() {
-    statusElement.textContent = "Ready";
-    send("resize", { height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth });
-  },
-  run,
-  get_state() {
-    send("state", { value: {} });
-  },
-};
-
-window.addEventListener("message", (event) => {
-  if (event.source !== host) {
-    return;
-  }
-  const handler = handlers[event.data?.type];
-  if (handler) {
-    handler(event.data);
-  }
+onInit(() => {
+  statusElement.textContent = "Ready";
+  resize();
 });
+onGetState(() => ({}));
+onRun(run);
 
-send("ready");
+ready(CONTRACT);

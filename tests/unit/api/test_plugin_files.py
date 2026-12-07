@@ -1,0 +1,58 @@
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from organon.api.app import create_app
+from organon.kit.manifest import PluginKind
+from organon.kit.new import new_plugin
+from organon.settings import Settings
+
+VERSION = "1.0.0"
+TEST_ORIGIN = "http://testserver"
+
+
+def _install(home: Path, kind: PluginKind, plugin_id: str) -> Path:
+    parent = home / "plugins" / plugin_id
+    parent.mkdir(parents=True)
+    return new_plugin(kind, plugin_id, parent).rename(parent / VERSION)
+
+
+def _expected_policy(base: str, script: str) -> str:
+    return (
+        f"default-src 'none'; script-src {script}; style-src {base} 'unsafe-inline'; img-src {base} data: blob:; "
+        f"media-src {base} blob:; font-src {base}; connect-src {base}; worker-src blob:; frame-ancestors 'self'; "
+        "base-uri 'none'; form-action 'none'"
+    )
+
+
+def test_csp_header_of_plugin_file(settings: Settings) -> None:
+    _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    response = TestClient(create_app(settings)).get(f"/plugins/t-item/{VERSION}/frame/index.html")
+    base = f"{TEST_ORIGIN}/plugins/t-item/{VERSION}/"
+    assert response.status_code == 200
+    assert response.headers["content-security-policy"] == _expected_policy(base, base)
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert response.headers["cross-origin-resource-policy"] == "cross-origin"
+    assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_runner_gets_wasm_unsafe_eval(settings: Settings) -> None:
+    _install(settings.home, PluginKind.CODE_RUNNER, "t-runner")
+    _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    client = TestClient(create_app(settings))
+    runner_policy = client.get(f"/plugins/t-runner/{VERSION}/frame/main.js").headers["content-security-policy"]
+    item_policy = client.get(f"/plugins/t-item/{VERSION}/frame/main.js").headers["content-security-policy"]
+    runner_base = f"{TEST_ORIGIN}/plugins/t-runner/{VERSION}/"
+    assert runner_policy == _expected_policy(runner_base, f"{runner_base} 'wasm-unsafe-eval'")
+    assert "'wasm-unsafe-eval'" not in item_policy
+
+
+def test_path_traversal_is_404(settings: Settings) -> None:
+    _install(settings.home, PluginKind.ITEM_TYPE, "x")
+    (settings.home / "registry.json").write_text(json.dumps({"subjects": []}), encoding="utf-8")
+    client = TestClient(create_app(settings))
+    assert client.get("/plugins/x/1.0.0/../../registry.json").status_code == 404
+    assert client.get("/plugins/x/1.0.0/%2e%2e/%2e%2e/%2e%2e/registry.json").status_code == 404
+    assert client.get("/plugins/x/%2e%2e/plugin.json").status_code == 404

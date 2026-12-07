@@ -44,6 +44,9 @@ class ErrorCode(StrEnum):
     NOT_LEAF_UNIT = "not_leaf_unit"
     UNKNOWN_ITEM = "unknown_item"
     UNKNOWN_SCHEMA_VERSION = "unknown_schema_version"
+    ORIGIN_NOT_ALLOWED = "origin_not_allowed"
+    UNKNOWN_PLUGIN_FILE = "unknown_plugin_file"
+    UNKNOWN_PLUGIN_FOLDER = "unknown_plugin_folder"
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,13 @@ class ErrorEntry:
 
 
 class OrganonError(Exception):
-    def __init__(self, code: str, message: str, field: str | None = None, status: int = STATUS_INTERNAL) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        field: str | None = None,
+        status: int = STATUS_INTERNAL,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
@@ -97,8 +106,13 @@ class DownloadFailed(OrganonError):
 
 class PluginCheckFailed(Invalid):
     def __init__(self, failed: list[tuple[str, str]]) -> None:
-        super().__init__(ErrorCode.PLUGIN_CHECK_FAILED, "the plugin did not pass its checks")
+        super().__init__(
+            ErrorCode.PLUGIN_CHECK_FAILED, "the plugin did not pass its checks"
+        )
         self._failed = failed
 
     def entries(self) -> list[ErrorEntry]:
-        return [ErrorEntry(check_id, self.code, message) for check_id, message in self._failed]
+        return [
+            ErrorEntry(check_id, self.code, message)
+            for check_id, message in self._failed
+        ]

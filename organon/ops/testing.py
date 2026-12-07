@@ -1,12 +1,31 @@
 import sqlite3
+from pathlib import Path
+from typing import Annotated
 
+from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
 from organon import clock
 from organon.api.registry import OpContext, test_operation
-from organon.errors import Conflict, ErrorCode
+from organon.errors import Conflict, ErrorCode, NotFound
+from organon.kit import MANIFEST_FILE_NAME
+from organon.kit.harness_server import HARNESS_SCRIPT, HarnessMode, harness_page, render_harness
+from organon.kit.manifest import Manifest, ManifestUnreadable, load_manifest
 from organon.plugins.core import enable_core_types
+from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
 from organon.store.paths import path_database
+
+HARNESS_ROUTE = "/_test/harness"
+HARNESS_SCRIPT_ROUTE = "/_test/harness.js"
+SCRIPT_TYPE = "text/javascript"
+SERVER_HARNESS_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "harness.html"
+from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
+
+HARNESS_ROUTE = "/_test/harness"
+HARNESS_SCRIPT_ROUTE = "/_test/harness.js"
+SCRIPT_TYPE = "text/javascript"
+SERVER_HARNESS_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "harness.html"
 
 
 class ClockInput(BaseModel):
@@ -61,3 +80,30 @@ def create_path_row(body: CreatePathRowInput, context: OpContext) -> CreatePathR
             raise Conflict(ErrorCode.DUPLICATE, f"path {body.path_id} exists", "path_id") from error
         enable_core_types(conn, body.path_id)
     return CreatePathRowOutput(path_id=body.path_id)
+
+
+def _harness_folder(folder_text: str) -> Manifest:
+    folder = Path(folder_text)
+    if not folder.is_absolute() or not (folder / MANIFEST_FILE_NAME).is_file():
+        raise NotFound(ErrorCode.UNKNOWN_PLUGIN_FOLDER, f"no plugin folder {folder_text}", "dir")
+    try:
+        return load_manifest(folder)
+    except ManifestUnreadable as error:
+        raise NotFound(ErrorCode.UNKNOWN_PLUGIN_FOLDER, str(error), "dir") from error
+
+
+def install_test_harness(app: FastAPI, test_folders: TestPluginFolders) -> None:
+    def harness(
+        folder_text: Annotated[str, Query(alias="dir")],
+        fixture: str = "",
+        mode: HarnessMode = HarnessMode.FRAME,
+    ) -> HTMLResponse:
+        manifest = _harness_folder(folder_text)
+        base_path = plugin_base_path(TEST_PLUGIN_ID, test_folders.add(manifest.folder))
+        return HTMLResponse(render_harness(SERVER_HARNESS_PAGE, harness_page(manifest, base_path, fixture, mode)))
+
+    def harness_script() -> FileResponse:
+        return FileResponse(HARNESS_SCRIPT, media_type=SCRIPT_TYPE)
+
+    app.add_api_route(HARNESS_ROUTE, harness, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
+    app.add_api_route(HARNESS_SCRIPT_ROUTE, harness_script, methods=["GET"], response_class=FileResponse, include_in_schema=False)
