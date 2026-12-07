@@ -1,0 +1,160 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "tests": [
+        {
+          "name": "t1",
+          "hidden": false
+        }
+      ]
+    },
+    "given": {
+      "result": {
+        "tests": [
+          {
+            "name": "t1",
+            "passed": true,
+            "message": ""
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "timed_out": false,
+        "memory_exceeded": false
+      }
+    },
+    "score": 1,
+    "feedback_contains": "1 of 1 tests passed."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "tests": [
+        {
+          "name": "t1",
+          "hidden": false
+        },
+        {
+          "name": "t2",
+          "hidden": false
+        }
+      ]
+    },
+    "given": {
+      "result": {
+        "tests": [
+          {
+            "name": "t1",
+            "passed": true,
+            "message": ""
+          },
+          {
+            "name": "t2",
+            "passed": false,
+            "message": "wrong sum"
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "timed_out": false,
+        "memory_exceeded": false
+      }
+    },
+    "score": 0.5,
+    "feedback_contains": "wrong sum"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "tests": [
+        {
+          "name": "t1",
+          "hidden": false
+        },
+        {
+          "name": "t2",
+          "hidden": false
+        }
+      ]
+    },
+    "given": {
+      "result": {
+        "tests": [
+          {
+            "name": "t1",
+            "passed": true,
+            "message": ""
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "timed_out": false,
+        "memory_exceeded": false
+      }
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 tests passed."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "tests": [
+        {
+          "name": "t1",
+          "hidden": false
+        }
+      ]
+    },
+    "given": {
+      "result": {
+        "tests": [
+          {
+            "name": "t1",
+            "passed": true,
+            "message": ""
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "timed_out": true,
+        "memory_exceeded": false
+      }
+    },
+    "score": 0,
+    "feedback_contains": "0 of 1 tests passed."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "tests": [
+        {
+          "name": "t1",
+          "hidden": false
+        }
+      ]
+    },
+    "given": {
+      "result": {
+        "tests": [
+          {
+            "name": "t1",
+            "passed": true,
+            "message": ""
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "timed_out": false,
+        "memory_exceeded": true
+      }
+    },
+    "score": 0,
+    "feedback_contains": "0 of 1 tests passed."
+  }
+]

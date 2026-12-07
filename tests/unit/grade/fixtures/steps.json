@@ -1,0 +1,139 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "steps": [
+        {
+          "weight": 3,
+          "recipe": "exact",
+          "params": {},
+          "answer": {
+            "value": 1
+          }
+        },
+        {
+          "weight": 1,
+          "recipe": "exact",
+          "params": {},
+          "answer": {
+            "value": 2
+          }
+        }
+      ]
+    },
+    "given": {
+      "steps": [
+        {
+          "value": 1
+        },
+        {
+          "value": 9
+        }
+      ]
+    },
+    "score": 0.75,
+    "feedback_contains": "Step 2: The correct answer is: 2"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "steps": [
+        {
+          "weight": 1,
+          "recipe": "exact",
+          "params": {},
+          "answer": {
+            "value": 1
+          }
+        }
+      ]
+    },
+    "given": {
+      "steps": [
+        {
+          "value": 1
+        }
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "Step 1: Correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "steps": [
+        {
+          "weight": 1,
+          "recipe": "exact",
+          "params": {},
+          "answer": {
+            "value": 1
+          }
+        },
+        {
+          "weight": 1,
+          "recipe": "exact",
+          "params": {},
+          "answer": {
+            "value": 2
+          }
+        }
+      ]
+    },
+    "given": {
+      "steps": [
+        {
+          "value": 1
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "Step 2:"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "steps": [
+        {
+          "weight": 1,
+          "recipe": "choice",
+          "params": {},
+          "answer": {
+            "correct": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "weight": 1,
+          "recipe": "text",
+          "params": {},
+          "answer": {
+            "accepted": [
+              "x"
+            ]
+          }
+        }
+      ]
+    },
+    "given": {
+      "steps": [
+        {
+          "selected": [
+            0
+          ]
+        },
+        {
+          "text": "x"
+        }
+      ]
+    },
+    "score": 0.75,
+    "feedback_contains": "Step 1:"
+  }
+]

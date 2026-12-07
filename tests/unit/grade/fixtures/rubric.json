@@ -1,0 +1,139 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "criteria": [
+        {
+          "id": "c1",
+          "weight": 2,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            },
+            {
+              "level": "weak",
+              "points": 1
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "weight": 1,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            },
+            {
+              "level": "weak",
+              "points": 1
+            }
+          ]
+        }
+      ]
+    },
+    "given": {
+      "levels": {
+        "c1": "good",
+        "c2": "weak"
+      }
+    },
+    "score": 0.8333333333333334,
+    "feedback_contains": "c2: weak"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "criteria": [
+        {
+          "id": "c1",
+          "weight": 1,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            },
+            {
+              "level": "weak",
+              "points": 1
+            }
+          ]
+        }
+      ]
+    },
+    "given": {
+      "levels": {
+        "c1": "good"
+      }
+    },
+    "score": 1,
+    "feedback_contains": "c1: good"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "criteria": [
+        {
+          "id": "c1",
+          "weight": 1,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "weight": 1,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            }
+          ]
+        }
+      ]
+    },
+    "given": {
+      "levels": {
+        "c1": "good"
+      }
+    },
+    "score": 0.5,
+    "feedback_contains": "c1: good"
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "criteria": [
+        {
+          "id": "c1",
+          "weight": 1,
+          "levels": [
+            {
+              "level": "good",
+              "points": 2
+            },
+            {
+              "level": "none",
+              "points": 0
+            }
+          ]
+        }
+      ]
+    },
+    "given": {
+      "levels": {
+        "c1": "none"
+      }
+    },
+    "score": 0,
+    "feedback_contains": "c1: none"
+  }
+]

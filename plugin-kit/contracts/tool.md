@@ -13,6 +13,17 @@ The learner changes the state of the tool. Named checks on the final state give 
 
 The manifest also needs `frame` and `schemas.state`. `worker` is optional; use it only for a check that must not trust the browser.
 
+## Check recipes
+
+| Recipe | Params | True when |
+|---|---|---|
+| `state_field_range` | `path`, `min`, `max` | The value at `path` is a number and `min <= value <= max` |
+| `state_field_equals` | `path`, `value` | The value at `path` equals `value` as JSON |
+| `state_count_where` | `path` (a list), `field`, `value`, `min`, `max` | The count of list elements whose `field` equals `value` is in `min` to `max` |
+
+A path has the form `a.b[0].c`. A path that does not exist gives false.
+In the manifest, the `field` of a check names the `path`. The fixture gives the other params.
+
 ## Schemas
 
 | Schema | Content |

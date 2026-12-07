@@ -44,6 +44,11 @@ class Manifest(BaseModel):
         return {name: path for name, path in value.items() if isinstance(path, str)}
 
     @property
+    def kind_fields(self) -> dict[str, JsonValue]:
+        value = self.data.get("kind_fields")
+        return value if isinstance(value, dict) else {}
+
+    @property
     def worker(self) -> str | None:
         return self.text("worker") or None
 

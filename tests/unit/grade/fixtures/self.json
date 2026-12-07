@@ -1,0 +1,42 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {},
+    "given": {
+      "rating": 1
+    },
+    "score": 0,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {},
+    "given": {
+      "rating": 2
+    },
+    "score": 0.3333333333333333,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {},
+    "given": {
+      "rating": 3
+    },
+    "score": 0.6666666666666666,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {},
+    "given": {
+      "rating": 4
+    },
+    "score": 1,
+    "feedback_contains": ""
+  }
+]

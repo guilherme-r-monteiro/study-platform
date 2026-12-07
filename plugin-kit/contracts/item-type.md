@@ -15,6 +15,32 @@ Most item types need no server code: the grade is a recipe from the grade librar
 
 The manifest also needs `frame` and `schemas.body`, `schemas.answer` and `schemas.input`. `worker` is optional.
 
+## Grade recipes
+
+All text comparisons normalize first: Unicode NFC, `casefold()`, white space folded to one space and trimmed. When `params.ignore_accents` is true (the default), each combining mark is removed.
+A `given` that does not fit its recipe raises `GradeInputError` with the name of the field.
+
+| Recipe | `answer` | `given` (the input) | Score |
+|---|---|---|---|
+| `exact` | `{"value": any JSON}` | `{"value": any JSON}` | 1 when the values are equal as JSON, else 0 |
+| `choice` | `{"correct": [index]}` | `{"selected": [index]}` | One correct index: 1 or 0. More: `max(0, (hits - wrong picks) / len(correct))` |
+| `set` | `{"values": [str]}` | `{"values": [str]}` | `|A ∩ G| / |A ∪ G|` after normalize. 1 when both are empty |
+| `text` | `{"accepted": [str]}` | `{"text": str}` | 1 on a normalized match, or when `params.similarity` is met by `difflib.SequenceMatcher`. Else 0 |
+| `order` | `{"lines": [{"id", "indent"}]}` | `{"lines": [{"id", "indent"}]}` | Longest common subsequence ÷ the longer list |
+| `regions` | `{"regions": [{"label", "box": [x0, y0, x1, y1]}]}` | `{"marks": [{"label", "point": [x, y]}]}` | Matched regions ÷ the larger count. One mark matches one region |
+| `tests` | `{"tests": [{"name", "hidden"}]}` | `{"result": <code-runner result>}` | Passed tests ÷ tests. `timed_out` or `memory_exceeded` gives 0. Feedback shows hidden tests only as a count |
+| `checks` | `{"checks": [{"check", ...}]}` | `{"results": [{"check", "passed", "message"}]}` | Passed checks ÷ checks |
+| `steps` | `{"steps": [{"weight", "recipe", "params", "answer"}]}` | `{"steps": [given per step]}` | Weighted mean. A missing step scores 0. Steps are numbered from 1 in `steps` and in the feedback |
+| `rubric` | `{"criteria": [{"id", "weight", "levels": [{"level", "points"}]}]}` | `{"levels": {"<criterion id>": "<level>"}}` | `Σ weight × points ÷ max points` ÷ `Σ weight`. A missing criterion gives 0 |
+| `self` | `{}` | `{"rating": 1 to 4}` | `(rating - 1) / 3` |
+
+`numeric` and `symbolic` come with step S14A.
+
+## Score to rating
+
+`score < fail_below` gives rating 1. `fail_below <= score < pass_at` gives rating 2. `score >= pass_at` gives rating 3.
+For an item type with `self_rated: true`, the grade service uses the rating of the learner directly as the FSRS rating. It does not use the thresholds.
+
 ## Schemas
 
 | Schema | Content |

@@ -1,0 +1,81 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "values": [
+        "a",
+        "b"
+      ]
+    },
+    "given": {
+      "values": [
+        "b",
+        "a"
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "values": [
+        "a",
+        "b"
+      ]
+    },
+    "given": {
+      "values": [
+        "B",
+        "c"
+      ]
+    },
+    "score": 0.3333333333333333,
+    "feedback_contains": "Missing: a. Not expected: c."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "values": []
+    },
+    "given": {
+      "values": []
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "values": [
+        "a",
+        "b"
+      ]
+    },
+    "given": {
+      "values": []
+    },
+    "score": 0,
+    "feedback_contains": "Missing: a, b."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "values": [
+        "é"
+      ]
+    },
+    "given": {
+      "values": [
+        "E"
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  }
+]

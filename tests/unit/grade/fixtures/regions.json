@@ -1,0 +1,137 @@
+[
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0,
+            0,
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "a",
+          "point": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "score": 1,
+    "feedback_contains": "1 of 1 regions correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0,
+            0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "label": "B",
+          "box": [
+            0.5,
+            0.5,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "a",
+          "point": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "label": "B",
+          "point": [
+            0.1,
+            0.1
+          ]
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 regions correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0,
+            0,
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "A",
+          "point": [
+            0.1,
+            0.1
+          ]
+        },
+        {
+          "label": "A",
+          "point": [
+            0.2,
+            0.2
+          ]
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 regions correct."
+  },
+  {
+    "params": {},
+    "body": {},
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0,
+            0,
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": []
+    },
+    "score": 0,
+    "feedback_contains": "0 of 1 regions correct."
+  }
+]
