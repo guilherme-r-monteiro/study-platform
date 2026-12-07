@@ -30,9 +30,13 @@ def transcribe(path: Path, language: str, model_dir: Path, threads: int) -> list
     from faster_whisper import WhisperModel
 
     model = WhisperModel(str(folder), device="cpu", compute_type="int8", cpu_threads=threads)
-    segments, _ = model.transcribe(str(path), language=whisper_language(language), vad_filter=True)
+    segments, info = model.transcribe(str(path), language=whisper_language(language), vad_filter=True)
     return [
-        Segment(round(segment.start, TIME_DECIMALS), round(segment.end, TIME_DECIMALS), segment.text.strip())
+        Segment(
+            round(min(segment.start, info.duration), TIME_DECIMALS),
+            round(min(segment.end, info.duration), TIME_DECIMALS),
+            segment.text.strip(),
+        )
         for segment in segments
         if segment.text.strip()
     ]

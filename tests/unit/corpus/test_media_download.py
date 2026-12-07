@@ -1,4 +1,5 @@
 import contextlib
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -14,6 +15,7 @@ PAGE_URL = "https://media.example.org/watch/42"
 AUDIO_URL = "https://media.example.org/talk.m4a"
 DOWNLOADED = b"audio from the media page"
 DIRECT = b"audio from a direct link"
+JOB_WAIT_S = 10.0
 
 
 class StubResponse:
@@ -51,13 +53,22 @@ def stub_http(monkeypatch: pytest.MonkeyPatch, content_type: str, body: bytes) -
     StubYoutubeDL.urls = []
 
 
+def finished_job(client: TestClient, job_id: str) -> dict:
+    deadline = time.monotonic() + JOB_WAIT_S
+    while True:
+        client.post("/api/v1/_test/run_jobs", json={})
+        job = client.post("/api/v1/get_job", json={"job_id": job_id}).json()
+        if job["state"] in ("done", "failed") or time.monotonic() > deadline:
+            return job
+        time.sleep(0.05)
+
+
 def raw_file_after_add(settings: Settings, url: str) -> Path:
     with TestClient(create_app(settings)) as client:
         subject = client.post("/api/v1/create_subject", json={"title": "Talks", "language": "es"}).json()["subject_id"]
         body = {"subject_id": subject, "url": url, "type": "audio", "language": "es", "title": "Talk"}
         added = client.post("/api/v1/add_source", json=body).json()
-        client.post("/api/v1/_test/run_jobs", json={})
-        job = client.post("/api/v1/get_job", json={"job_id": added["job_id"]}).json()
+        job = finished_job(client, added["job_id"])
     assert job["state"] == "done", job
     [raw] = (settings.home / "subjects" / subject / "files" / "raw").iterdir()
     return raw
