@@ -18,7 +18,7 @@ from playwright.sync_api import Page, Request, Route, ViewportSize, sync_playwri
 
 from organon.kit import KIT_ROOT
 from organon.kit.manifest import Manifest
-from organon.plugins.files import is_code_runner, plugin_base_path, plugin_file, plugin_file_headers
+from organon.plugins.files import CSP_HEADER, HOST_PAGE_POLICY, is_code_runner, plugin_base_path, plugin_file, plugin_file_headers
 
 LOOPBACK_HOST = "127.0.0.1"
 HARNESS_DIR = KIT_ROOT / "harness"
@@ -109,7 +109,8 @@ def harness_response(manifest: Manifest, origin: str, raw_path: str) -> HarnessR
         query = parse_qs(parts.query)
         mode = HarnessMode(query.get("mode", [HarnessMode.FRAME.value])[0])
         page = harness_page(manifest, base_path, query.get("fixture", [""])[0], mode)
-        return HarnessResponse(STATUS_OK, HTML_TYPE, render_harness(HARNESS_PAGE, page).encode("utf-8"))
+        body = render_harness(HARNESS_PAGE, page).encode("utf-8")
+        return HarnessResponse(STATUS_OK, HTML_TYPE, body, {CSP_HEADER: HOST_PAGE_POLICY})
     if path in STATIC_ROUTES:
         return _file_response(STATIC_ROUTES[path], {})
     target = plugin_file(manifest.folder, path.removeprefix(base_path)) if path.startswith(base_path) else None

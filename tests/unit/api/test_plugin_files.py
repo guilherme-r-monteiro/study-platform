@@ -56,3 +56,14 @@ def test_path_traversal_is_404(settings: Settings) -> None:
     assert client.get("/plugins/x/1.0.0/../../registry.json").status_code == 404
     assert client.get("/plugins/x/1.0.0/%2e%2e/%2e%2e/%2e%2e/registry.json").status_code == 404
     assert client.get("/plugins/x/%2e%2e/plugin.json").status_code == 404
+
+
+def test_pages_that_mount_frames_allow_only_same_origin_frames(test_settings: Settings, tmp_path: Path) -> None:
+    folder = new_plugin(PluginKind.TOOL, "t-tool", tmp_path)
+    client = TestClient(create_app(test_settings))
+    harness = client.get("/_test/harness", params={"dir": str(folder), "mode": "frame"})
+    assert harness.status_code == 200
+    assert client.get("/").headers["content-security-policy"] == "frame-src 'self'"
+    assert harness.headers["content-security-policy"] == "frame-src 'self'"
+    frame_file = client.get(harness.text.split('data-src="', 1)[1].split('"', 1)[0])
+    assert frame_file.headers["content-security-policy"].startswith("default-src 'none'; ")

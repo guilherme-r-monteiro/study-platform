@@ -15,6 +15,8 @@ TEST_KEY_LENGTH = 16
 VERSIONED_CACHE = "public, max-age=31536000, immutable"
 UNVERSIONED_CACHE = "no-store"
 UNSAFE_SEGMENTS = frozenset({"", ".", ".."})
+CSP_HEADER = "Content-Security-Policy"
+HOST_PAGE_POLICY = "frame-src 'self'"
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -101,7 +103,7 @@ def content_security_policy(base: str, runner: bool) -> str:
 
 def plugin_file_headers(base: str, runner: bool, versioned: bool) -> dict[str, str]:
     return {
-        "Content-Security-Policy": content_security_policy(base, runner),
+        CSP_HEADER: content_security_policy(base, runner),
         "Access-Control-Allow-Origin": "*",
         "Cross-Origin-Resource-Policy": "cross-origin",
         "X-Content-Type-Options": "nosniff",

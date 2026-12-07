@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 import organon.ops  # noqa: F401
 from organon.api.media import install_media_route
+from organon.api.frame_policy import install_frame_policy
 from organon.api.origin_guard import install_origin_guard
 from organon.api.plugin_files import install_plugin_file_route
 from organon.api.error_shape import install_error_handlers
@@ -88,6 +89,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.context = context
     install_error_handlers(app)
     install_origin_guard(app, API_PREFIX)
+    install_frame_policy(app)
     app.add_api_route(f"{API_PREFIX}/health", _health, methods=["GET"], response_model=Health)
     for spec in visible_operations(settings.test_mode):
         app.add_api_route(
