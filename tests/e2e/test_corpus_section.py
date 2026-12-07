@@ -103,7 +103,7 @@ def _new_subject(url: str) -> str:
     return subject_id
 
 
-def _add_source(url: str, subject_id: str, title: str, **origin: str) -> str:
+def _add_source(server: str, subject_id: str, title: str, **origin: str) -> str:
     body = {
         "subject_id": subject_id,
         "type": "text",
@@ -111,10 +111,10 @@ def _add_source(url: str, subject_id: str, title: str, **origin: str) -> str:
         "title": title,
         **origin,
     }
-    answer = _call(url, "add_source", body)
+    answer = _call(server, "add_source", body)
 
     def finished() -> bool:
-        return _call(url, "get_job", {"job_id": answer["job_id"]})["state"] == "done"
+        return _call(server, "get_job", {"job_id": answer["job_id"]})["state"] == "done"
 
     _wait_for(finished)
     return answer["source_id"]
