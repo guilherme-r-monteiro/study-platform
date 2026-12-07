@@ -94,6 +94,22 @@ def test_escaped_dollar_is_not_math(computer_page: Page, base_url: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("markdown", "text"),
+    [
+        ("Pay $5 and $10 now.", "Pay $5 and $10 now."),
+        ("Prices $5 and **$10** today", "Prices $5 and $10 today"),
+        ("De R$5 a R$10 hoje", "De R$5 a R$10 hoje"),
+        ("Cost $5, see [link](https://example.org/?a=$b) now", "Cost $5, see link now"),
+    ],
+)
+def test_dollar_amounts_are_text(computer_page: Page, base_url: str, markdown: str, text: str) -> None:
+    _render(computer_page, base_url, markdown)
+
+    expect(computer_page.locator(CHECK_MAIN)).to_have_text(text)
+    expect(computer_page.locator(".katex")).to_have_count(0)
+
+
+@pytest.mark.parametrize(
     ("markdown", "links", "target"),
     [
         ("[a](https://example.org/)", 1, "_blank"),
@@ -129,6 +145,14 @@ def test_long_text_does_not_widen_the_page(phone_page: Page, base_url: str) -> N
 
     _render(phone_page, base_url, markdown)
 
+    assert phone_page.evaluate(PAGE_FITS_SCRIPT)
+
+
+@pytest.mark.parametrize("wrapper", ["**{}**", "*{}*", "[{}](#/today)", "- **{}**"])
+def test_wide_nested_formula_does_not_widen_the_page(phone_page: Page, base_url: str, wrapper: str) -> None:
+    _render(phone_page, base_url, wrapper.format(f"$\\text{{{'m' * 300}}}$"))
+
+    expect(phone_page.locator(f"{CHECK_MAIN} .katex")).to_have_count(1)
     assert phone_page.evaluate(PAGE_FITS_SCRIPT)
 
 
