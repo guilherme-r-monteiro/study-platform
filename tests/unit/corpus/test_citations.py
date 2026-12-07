@@ -38,7 +38,7 @@ def test_position_maps_back_to_original_offsets() -> None:
 
 
 def test_match_that_ends_on_an_accent_keeps_the_combining_mark() -> None:
-    assert check_quote("Tomamos un café solo", "un cafe").best_match_text == "un café"
+    assert check_quote("Tomamos un café solo", "mos un cafe").best_match_text == "mos un café"
 
 
 def test_passage_shorter_than_the_quote_is_one_window() -> None:

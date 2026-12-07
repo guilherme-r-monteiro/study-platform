@@ -14,6 +14,7 @@ SELECT u.* FROM unit u JOIN source s ON s.id = u.source_id
 WHERE u.retired_at IS NULL AND (? IS NULL OR u.source_id = ?)
 ORDER BY s.rowid, u.ordinal
 """
+CARD_SUMMARIES_SQL = "SELECT unit_id, summary FROM unit_card ORDER BY rowid"
 
 
 class UnitNode(BaseModel):
@@ -49,10 +50,13 @@ def units_by_parent(
 
 
 def _node(
-    row: sqlite3.Row, grouped: dict[str | None, list[sqlite3.Row]], depth: int
+    row: sqlite3.Row,
+    grouped: dict[str | None, list[sqlite3.Row]],
+    depth: int,
+    summaries: dict[str, str],
 ) -> UnitNode:
     children = (
-        [_node(child, grouped, depth - 1) for child in grouped.get(row["id"], [])]
+        [_node(child, grouped, depth - 1, summaries) for child in grouped.get(row["id"], [])]
         if depth > 1
         else []
     )
@@ -69,6 +73,7 @@ def _node(
         seconds=row["seconds"],
         minutes=minutes_of(row["words"], row["seconds"]),
         is_leaf=bool(row["is_leaf"]),
+        card_summary=summaries.get(row["id"]),
         children=children,
     )
 
@@ -77,4 +82,5 @@ def get_outline(
     conn: sqlite3.Connection, source_id: str | None, depth: int, with_cards: bool
 ) -> list[UnitNode]:
     grouped = units_by_parent(conn, source_id)
-    return [_node(row, grouped, depth) for row in grouped.get(None, [])]
+    summaries = dict(conn.execute(CARD_SUMMARIES_SQL).fetchall()) if with_cards else {}
+    return [_node(row, grouped, depth, summaries) for row in grouped.get(None, [])]
