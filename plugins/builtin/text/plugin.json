@@ -1,0 +1,29 @@
+{
+  "id": "text",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "Markdown and plain text",
+  "description": "Reads Markdown and plain text files. Headings start units; paragraphs become passages with line locators.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".md",
+        ".markdown",
+        ".txt"
+      ],
+      "media_types": [
+        "text/markdown",
+        "text/plain"
+      ]
+    }
+  }
+}

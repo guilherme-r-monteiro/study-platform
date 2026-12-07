@@ -17,6 +17,7 @@ from organon.api.network_guard import (
 )
 from organon.api.registry import OperationSpec, OpContext, invoke, visible_operations
 from organon.corpus.intake import ADD_SOURCE_JOB, add_source_job
+from organon.corpus.pipeline import INGEST_JOB, ingest_job
 from organon.errors import ErrorCode, Forbidden, NotFound
 from organon.jobs.runner import JobRunner
 from organon.plugins.builtin import register_builtins
@@ -60,6 +61,7 @@ def _health() -> Health:
 def create_app(settings: Settings) -> FastAPI:
     runner = JobRunner(settings)
     runner.register(ADD_SOURCE_JOB, partial(add_source_job, settings))
+    runner.register(INGEST_JOB, partial(ingest_job, settings))
     context = OpContext(settings=settings, runner=runner)
 
     @asynccontextmanager
