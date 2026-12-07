@@ -7,6 +7,8 @@ const LOAD_FAILED = "The plugin list did not load.";
 const WEB_ONLY_CODE = "confirmation_required_from_web";
 const WEB_ONLY_TEXT = "Confirm this plugin in the web interface on the computer.";
 const DECISION_FAILED = "The decision was not saved.";
+const CHECK_FAILED_CODE = "plugin_check_failed";
+const CHECK_FAILED_TEXT = "The plugin did not pass its checks and was removed.";
 const WARNING_ICON =
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>';
 
@@ -23,6 +25,25 @@ function notice(tone, text) {
   node.innerHTML = WARNING_ICON;
   node.append(element("p", "", text));
   return node;
+}
+
+function stateLabel(plugin, state) {
+  const label = element("span", "chip", state);
+  label.dataset.testid = `plugin-state-${plugin.plugin_id}-${plugin.version}`;
+  return label;
+}
+
+function showFailure(plugin, errors, actions, message) {
+  const failed = errors.filter((entry) => entry.code === CHECK_FAILED_CODE);
+  if (failed.length) {
+    actions.replaceChildren(stateLabel(plugin, "rejected"));
+    const details = failed.map((entry) => `${entry.field}: ${entry.message}`).join("; ");
+    message.replaceChildren(notice("bad", `${CHECK_FAILED_TEXT} ${details}`));
+    return;
+  }
+  const webOnly = errors.some((entry) => entry.code === WEB_ONLY_CODE);
+  message.replaceChildren(notice("bad", webOnly ? WEB_ONLY_TEXT : DECISION_FAILED));
+  actions.querySelectorAll("button").forEach((button) => (button.disabled = false));
 }
 
 function serverParts(plugin) {
@@ -44,13 +65,9 @@ async function decide(plugin, decision, actions, message) {
   message.replaceChildren();
   try {
     const { state } = await call("confirm_plugin", { plugin_id: plugin.plugin_id, version: plugin.version, decision });
-    const label = element("span", "chip", state);
-    label.dataset.testid = `plugin-state-${plugin.plugin_id}-${plugin.version}`;
-    actions.replaceChildren(label);
+    actions.replaceChildren(stateLabel(plugin, state));
   } catch (error) {
-    const webOnly = error.errors?.some((entry) => entry.code === WEB_ONLY_CODE);
-    message.replaceChildren(notice("bad", webOnly ? WEB_ONLY_TEXT : DECISION_FAILED));
-    buttons.forEach((button) => (button.disabled = false));
+    showFailure(plugin, error.errors ?? [], actions, message);
   }
 }
 

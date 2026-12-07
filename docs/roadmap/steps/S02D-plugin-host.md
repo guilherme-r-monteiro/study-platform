@@ -63,21 +63,29 @@ flowchart TB
     man --> same{Same id and version installed?}
     same -->|same content hash| ret[Return the existing entry]
     same -->|other content| conflict[409 version_conflict]
-    same -->|no| copy[Copy to plugins/id/version]
-    copy --> check[run_checks on the copy]
-    check -->|a check failed| reject[Remove the copy; 422 plugin_check_failed, one error per failed check]
-    check -->|all pass| parts{Has a worker entry?}
-    parts -->|yes| wait[Register: awaiting_confirmation; server_parts = worker entry and every file in its folder]
-    parts -->|no| ok[Register: confirmed]
+    same -->|no| copy[Stage a copy]
+    copy --> static[Static checks: manifest, files, license, paths]
+    static -->|a check failed| reject[Remove the copy; 422 plugin_check_failed, one error per failed check]
+    static -->|all pass| parts{Has a worker entry?}
+    parts -->|yes| wait[Register: awaiting_confirmation; no plugin code runs]
+    parts -->|no| check[run_checks on the copy]
+    check -->|a check failed| reject
+    check -->|all pass| ok[Register: confirmed]
+    wait --> confirm[Learner confirms in the web interface]
+    confirm --> late[run_checks on the installed copy, worker checks included]
+    late -->|a check failed| removed[State rejected; remove the folder; 422 plugin_check_failed]
+    late -->|all pass| done[State confirmed; enable_plugin accepts it]
 ```
 
 - A zip entry with an absolute name, `..`, or a link is refused with 422 `schema_violation`.
+- A worker path that is absolute, or that resolves outside the plugin folder, fails `package.files_exist`.
+- `server_parts` = the worker entry and every file in its folder.
 - `content_sha256` is the SHA-256 of the sorted list of `<relative path>\0<file sha256>` lines.
 - The error list of a failed install uses `field` = the check id and `message` = the message of the check, so it equals the kit report.
 
 ### 3.4 Confirmation view
 
-Route `#/paths/plugins`, inside the Path setup section of the shell. `<main data-section="paths">` holds `<section data-testid="plugin-confirmations">`.
+Route `#/paths/plugins`, inside the Path setup section of the shell. `<main data-section="plugins">` holds `<section data-testid="plugin-confirmations">`.
 
 | Element | Content |
 |---|---|
@@ -218,7 +226,7 @@ Scenario: VAL_DEV_S02D_4 The learner confirms a plugin in the web interface on e
 
 ```bash
 for p in desktop phone360 pixel7 iphone14; do
-  run_val.sh VAL_DEV_S02D_4.$p -- "browse.py --val VAL_DEV_S02D_4 --profiles $p --do 'goto:/#/paths/plugins' --do 'expect-visible:[data-testid=plugin-card-val-ing-$p-1.0.0]' --do 'shot:before-$p' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'tap:[data-testid=confirm-val-ing-$p-1.0.0]' --do 'expect-text:[data-testid=plugin-state-val-ing-$p-1.0.0]=confirmed' --do 'check:no-external' --do 'check:console-clean' --do 'shot:after-$p'"
+  run_val.sh VAL_DEV_S02D_4.$p -- "browse.py --val VAL_DEV_S02D_4 --profiles $p --do 'goto:/#/paths/plugins' --do 'expect-visible:[data-testid=\"plugin-card-val-ing-$p-1.0.0\"]' --do 'shot:before-$p' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'tap:[data-testid=\"confirm-val-ing-$p-1.0.0\"]' --do 'expect-text:[data-testid=\"plugin-state-val-ing-$p-1.0.0\"]=confirmed' --do 'check:no-external' --do 'check:console-clean' --do 'shot:after-$p'"
 done
 run_val.sh VAL_DEV_S02D_4.enable -- "for p in desktop phone360 pixel7 iphone14; do test \$(api enable_plugin \"{\\\"subject_id\\\": \\\"$SUBJECT\\\", \\\"path_id\\\": \\\"path-a\\\", \\\"plugin_id\\\": \\\"val-ing-\$p\\\", \\\"major\\\": 1}\") = 200 || exit 1; done"
 ```

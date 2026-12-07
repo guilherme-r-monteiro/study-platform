@@ -8,9 +8,10 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from organon import clock
 from organon.errors import Conflict, ErrorCode, Invalid, PluginCheckFailed
 from organon.kit import MANIFEST_FILE_NAME
+from organon.kit.checks import package
 from organon.kit.manifest import Manifest, ManifestUnreadable, load_manifest
 from organon.kit.pack import archive_names
-from organon.kit.report import CheckStatus, Report
+from organon.kit.report import CheckResult, CheckStatus, Report, check_result, make_report
 from organon.kit.runner import run_checks
 from organon.plugins.index_file import (
     INDEX_LOCK,
@@ -24,6 +25,7 @@ from organon.settings import load_settings
 
 SOURCE_FIELD = "source_path"
 STAGING_PREFIX = ".staging-"
+FILES_CHECK = "package.files_exist"
 
 
 def _refused(message: str) -> Invalid:
@@ -73,7 +75,7 @@ def content_sha256(folder: Path) -> str:
 def server_parts(folder: Path, manifest: Manifest) -> list[str]:
     if manifest.worker is None:
         return []
-    worker_folder = PurePosixPath(manifest.worker).parent
+    worker_folder = PurePosixPath((folder / manifest.worker).resolve().relative_to(folder.resolve())).parent
     return [name for name in archive_names(folder) if PurePosixPath(name).is_relative_to(worker_folder)]
 
 
@@ -91,11 +93,33 @@ def _installed_entry(index: PluginIndex, folder: Path, digest: str) -> IndexEntr
     return entry
 
 
-def _passed_report(folder: Path) -> Report:
-    report = run_checks(folder)
+def _require_passed(report: Report) -> Report:
     if not report.passed:
         raise PluginCheckFailed([(check.id, check.message) for check in report.checks if check.status == CheckStatus.FAILED])
     return report
+
+
+def full_report(folder: Path) -> Report:
+    return _require_passed(run_checks(folder))
+
+
+def _static_results(manifest: Manifest) -> list[CheckResult]:
+    results = package.run(manifest)
+    worker = manifest.worker
+    if worker is None or not (PurePosixPath(worker).is_absolute() or PureWindowsPath(worker).anchor):
+        return results
+    refusal = check_result(FILES_CHECK, [f"worker {worker!r} is not a relative path"])
+    return [refusal if result.id == FILES_CHECK else result for result in results]
+
+
+def _install_report(folder: Path) -> Report:
+    try:
+        manifest = load_manifest(folder)
+    except ManifestUnreadable:
+        return full_report(folder)
+    names = (manifest.text(name) for name in ("id", "version", "kind", "contract"))
+    static = _require_passed(make_report(*names, _static_results(manifest)))
+    return static if manifest.worker else full_report(folder)
 
 
 def _new_entry(folder: Path, report: Report, digest: str) -> IndexEntry:
@@ -121,7 +145,7 @@ def _register_copy(index: PluginIndex, staged: Path) -> IndexEntry:
     existing = _installed_entry(index, staged, digest)
     if existing is not None:
         return existing
-    entry = _new_entry(staged, _passed_report(staged), digest)
+    entry = _new_entry(staged, _install_report(staged), digest)
     target = index.folder(entry)
     shutil.rmtree(target, ignore_errors=True)
     target.parent.mkdir(parents=True, exist_ok=True)

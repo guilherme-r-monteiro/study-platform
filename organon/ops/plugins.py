@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from organon import clock
 from organon.api.registry import OpContext, operation
-from organon.errors import Conflict, ErrorCode, NotFound
+from organon.errors import Conflict, ErrorCode, NotFound, PluginCheckFailed
 from organon.kit.manifest import ManifestUnreadable, PluginKind, load_manifest
 from organon.kit.report import CheckStatus
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
@@ -18,7 +18,7 @@ from organon.plugins.core import (
     require_path,
 )
 from organon.plugins.index_file import INDEX_LOCK, IndexEntry, InstallReport, PluginIndex, PluginState
-from organon.plugins.install import install
+from organon.plugins.install import full_report, install
 from organon.store.paths import path_database
 from organon.store.registry_file import RegistryFile, SubjectKind
 
@@ -108,6 +108,28 @@ def install_plugin(body: InstallPluginInput, context: OpContext) -> InstallPlugi
     )
 
 
+def _reject(index: PluginIndex, entry: IndexEntry) -> None:
+    index.put(entry.model_copy(update={"state": PluginState.REJECTED}))
+    folder = index.folder(entry)
+    shutil.rmtree(folder, ignore_errors=True)
+    if not any(folder.parent.iterdir()):
+        folder.parent.rmdir()
+
+
+def _confirm(index: PluginIndex, entry: IndexEntry) -> None:
+    try:
+        report = full_report(index.folder(entry))
+    except PluginCheckFailed:
+        _reject(index, entry)
+        raise
+    confirmed = {
+        "state": PluginState.CONFIRMED,
+        "confirmed_at": clock.now(),
+        "report": InstallReport(checks=report.checks),
+    }
+    index.put(entry.model_copy(update=confirmed))
+
+
 @operation("confirm_plugin", who={"web"}, writes=True, web_confirmation=True)
 def confirm_plugin(body: ConfirmPluginInput, context: OpContext) -> ConfirmPluginOutput:
     index = PluginIndex(context.settings.home)
@@ -119,13 +141,9 @@ def confirm_plugin(body: ConfirmPluginInput, context: OpContext) -> ConfirmPlugi
             message = f"{entry.plugin_id} {entry.version} is {entry.state}"
             raise Conflict(ErrorCode.VERSION_CONFLICT, message, "version")
         if body.decision == Decision.REJECT:
-            index.put(entry.model_copy(update={"state": PluginState.REJECTED}))
-            folder = index.folder(entry)
-            shutil.rmtree(folder, ignore_errors=True)
-            if not any(folder.parent.iterdir()):
-                folder.parent.rmdir()
+            _reject(index, entry)
             return ConfirmPluginOutput(state=PluginState.REJECTED)
-        index.put(entry.model_copy(update={"state": PluginState.CONFIRMED, "confirmed_at": clock.now()}))
+        _confirm(index, entry)
     return ConfirmPluginOutput(state=PluginState.CONFIRMED)
 
 

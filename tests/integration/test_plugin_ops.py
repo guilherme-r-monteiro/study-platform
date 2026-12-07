@@ -118,3 +118,33 @@ def test_duplicate_path_row_is_409(client: TestClient) -> None:
     subject_id = _seed_paths(client)
     body = {"subject_id": subject_id, "path_id": "path-a", "title": "again"}
     assert _call(client, "_test/create_path_row", body)[0] == 409
+
+
+def _marked_source(tmp_path: Path, plugin_id: str) -> Path:
+    source = new_plugin(PluginKind.INGESTOR, plugin_id, tmp_path / "sources")
+    script = source / "worker" / "main.py"
+    marker = str(tmp_path / "ran")
+    script.write_text(f"open({marker!r}, 'w').close()\n{script.read_text(encoding='utf-8')}", encoding="utf-8")
+    return source
+
+
+def test_worker_checks_run_after_confirmation(client: TestClient, tmp_path: Path, origin: dict) -> None:
+    source = _marked_source(tmp_path, "later")
+    assert _call(client, "install_plugin", {"source_path": str(source)})[0] == 200
+    assert not (tmp_path / "ran").exists()
+    assert _call(client, "confirm_plugin", _confirm("later"), origin) == (200, {"state": "confirmed"})
+    assert (tmp_path / "ran").exists()
+    assert _call(client, "list_plugins", {})[1]["plugins"][0]["passed_checks"] > 4
+
+
+def test_failed_worker_check_at_confirm_rejects(
+    client: TestClient, tmp_path: Path, origin: dict, test_settings: Settings
+) -> None:
+    source = _marked_source(tmp_path, "broken")
+    (source / "worker" / "main.py").write_text("raise SystemExit(1)", encoding="utf-8")
+    assert _call(client, "install_plugin", {"source_path": str(source)})[0] == 200
+    status, body = _call(client, "confirm_plugin", _confirm("broken"), origin)
+    assert status == 422
+    assert "worker.health" in [error["field"] for error in body["errors"]]
+    assert _call(client, "list_plugins", {})[1]["plugins"][0]["state"] == "rejected"
+    assert not (test_settings.home / "plugins" / "broken").exists()
