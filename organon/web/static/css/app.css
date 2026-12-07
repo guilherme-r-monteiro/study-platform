@@ -2410,7 +2410,7 @@ a.small,
 
 .offline-banner {
   position: sticky;
-  top: 0;
+  top: 56px;
   z-index: 15;
   margin: var(--s-3) var(--s-4) 0;
 }
@@ -2421,4 +2421,23 @@ a.small,
 
 .empty-actions {
   margin-top: var(--s-3);
+}
+
+.topbar-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+@media (min-width: 600px) {
+  .offline-banner {
+    top: 0;
+  }
 }

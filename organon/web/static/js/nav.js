@@ -43,6 +43,7 @@ const SIDEBAR_GROUPS = [
 const PHONE_BAR = ["today", "review", "practice", "progress"];
 const PHONE_SHEET = ["listen", "plan", "corpus", "paths"];
 const SHEET_ID = "more-sheet";
+const TOPBAR_MENU = "[data-testid=topbar-menu]";
 
 function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -172,13 +173,18 @@ export function startNav(nav) {
 
   query.addEventListener("change", build);
   document.addEventListener("click", (event) => {
-    if (!nav.contains(event.target)) {
+    if (!nav.contains(event.target) && !event.target.closest(TOPBAR_MENU)) {
       closeSheet();
     }
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeSheet();
+    }
+  });
+  document.querySelector(TOPBAR_MENU).addEventListener("click", () => {
+    if (!query.matches) {
+      toggleSheet();
     }
   });
   build();

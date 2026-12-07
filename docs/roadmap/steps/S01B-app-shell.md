@@ -241,6 +241,21 @@ run_val.sh VAL_DEV_S01B_7 -- "browse.py --val VAL_DEV_S01B_7 --do goto:/#/today 
 
 Pass condition: exit 0 and four screenshots `offline-<profile>.png`.
 
+```gherkin
+Scenario: VAL_DEV_S01B_8 The phone top bar of the design shows on the phone and not on the computer
+  # covers: SYS_STUDY_PhoneLayout
+  Given the shell is open
+  When the verifier opens it at the phone and the computer profiles
+  Then the top bar with the brand and the menu button shows at phone width and is hidden at computer width
+```
+
+```bash
+run_val.sh VAL_DEV_S01B_8.1 -- "browse.py --val VAL_DEV_S01B_8 --profiles phone360,pixel7,iphone14 --do goto:/#/today --do expect-visible:[data-testid=topbar] --do expect-visible:[data-testid=topbar-menu] --do check:touch-targets --do shot:topbar"
+run_val.sh VAL_DEV_S01B_8.2 -- "browse.py --val VAL_DEV_S01B_8 --profiles desktop --do goto:/#/today --do expect-hidden:[data-testid=topbar]"
+```
+
+Pass condition: each command exits 0.
+
 ## 8. Out of scope
 
 - The content of each section: later steps fill them (S03E Corpus, S04B Watch, S06C Path setup and Source link, S07D Today, Read, Review and Item, and so on).

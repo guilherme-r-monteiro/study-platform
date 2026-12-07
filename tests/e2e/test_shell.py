@@ -110,3 +110,17 @@ def test_api_error_has_errors_list(computer_page: Page, base_url: str) -> None:
     failure = computer_page.evaluate(API_ERROR_SCRIPT)
     assert failure["status"] == 422
     assert failure["errors"]
+
+
+def test_topbar_shows_on_phone_and_hides_on_computer(phone_page: Page, computer_page: Page, base_url: str) -> None:
+    _open(phone_page, base_url, "today")
+    _open(computer_page, base_url, "today")
+    expect(phone_page.locator("[data-testid=topbar]")).to_be_visible()
+    expect(phone_page.locator("[data-testid=topbar]")).to_contain_text("Organon")
+    expect(computer_page.locator("[data-testid=topbar]")).to_be_hidden()
+
+
+def test_topbar_menu_opens_the_more_sheet(phone_page: Page, base_url: str) -> None:
+    _open(phone_page, base_url, "today")
+    phone_page.tap("[data-testid=topbar-menu]")
+    expect(phone_page.locator("#more-sheet")).to_be_visible()
