@@ -31,6 +31,20 @@ class RegistryDocument(BaseModel):
     active: ActivePath | None = None
 
 
+def write_atomically(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.stem}-", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
 class RegistryFile:
     def __init__(self, home: Path) -> None:
         self.path = home / REGISTRY_NAME
@@ -58,14 +72,4 @@ class RegistryFile:
         return RegistryDocument.model_validate_json(self.path.read_text(encoding="utf-8"))
 
     def _write(self, document: RegistryDocument) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(dir=self.path.parent, prefix=".registry-", suffix=".tmp")
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as stream:
-                stream.write(document.model_dump_json(indent=2))
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
-        except BaseException:
-            Path(temporary).unlink(missing_ok=True)
-            raise
+        write_atomically(self.path, document.model_dump_json(indent=2))
