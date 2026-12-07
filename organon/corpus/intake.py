@@ -13,6 +13,7 @@ from pydantic import BaseModel, JsonValue
 
 from organon import clock
 from organon.corpus.ingest_entry import ingest_source
+from organon.corpus.media_download import fetch_media_page
 from organon.corpus.models import (
     AddSourceIn,
     AddSourceOut,
@@ -52,6 +53,8 @@ CONTENT_TYPE_EXTENSIONS = {
     "text/plain": "txt",
 }
 COURSE_TYPE = SourceType.COURSE
+MEDIA_TYPES = (SourceType.AUDIO, SourceType.VIDEO)
+MEDIA_PAGE_CONTENT_TYPE = "text/html"
 
 
 class AddSourceJobArgs(BaseModel):
@@ -89,12 +92,15 @@ def check_file(file_path: str) -> Path:
     return path
 
 
+def _media_type_of(content_type: str | None) -> str:
+    return (content_type or "").split(";")[0].strip().lower()
+
+
 def choose_extension(name: str, content_type: str | None) -> str:
     suffix = Path(name).suffix.lower().lstrip(".")
     if suffix.isalnum() and len(suffix) <= EXTENSION_PATTERN_MAX:
         return suffix
-    media_type = (content_type or "").split(";")[0].strip().lower()
-    return CONTENT_TYPE_EXTENSIONS.get(media_type, DEFAULT_EXTENSION)
+    return CONTENT_TYPE_EXTENSIONS.get(_media_type_of(content_type), DEFAULT_EXTENSION)
 
 
 def _new_source_id() -> str:
@@ -248,12 +254,20 @@ def _stage_local(path: Path, raw_dir: Path) -> StagedFile:
     return StagedFile(staged, sha256, size, choose_extension(path.name, None))
 
 
-def _stage_url(url: str, raw_dir: Path) -> StagedFile:
+def _stage_media_page(url: str, raw_dir: Path) -> StagedFile:
+    with tempfile.TemporaryDirectory(dir=raw_dir, prefix=STAGING_PREFIX) as download_dir:
+        return _stage_local(fetch_media_page(url, Path(download_dir)), raw_dir)
+
+
+def _stage_url(url: str, raw_dir: Path, source_type: str) -> StagedFile:
     try:
         with httpx.stream("GET", url, follow_redirects=True, timeout=DOWNLOAD_TIMEOUT_S) as response:
             if response.status_code >= 400:
                 raise DownloadFailed(f"HTTP {response.status_code} for {url}")
-            extension = choose_extension(urlparse(url).path, response.headers.get("content-type"))
+            content_type = response.headers.get("content-type")
+            if source_type in MEDIA_TYPES and _media_type_of(content_type) == MEDIA_PAGE_CONTENT_TYPE:
+                return _stage_media_page(url, raw_dir)
+            extension = choose_extension(urlparse(url).path, content_type)
             staged, sha256, size = _write_chunks(response.iter_bytes(CHUNK_BYTES), raw_dir)
     except httpx.HTTPError as error:
         raise DownloadFailed(f"{type(error).__name__}: {error} for {url}") from error
@@ -262,7 +276,7 @@ def _stage_url(url: str, raw_dir: Path) -> StagedFile:
 
 def _stage(row: sqlite3.Row, raw_dir: Path) -> StagedFile:
     if row["origin_url"] is not None:
-        return _stage_url(row["origin_url"], raw_dir)
+        return _stage_url(row["origin_url"], raw_dir, row["type"])
     return _stage_local(Path(row["origin_path"]), raw_dir)
 
 

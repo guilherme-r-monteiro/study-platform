@@ -1,0 +1,2 @@
+{"kind": "unit", "ref": "u0", "parent_ref": null, "ordinal": 0, "title": "ten-seconds", "structure_origin": "page_range", "locator_start": {"start_s": 0.0, "end_s": 10.0}, "locator_end": {"start_s": 0.0, "end_s": 10.0}}
+{"kind": "passage", "unit_ref": "u0", "ordinal": 0, "text": "This is the first sentence. This is the second sentence.", "locator": {"start_s": 0.0, "end_s": 10.0}, "ocr": false}
