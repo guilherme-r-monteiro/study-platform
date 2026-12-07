@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "spanish-travel",
+  "title": "Spanish",
+  "goal": "travel",
+  "deadline": "2027-02-05",
+  "time_target": {
+    "valid_from": "2026-12-01",
+    "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}
+  },
+  "desired_retention": 0.9,
+  "units": ["u-a", "u-b"],
+  "groups": [{"group_id": "g-ser-estar", "kind": "confusable", "member_kind": "unit", "members": ["u-a", "u-b"]}],
+  "voice": {"voice": "ef_dora", "language": "es"}
+}

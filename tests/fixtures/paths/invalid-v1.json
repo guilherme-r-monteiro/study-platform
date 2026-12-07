@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "bad-path",
+  "title": "Bad",
+  "desired_retention": 0.99,
+  "time_target": {
+    "valid_from": "2026-12-01",
+    "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}
+  },
+  "units": ["u-a", "u-does-not-exist", "u-parent"]
+}

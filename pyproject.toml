@@ -38,4 +38,4 @@ organon = "organon.cli:app"
 include = ["organon*"]
 
 [tool.setuptools.package-data]
-organon = ["web/static/**/*", "store/migrations/*.sql", "legacy/migrations/*.sql"]
+organon = ["web/static/**/*", "store/migrations/*.sql", "legacy/migrations/*.sql", "paths/schemas/*.json"]
