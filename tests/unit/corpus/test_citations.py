@@ -31,14 +31,14 @@ def test_short_quote_never_matches() -> None:
 
 
 def test_position_maps_back_to_original_offsets() -> None:
-    passage = "Un café en la  Mancha, sin prisa"
+    passage = "Un cafe\u0301 en la  Mancha, sin prisa"
     check = check_quote(passage, "en la mancha")
     assert check.position == passage.index("en la")
     assert check.best_match_text == "en la  Mancha"
 
 
 def test_match_that_ends_on_an_accent_keeps_the_combining_mark() -> None:
-    assert check_quote("Tomamos un café solo", "mos un cafe").best_match_text == "mos un café"
+    assert check_quote("Tomamos un cafe\u0301 solo", "mos un cafe").best_match_text == "mos un cafe\u0301"
 
 
 def test_passage_shorter_than_the_quote_is_one_window() -> None:
