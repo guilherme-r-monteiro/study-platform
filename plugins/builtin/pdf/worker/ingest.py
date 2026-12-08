@@ -19,7 +19,7 @@ from headings import Heading, find_headings, text_lines
 from labels import edge_lines, line_key, noise_keys, page_label
 from layout import page_texts
 from ocr import OcrFailed, ocr_missing, run_ocr
-from organon_worker import WorkerMethodError, register
+from organon_worker import WorkerMethodError, register, report_progress
 
 pymupdf.set_messages(stream=sys.stderr)
 
@@ -292,7 +292,7 @@ def _layer_pages(path: Path, labels: dict[int, str | None]) -> list[Page]:
 def _extracted_pages(doc: pymupdf.Document, raw_path: str, labels: dict[int, str | None]) -> list[Page]:
     plain = {index + 1: page.get_text("text") for index, page in enumerate(doc)}
     try:
-        recognized = ocr_missing(plain, partial(run_ocr, raw_path))
+        recognized = ocr_missing(plain, partial(run_ocr, raw_path, on_batch=report_progress))
     except OcrFailed as error:
         raise WorkerMethodError("ocr_failed", str(error)) from error
     markdown = page_texts(doc)

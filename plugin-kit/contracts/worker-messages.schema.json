@@ -11,6 +11,9 @@
     },
     {
       "$ref": "#/$defs/error_reply"
+    },
+    {
+      "$ref": "#/$defs/progress_message"
     }
   ],
   "$defs": {
@@ -90,6 +93,40 @@
             },
             "message": {
               "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "progress_message": {
+      "type": "object",
+      "required": [
+        "id",
+        "progress"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "progress": {
+          "type": "object",
+          "required": [
+            "done",
+            "total"
+          ],
+          "properties": {
+            "done": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "additionalProperties": false

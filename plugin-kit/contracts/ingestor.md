@@ -34,6 +34,7 @@ The worker protocol is in [worker-messages.schema.json](worker-messages.schema.j
 |---|---|
 | Request | `{"id", "method", "params"}` |
 | Reply | `{"id", "result"}` or `{"id", "error": {"code", "message"}}` |
+| Progress | `{"id", "progress": {"done", "total"}}`, optional, before the reply. A larger `done` starts the time limit again; one call never takes more than 12 hours. Send it with `report_progress(done, total)` |
 | `health` | Params `{}`; result `{"status": "ok"}`. The library answers it |
 | `ingest` | Params `{"raw_path", "source", "params", "out_path"}`; result `{"lines": n, "ingestor_version"}` |
 

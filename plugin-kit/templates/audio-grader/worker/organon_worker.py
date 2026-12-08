@@ -5,6 +5,7 @@ import sys
 import traceback
 from collections.abc import Callable
 from pathlib import Path
+from typing import TextIO
 
 HEALTH_METHOD = "health"
 INGEST_METHOD = "ingest"
@@ -15,6 +16,8 @@ Handler = Callable[[Params], object]
 
 _handlers: dict[str, Handler] = {}
 _loop_state = {"scheduled": False, "ran": False}
+_request: dict[str, object] = {"id": None}
+_protocol: list[TextIO] = []
 
 
 class WorkerMethodError(Exception):
@@ -31,14 +34,23 @@ def register(method: str, fn: Handler) -> None:
         atexit.register(_run_once)
 
 
+def report_progress(done: int, total: int) -> None:
+    if _protocol:
+        _send({"id": _request["id"], "progress": {"done": done, "total": total}})
+
+
 def run() -> None:
     _loop_state["ran"] = True
-    protocol_out = sys.stdout
+    _protocol.append(sys.stdout)
     sys.stdout = sys.stderr
     for raw in sys.stdin:
         if raw.strip():
-            protocol_out.write(json.dumps(_reply_to(raw), ensure_ascii=False) + "\n")
-            protocol_out.flush()
+            _send(_reply_to(raw))
+
+
+def _send(message: dict[str, object]) -> None:
+    _protocol[0].write(json.dumps(message, ensure_ascii=False) + "\n")
+    _protocol[0].flush()
 
 
 def _run_once() -> None:
@@ -53,7 +65,7 @@ def _reply_to(raw: str) -> dict[str, object]:
         return _error_reply(None, "bad_request", f"request is not JSON: {error}")
     if not isinstance(request, dict):
         return _error_reply(None, "bad_request", "request is not a JSON object")
-    request_id = request.get("id")
+    request_id = _request["id"] = request.get("id")
     params = request.get("params") or {}
     try:
         return {"id": request_id, "result": _dispatch(str(request.get("method")), params)}
