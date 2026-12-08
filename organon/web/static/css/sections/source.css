@@ -1,0 +1,9 @@
+.source-heading {
+  overflow-wrap: anywhere;
+}
+
+[data-testid="source-unit-text"] mark {
+  background: var(--warn-soft);
+  color: inherit;
+  border-bottom: 2px solid var(--warn);
+}
