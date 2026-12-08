@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pymupdf
 from matplotlib import mathtext, rc_context
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "tests" / "fixtures" / "formulas" / "formulas.pdf"
@@ -21,7 +22,7 @@ FORMULA_FONT = "cm"
 FORMULA_SIZE = 20.0
 POINTS_PER_INCH = 72.0
 DRAWING_WIDTH = 300.0
-DRAWING_HEIGHT = 200.0
+DRAWING_PADDING = 8
 CAPTION = "Figura 1. Tres cajas y dos flechas"
 
 
@@ -79,6 +80,17 @@ def _formula_png(latex: str) -> bytes:
     return buffer.getvalue()
 
 
+def _drawing_without_margins() -> bytes:
+    image = Image.open(DRAWING).convert("RGB")
+    left, top, right, bottom = ImageChops.invert(image.convert("L")).getbbox()
+    cropped = image.crop(
+        (left - DRAWING_PADDING, top - DRAWING_PADDING, right + DRAWING_PADDING, bottom + DRAWING_PADDING)
+    )
+    buffer = io.BytesIO()
+    cropped.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
 def _centered(width: float, top: float, height: float) -> pymupdf.Rect:
     left = (PAGE_WIDTH - width) / 2
     return pymupdf.Rect(left, top, left + width, top + height)
@@ -100,8 +112,10 @@ def _draw(page: pymupdf.Page, block: Block, top: float) -> float:
         width, height = pixels.width * scale, pixels.height * scale
         page.insert_image(_centered(width, top, height), stream=image)
         return top + height + GAP
-    area = _centered(DRAWING_WIDTH, top, DRAWING_HEIGHT)
-    page.insert_image(area, filename=DRAWING)
+    drawing = _drawing_without_margins()
+    pixels = pymupdf.Pixmap(drawing)
+    area = _centered(DRAWING_WIDTH, top, DRAWING_WIDTH * pixels.height / pixels.width)
+    page.insert_image(area, stream=drawing)
     page.insert_text((area.x0, area.y1 + LINE_HEIGHT), block.caption, fontname=BODY_FONT, fontsize=BODY_SIZE)
     return area.y1 + LINE_HEIGHT + GAP
 
