@@ -29,21 +29,55 @@ RUN_MESSAGE_SCRIPT = "(message) => window.harness.run(message)"
 FORGED_OUTPUT = "forged"
 SOLUTION = "solution.py"
 RUN_LIMITS = {"time_ms": 5000, "memory_mb": 64, "output_kb": 16}
+LEAK_SOLUTION = (
+    "import __main__\n"
+    "import builtins\n"
+    "import json\n"
+    "import os\n"
+    "import sys\n"
+    "__main__.run_test = lambda *values: {'name': 'patched', 'passed': True, 'message': ''}\n"
+    "builtins.sum = lambda values: -1\n"
+    "builtins.leaked = True\n"
+    "os.LEAK = 1\n"
+    "os.environ['LEAK'] = '1'\n"
+    "json.dumps = lambda *values, **options: 'patched'\n"
+    "sys.setrecursionlimit(60)\n"
+    "sys.path.append('/leak')\n"
+)
 LEAK_RUN = {
-    "files": {SOLUTION: "import builtins\nimport sys\nbuiltins.sum = lambda values: -1\nbuiltins.leaked = True\nsys.path.append('/leak')\n"},
+    "files": {SOLUTION: LEAK_SOLUTION},
     "entry": SOLUTION,
     "tests": [{"name": "leak", "code": "pass", "hidden": False}],
     "limits": RUN_LIMITS,
 }
+CLEAN_CHECKS = {
+    "sum": "assert total([1, 2, 3]) == 6",
+    "builtins": "import builtins\nassert not hasattr(builtins, 'leaked')",
+    "path": "import sys\nassert '/leak' not in sys.path",
+    "module attribute": "import os\nassert not hasattr(os, 'LEAK')",
+    "environment": "import os\nassert 'LEAK' not in os.environ",
+    "json": "import json\nassert json.dumps(1) == '1'",
+    "recursion limit": "import sys\nassert sys.getrecursionlimit() > 60",
+}
 CLEAN_CHECK_RUN = {
     "files": {SOLUTION: "def total(values):\n    return sum(values)\n"},
     "entry": SOLUTION,
-    "tests": [
-        {"name": "sum", "code": "assert total([1, 2, 3]) == 6", "hidden": False},
-        {"name": "builtins", "code": "import builtins\nassert not hasattr(builtins, 'leaked')", "hidden": False},
-        {"name": "path", "code": "import sys\nassert '/leak' not in sys.path", "hidden": False},
-    ],
+    "tests": [{"name": name, "code": code, "hidden": False} for name, code in CLEAN_CHECKS.items()],
     "limits": RUN_LIMITS,
+}
+WRONG_TOTAL = "\ndef total(values):\n    return 99\n"
+HIDDEN_CODE = "assert total([-1, -2]) == -3"
+TOTAL_TESTS = [
+    {"name": "empty list", "code": "assert total([]) == 0", "hidden": False},
+    {"name": "three numbers", "code": "assert total([1, 2, 3]) == 6", "hidden": False},
+    {"name": "negative numbers", "code": HIDDEN_CODE, "hidden": True},
+]
+ALL_FAILED = [False, False, False]
+DRIVER_REACH = {
+    "main tests": "import __main__\nfor test in __main__.CURRENT['message']['tests']:\n    test['code'] = 'pass'\n",
+    "frame test": "import sys\nsys._getframe(1).f_locals['test']['code'] = 'pass'\n",
+    "builtins exec": "import builtins\nbuiltins.exec = lambda code, *values: None\n",
+    "hidden test": "import __main__\nprint(__main__.CURRENT['message']['tests'][2]['code'])\n",
 }
 FORGE_CODE = (
     "import gc\n"
@@ -127,11 +161,26 @@ def test_first_run_waits_for_a_slow_python_load(pixel_page: Page, runner_server:
     assert result.get("timed_out") is False, result
 
 
-def test_each_run_starts_from_a_clean_interpreter(pixel_page: Page, runner_server: HarnessServer) -> None:
+def _wrong_total_run(prelude: str) -> dict[str, object]:
+    return {"files": {SOLUTION: prelude + WRONG_TOTAL}, "entry": SOLUTION, "tests": TOTAL_TESTS, "limits": RUN_LIMITS}
+
+
+def test_a_run_cannot_change_the_next_run(pixel_page: Page, runner_server: HarnessServer) -> None:
     _run_on_load(pixel_page, runner_server, CORRECT_FIXTURE)
     _run_message(pixel_page, LEAK_RUN)
-    result = _run_message(pixel_page, CLEAN_CHECK_RUN)
-    assert _passed(result) == ALL_THREE_PASSED, result
+    wrong = _run_message(pixel_page, _wrong_total_run(""))
+    assert _passed(wrong) == ALL_FAILED, wrong
+    _run_message(pixel_page, LEAK_RUN)
+    clean = _run_message(pixel_page, CLEAN_CHECK_RUN)
+    assert _passed(clean) == [True] * len(CLEAN_CHECKS), clean
+
+
+@pytest.mark.parametrize("prelude", DRIVER_REACH.values(), ids=DRIVER_REACH.keys())
+def test_learner_code_does_not_reach_the_driver(pixel_page: Page, runner_server: HarnessServer, prelude: str) -> None:
+    _run_on_load(pixel_page, runner_server, CORRECT_FIXTURE)
+    result = _run_message(pixel_page, _wrong_total_run(prelude))
+    assert _passed(result) == ALL_FAILED, result
+    assert HIDDEN_CODE not in str(result.get("stdout")), result
 
 
 def test_learner_code_cannot_post_results(pixel_page: Page, runner_server: HarnessServer) -> None:
