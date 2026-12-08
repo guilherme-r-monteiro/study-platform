@@ -65,13 +65,24 @@ tests/e2e/test_corpus_section.py
 
 ## 7. VALs
 
-Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S03E`, then `serve.sh start`, and SEED_SUBJECT and SEED_CORPUS of [protocol §7.3](../verification-protocol.md#73-seeds) saved as `$WORK/seed_subject.json` and `$WORK/seed_corpus.json`:
+Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S03E`.
+The Corpus section shows the active subject, so these VALs run on a server with an empty data home.
+The seed is SEED_SUBJECT and SEED_CORPUS of [protocol §7.3](../verification-protocol.md#73-seeds) with `leaf_min_words` 50, because the fixture oracle counts the leaves at that size (as in S03B):
 
 ```bash
-apiseq.py $WORK/seed_subject.json --vars $EVIDENCE/vars.json
-apiseq.py $WORK/seed_corpus.json --vars $EVIDENCE/vars.json
-SRC=$(jq -r .source $EVIDENCE/vars.json)
-LEAVES=$(jq .leaf_count tests/fixtures/corpus/expected/es-quijote-md.json)
+serve.sh stop
+export MAIN_HOME=$ORGANON_HOME ORGANON_HOME=$WORK/home-s03e
+serve.sh start
+cat > "$WORK/seed_s03e.json" <<'JSON'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}},
+  {"op": "update_corpus_params", "body": {"subject_id": "${subject}", "leaf_min_words": 50}},
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300}
+]}
+JSON
+apiseq.py "$WORK/seed_s03e.json" --vars "$EVIDENCE/vars.json"
+export LEAVES=$(jq .leaf_count tests/fixtures/corpus/expected/es-quijote-md.json)
 ```
 
 ```gherkin
@@ -143,7 +154,13 @@ run_val.sh VAL_DEV_S03E_4 -- "python -m pytest -q tests testes"
 
 Pass condition: exit 0.
 
-After the last VAL: `serve.sh stop`.
+After the last VAL, start the server again on the first data home, for the steps that follow:
+
+```bash
+serve.sh stop
+export ORGANON_HOME=$MAIN_HOME
+serve.sh start
+```
 
 ## 8. Out of scope
 

@@ -2441,3 +2441,74 @@ a.small,
     top: 0;
   }
 }
+
+.source-title {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-head:has(> .source-title) {
+  justify-content: flex-start;
+}
+
+.origin {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.origin dd {
+  margin: 0;
+}
+
+.origin-link,
+.unit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+
+.tree ul {
+  margin-left: 0;
+  padding-left: var(--space-3);
+}
+
+.tree summary {
+  min-height: var(--touch-min);
+  overflow-wrap: anywhere;
+}
+
+.tree summary::before {
+  content: "▸";
+  color: var(--text-3);
+}
+
+.tree details[open] > summary::before {
+  content: "▾";
+}
+
+.tree .leaf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.leaf-row .grow {
+  flex-basis: 8rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .tree ul ul ul ul ul ul ul {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
