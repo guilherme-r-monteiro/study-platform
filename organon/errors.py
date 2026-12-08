@@ -41,6 +41,9 @@ class ErrorCode(StrEnum):
     NO_INGESTOR_FOR_TYPE = "no_ingestor_for_type"
     INVALID_EDIT = "invalid_edit"
     INGEST_FAILED = "ingest_failed"
+    NOT_LEAF_UNIT = "not_leaf_unit"
+    UNKNOWN_ITEM = "unknown_item"
+    UNKNOWN_SCHEMA_VERSION = "unknown_schema_version"
 
 
 @dataclass(frozen=True)
