@@ -1,0 +1,17 @@
+{
+  "body": {
+    "prompt": "Temperature?",
+    "unit": "degC"
+  },
+  "answer": {
+    "value": 20,
+    "unit": "degC",
+    "tolerance": {
+      "abs": 0.01
+    }
+  },
+  "input": {
+    "value": "68 degF"
+  },
+  "expected_score": 1.0
+}

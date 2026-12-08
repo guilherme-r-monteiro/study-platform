@@ -1,0 +1,142 @@
+[
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m"
+    },
+    "given": {
+      "value": "2.5 km"
+    },
+    "score": 1,
+    "feedback_contains": "Correct: 2500 m."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m"
+    },
+    "given": {
+      "value": "2,5 km"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m",
+      "tolerance": {
+        "abs": 50
+      }
+    },
+    "given": {
+      "value": "2600 m"
+    },
+    "score": 0,
+    "feedback_contains": "Expected 2500 m"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m",
+      "tolerance": {
+        "abs": 50
+      }
+    },
+    "given": {
+      "value": "2540 m"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Gravity?",
+      "unit": "m/s**2"
+    },
+    "answer": {
+      "value": 9.81,
+      "unit": "m/s**2",
+      "tolerance": {
+        "rel": 0.02
+      }
+    },
+    "given": {
+      "value": "9.7 m/s^2"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m"
+    },
+    "given": {
+      "value": "3 kg"
+    },
+    "score": 0,
+    "feedback_contains": "cannot convert"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Distance?",
+      "unit": "m"
+    },
+    "answer": {
+      "value": 2500,
+      "unit": "m"
+    },
+    "given": {
+      "value": "abc"
+    },
+    "score": 0,
+    "feedback_contains": "not a number"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Temperature?",
+      "unit": "degC"
+    },
+    "answer": {
+      "value": 20,
+      "unit": "degC",
+      "tolerance": {
+        "abs": 0.01
+      }
+    },
+    "given": {
+      "value": "68 degF"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  }
+]

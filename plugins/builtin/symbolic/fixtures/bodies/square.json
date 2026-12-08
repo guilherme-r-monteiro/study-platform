@@ -1,0 +1,6 @@
+{
+  "prompt": "Write x**2 + 2x + 1 as a square.",
+  "variables": [
+    "x"
+  ]
+}

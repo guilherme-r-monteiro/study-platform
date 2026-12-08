@@ -1,0 +1,16 @@
+{
+  "body": {
+    "prompt": "Simplify.",
+    "variables": [
+      "x"
+    ]
+  },
+  "answer": {
+    "expression": "x + 1"
+  },
+  "input": {
+    "expression": "y + 1"
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "not a readable expression"
+}

@@ -26,6 +26,8 @@ A `given` that does not fit its recipe raises `GradeInputError` with the name of
 | `choice` | `{"correct": [index]}` | `{"selected": [index]}` | One correct index: 1 or 0. More: `max(0, (hits - wrong picks) / len(correct))` |
 | `set` | `{"values": [str]}` | `{"values": [str]}` | `|A ∩ G| / |A ∪ G|` after normalize. 1 when both are empty |
 | `text` | `{"accepted": [str]}` | `{"text": str}` | 1 on a normalized match, or when `params.similarity` is met by `difflib.SequenceMatcher`. Else 0 |
+| `numeric` | `{"value": number, "unit": str, "tolerance"?: {"abs"?, "rel"?}}` | `{"value": str}`, a number with an optional unit | 1 when the value is in the tolerance after conversion to the unit of the answer, else 0. A value with no unit takes `body.unit` |
+| `symbolic` | `{"expression": str, "form"?: "any", "expanded" or "factored"}` | `{"expression": str}` | 1 when SymPy finds the expression equivalent, with the symbols of `body.variables` only, and in the required form. Else 0. The check stops after 2 s |
 | `order` | `{"lines": [{"id", "indent"}]}` | `{"lines": [{"id", "indent"}]}` | Longest common subsequence ÷ the longer list |
 | `regions` | `{"regions": [{"label", "box": [x0, y0, x1, y1]}]}` | `{"marks": [{"label", "point": [x, y]}]}` | Matched regions ÷ the larger count. One mark matches one region |
 | `tests` | `{"tests": [{"name", "hidden"}]}` | `{"result": <code-runner result>}` | Passed tests ÷ tests. `timed_out` or `memory_exceeded` gives 0. Feedback shows hidden tests only as a count |
@@ -34,7 +36,7 @@ A `given` that does not fit its recipe raises `GradeInputError` with the name of
 | `rubric` | `{"criteria": [{"id", "weight", "levels": [{"level", "points"}]}]}` | `{"levels": {"<criterion id>": "<level>"}}` | `Σ weight × points ÷ max points` ÷ `Σ weight`. A missing criterion gives 0 |
 | `self` | `{}` | `{"rating": 1 to 4}` | `(rating - 1) / 3` |
 
-`numeric` and `symbolic` come with step S14A.
+For `numeric` and `symbolic`, the kit reports one check `grade.fixtures_match:<fixture name>` per grade fixture.
 
 ## Score to rating
 

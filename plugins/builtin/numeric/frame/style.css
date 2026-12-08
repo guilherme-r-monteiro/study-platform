@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+a {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+button {
+  padding: 0 16px;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+p,
+.text {
+  white-space: pre-wrap;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.options button {
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[aria-pressed="true"] {
+  outline: 3px solid Highlight;
+  font-weight: 600;
+}
+
+[aria-invalid="true"] {
+  outline: 3px dashed Mark;
+  text-decoration: line-through;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.row input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}

@@ -1,0 +1,16 @@
+{
+  "body": {
+    "prompt": "Simplify.",
+    "variables": [
+      "x"
+    ]
+  },
+  "answer": {
+    "expression": "x**2 + 2*x + 1"
+  },
+  "input": {
+    "expression": "(x+1)^2"
+  },
+  "expected_score": 1.0,
+  "expected_feedback": "Correct."
+}

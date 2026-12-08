@@ -39,6 +39,8 @@ def test_new_path_lists_core_types(client: TestClient) -> None:
         ("flashcard@1", "self", True),
         ("choice@1", "choice", False),
         ("typed-answer@1", "text", False),
+        ("numeric@1", "numeric", False),
+        ("symbolic@1", "symbolic", False),
     ]
 
 

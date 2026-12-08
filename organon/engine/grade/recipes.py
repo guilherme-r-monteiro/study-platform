@@ -2,9 +2,8 @@ import json
 import unicodedata
 from collections.abc import Callable
 from difflib import SequenceMatcher
-from typing import TypeVar
 
-from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic import JsonValue
 
 from organon.engine.grade.model import (
     CheckOutcome,
@@ -37,14 +36,16 @@ from organon.engine.grade.model import (
     TextParams,
     ValueList,
     json_equal,
+    parse_shape as _shape,
 )
+from organon.engine.grade.numeric import grade_numeric
+from organon.engine.grade.symbolic import grade_symbolic
 
 CORRECT = "Correct."
 SELF_RATING_STEPS = 3
 ANSWER_PREFIX = "answer."
 PARAMS_PREFIX = "params."
 
-Shaped = TypeVar("Shaped", bound=BaseModel)
 Grader = Callable[[JsonObject, JsonObject, JsonObject, JsonObject], GradeResult]
 
 
@@ -58,15 +59,6 @@ def normalize(text: str, ignore_accents: bool = True) -> str:
         return folded
     stripped = "".join(char for char in unicodedata.normalize("NFD", folded) if not unicodedata.combining(char))
     return unicodedata.normalize("NFC", stripped)
-
-
-def _shape(model: type[Shaped], data: JsonObject, prefix: str = "") -> Shaped:
-    try:
-        return model.model_validate(data)
-    except ValidationError as error:
-        first = error.errors()[0]
-        location = ".".join(str(part) for part in first["loc"])
-        raise GradeInputError(prefix + location, first["msg"]) from error
 
 
 def _result(
@@ -269,4 +261,6 @@ _GRADERS: dict[Recipe, Grader] = {
     Recipe.steps: _steps,
     Recipe.rubric: _rubric,
     Recipe.self: _self,
+    Recipe.NUMERIC: grade_numeric,
+    Recipe.SYMBOLIC: grade_symbolic,
 }

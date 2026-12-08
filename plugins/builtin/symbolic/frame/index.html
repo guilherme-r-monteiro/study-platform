@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Symbolic answer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p id="prompt" data-testid="prompt"></p>
+<label for="answer">Answer</label>
+<div class="options">
+<input id="answer" data-testid="symbolic-input" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500">
+</div>
+<button id="submit" data-testid="symbolic-submit" type="button">Submit</button>
+<section id="result" hidden>
+<p id="feedback" data-testid="feedback" role="status" aria-live="polite"></p>
+<p>Correct answer:</p>
+<p id="correct-answer" data-testid="correct-answer"></p>
+<a id="source-link" data-testid="source-link">Source</a>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

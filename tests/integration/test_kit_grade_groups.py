@@ -59,12 +59,3 @@ def test_missing_fixtures_fail(tmp_path: Path) -> None:
     for path in (folder / "fixtures" / "grade").glob("*.json"):
         path.unlink()
     assert status_of(run_checks(folder), "grade.fixtures_match") == CheckStatus.FAILED
-
-
-def test_numeric_recipe_is_skipped_until_its_step(tmp_path: Path) -> None:
-    folder = new_plugin(PluginKind.ITEM_TYPE, "t-item", tmp_path)
-    manifest_path = folder / "plugin.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest["kind_fields"]["grade"] = {"recipe": "numeric"}
-    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    assert status_of(run_checks(folder), "grade.fixtures_match") == CheckStatus.SKIPPED

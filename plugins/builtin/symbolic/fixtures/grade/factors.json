@@ -1,0 +1,15 @@
+{
+  "body": {
+    "prompt": "Simplify.",
+    "variables": [
+      "x"
+    ]
+  },
+  "answer": {
+    "expression": "x**2 - 1"
+  },
+  "input": {
+    "expression": "(x-1)(x+1)"
+  },
+  "expected_score": 1.0
+}

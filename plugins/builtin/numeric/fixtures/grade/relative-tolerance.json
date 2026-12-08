@@ -1,0 +1,17 @@
+{
+  "body": {
+    "prompt": "Gravity?",
+    "unit": "m/s**2"
+  },
+  "answer": {
+    "value": 9.81,
+    "unit": "m/s**2",
+    "tolerance": {
+      "rel": 0.02
+    }
+  },
+  "input": {
+    "value": "9.7 m/s^2"
+  },
+  "expected_score": 1.0
+}
