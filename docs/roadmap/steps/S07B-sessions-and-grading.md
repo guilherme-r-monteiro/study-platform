@@ -170,6 +170,12 @@ sql() { python -c "import sqlite3,sys,json; print(json.dumps(sqlite3.connect(sys
 export -f api apis sql
 seed() { local n=$1; shift; for s in SEED_SUBJECT SEED_CORPUS SEED_PATH SEED_ITEMS "$@"; do apiseq.py "$WORK/$s.json" --vars "$EVIDENCE/$n.vars.json" || return 1; done; }
 V() { jq -r ".$2" "$EVIDENCE/$1.vars.json"; }
+cat > "$WORK/SEED_SESSION.json" <<'JSON'
+{"steps": [
+  {"op": "_test/clock", "body": {"now": "2026-12-07T08:00:00-03:00"}},
+  {"op": "_test/prebuild", "body": {"subject_id": "${subject}", "path_id": "${path}"}, "expect": ".prepared_ids | length == 2"}
+]}
+JSON
 ```
 
 `seed <name> [extra seeds]` makes a new subject with its own variable file `$EVIDENCE/<name>.vars.json`. The seeds are the JSON of [protocol §7.3](../verification-protocol.md#73-seeds), saved to `$WORK/<seed name>.json`. No agent process runs in any VAL: only the server.
