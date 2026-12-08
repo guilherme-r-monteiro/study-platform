@@ -15,7 +15,8 @@ from organon.errors import Conflict, ErrorCode, NotFound
 from organon.kit import MANIFEST_FILE_NAME
 from organon.kit.harness_server import HARNESS_SCRIPT, HarnessMode, harness_page, render_harness
 from organon.kit.manifest import Manifest, ManifestUnreadable, load_manifest
-from organon.plugins.core import enable_core_types
+from organon.engine.prebuild import PrebuildResult, prebuild_days
+from organon.plugins.core import enable_core_types, require_path
 from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
 from organon.store.paths import path_database
 
@@ -52,6 +53,20 @@ class CreatePathRowInput(BaseModel):
 
 class CreatePathRowOutput(BaseModel):
     path_id: str
+
+
+class PrebuildInput(BaseModel):
+    subject_id: str
+    path_id: str
+
+
+@test_operation("prebuild")
+def prebuild(body: PrebuildInput, context: OpContext) -> PrebuildResult:
+    with path_database(context.settings.home, body.subject_id) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        require_path(conn, body.path_id)
+        day = clock.now().date()
+        return PrebuildResult(prepared_ids=prebuild_days(conn, body.path_id, [day], context.settings.home))
 
 
 @test_operation("clock")

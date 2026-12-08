@@ -55,6 +55,9 @@ class ErrorCode(StrEnum):
     CITATION_OUTSIDE_UNIT = "citation_outside_unit"
     UNKNOWN_CARD = "unknown_card"
     NOT_MEDIA_UNIT = "not_media_unit"
+    UNKNOWN_SESSION = "unknown_session"
+    ITEM_NOT_IN_SESSION = "item_not_in_session"
+    ANSWER_AFTER_SUBMIT = "answer_after_submit"
 
 
 @dataclass(frozen=True)

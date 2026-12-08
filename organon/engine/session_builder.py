@@ -1,0 +1,103 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from itertools import zip_longest
+from typing import Literal
+
+Device = Literal["phone", "computer"]
+GroupKind = Literal["confusable", "skill"]
+MemberKind = Literal["unit", "item"]
+EntryContext = Literal["review"]
+
+DEVICE_CAPABILITIES: dict[Device, frozenset[str]] = {
+    "computer": frozenset({"microphone", "camera", "midi", "keyboard", "wide-screen"}),
+    "phone": frozenset({"microphone", "camera"}),
+}
+REVIEW_CONTEXT: EntryContext = "review"
+
+
+@dataclass(frozen=True)
+class Candidate:
+    item_id: str
+    unit_id: str
+    unit_ordinal: int
+    created_at: datetime
+    is_new: bool
+    due: datetime | None
+    retrievability: float | None
+    needs_devices: frozenset[str]
+    needs_services: frozenset[str]
+    unit_started: bool
+
+
+@dataclass(frozen=True)
+class Group:
+    group_id: str
+    kind: GroupKind
+    member_kind: MemberKind
+    members: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SessionEntry:
+    item_id: str
+    unit_id: str
+    context: EntryContext
+    is_new: bool
+
+
+def build_session(
+    candidates: Iterable[Candidate],
+    device: Device,
+    groups: Iterable[Group],
+    day_end: datetime,
+    new_limit: int,
+    services: frozenset[str],
+) -> list[SessionEntry]:
+    runnable = [candidate for candidate in candidates if _can_run(candidate, device, services)]
+    ordered = _due_reviews(runnable, day_end) + _new_items(runnable, new_limit)
+    entries = [_entry(candidate) for candidate in ordered]
+    for group in groups:
+        entries = _interleave(entries, group)
+    return entries
+
+
+def _can_run(candidate: Candidate, device: Device, services: frozenset[str]) -> bool:
+    return candidate.needs_devices <= DEVICE_CAPABILITIES[device] and candidate.needs_services <= services
+
+
+def _due_reviews(candidates: list[Candidate], day_end: datetime) -> list[Candidate]:
+    due = [c for c in candidates if not c.is_new and c.due is not None and c.due <= day_end]
+    return sorted(due, key=lambda c: (c.retrievability if c.retrievability is not None else 0.0, c.item_id))
+
+
+def _path_order(candidate: Candidate) -> tuple[int, datetime, str]:
+    return candidate.unit_ordinal, candidate.created_at, candidate.item_id
+
+
+def _new_items(candidates: list[Candidate], new_limit: int) -> list[Candidate]:
+    agent_items = sorted((c for c in candidates if c.is_new and c.unit_started), key=_path_order)
+    new_units = sorted((c for c in candidates if c.is_new and not c.unit_started), key=_path_order)
+    return (agent_items + new_units)[: max(new_limit, 0)]
+
+
+def _entry(candidate: Candidate) -> SessionEntry:
+    return SessionEntry(
+        item_id=candidate.item_id, unit_id=candidate.unit_id, context=REVIEW_CONTEXT, is_new=candidate.is_new
+    )
+
+
+def _member_of(entry: SessionEntry, group: Group) -> str | None:
+    key = entry.unit_id if group.member_kind == "unit" else entry.item_id
+    return key if key in group.members else None
+
+
+def _interleave(entries: list[SessionEntry], group: Group) -> list[SessionEntry]:
+    positions = [index for index, entry in enumerate(entries) if _member_of(entry, group) is not None]
+    if not positions:
+        return entries
+    by_member = [[entry for entry in entries if _member_of(entry, group) == member] for member in group.members]
+    block = [entry for round_ in zip_longest(*by_member) for entry in round_ if entry is not None]
+    rest = [entry for entry in entries if _member_of(entry, group) is None]
+    start = positions[0]
+    return rest[:start] + block + rest[start:]
