@@ -11,6 +11,7 @@
       "enum": [
         "init",
         "ready",
+        "loading",
         "resize",
         "get_state",
         "state",
@@ -52,6 +53,21 @@
       },
       "then": {
         "$ref": "#/$defs/ready"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "loading"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/loading"
       }
     },
     {
@@ -260,6 +276,27 @@
       "properties": {
         "type": {
           "const": "ready"
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z-]+@[1-9][0-9]*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "loading": {
+      "type": "object",
+      "required": [
+        "type",
+        "contract",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "loading"
         },
         "contract": {
           "type": "string",

@@ -12,8 +12,7 @@ const STATUS_TEXT = { ready: "Ready", loading: "Loading Python", running: "Runni
 const statusElement = document.getElementById("status");
 
 let workerSource = null;
-let warmWorker = null;
-let workerLoaded = false;
+let spare = null;
 let queue = Promise.resolve();
 
 function showStatus(key) {
@@ -45,21 +44,20 @@ async function startWorker() {
   return worker;
 }
 
-function markLoaded(worker) {
-  workerLoaded = true;
-  return worker;
+function startSpare() {
+  const entry = { loaded: false, promise: null };
+  entry.promise = startWorker().then((worker) => {
+    entry.loaded = true;
+    return worker;
+  });
+  entry.promise.catch(() => {});
+  return entry;
 }
 
-function warm() {
-  warmWorker = warmWorker ?? startWorker().then(markLoaded);
-  return warmWorker;
-}
-
-function replaceWorker(worker) {
-  worker.terminate();
-  warmWorker = null;
-  workerLoaded = false;
-  warm().catch(() => {});
+function takeSpare() {
+  const taken = spare ?? startSpare();
+  spare = null;
+  return taken;
 }
 
 function clampedLimits(limits) {
@@ -78,7 +76,6 @@ function finish(message, fields) {
 }
 
 function startFailure(message, error) {
-  warmWorker = null;
   const text = String(error?.message ?? error) || START_FAILED_MESSAGE;
   return finish(message, { tests: testResults(message.tests, [], text), stderr: text });
 }
@@ -90,29 +87,27 @@ function crashFields(tests, reported, text) {
 function runInWorker(worker, message, limits) {
   return new Promise((resolve) => {
     let reported = [];
-    const settle = (fields, replace) => {
+    const settle = (fields) => {
       clearTimeout(timer);
-      if (replace) {
-        replaceWorker(worker);
-      }
+      worker.terminate();
       resolve(finish(message, fields));
     };
     const timer = setTimeout(() => {
-      settle({ tests: testResults(message.tests, reported, TIME_LIMIT_MESSAGE), timed_out: true }, true);
+      settle({ tests: testResults(message.tests, reported, TIME_LIMIT_MESSAGE), timed_out: true });
     }, limits.time_ms);
     worker.onmessage = (event) => {
       const data = event.data;
       if (data.kind === "test") {
         reported = [...reported, data.test];
       } else if (data.kind === "done") {
-        settle({ tests: testResults(message.tests, reported, ""), stdout: data.stdout, stderr: data.stderr, memory_exceeded: data.memory_exceeded }, data.memory_exceeded);
+        settle({ tests: testResults(message.tests, reported, ""), stdout: data.stdout, stderr: data.stderr, memory_exceeded: data.memory_exceeded });
       } else if (data.kind === "crashed") {
-        settle(crashFields(message.tests, reported, data.message), true);
+        settle(crashFields(message.tests, reported, data.message));
       }
     };
     worker.onerror = (event) => {
       event.preventDefault();
-      settle(crashFields(message.tests, reported, event.message || START_FAILED_MESSAGE), true);
+      settle(crashFields(message.tests, reported, event.message || START_FAILED_MESSAGE));
     };
     worker.postMessage({ kind: "run", run: { files: message.files, entry: message.entry, tests: message.tests, limits } });
   });
@@ -121,11 +116,13 @@ function runInWorker(worker, message, limits) {
 async function execute(message) {
   const limits = clampedLimits(message.limits);
   showStatus("loading");
-  if (!workerLoaded) {
+  const taken = takeSpare();
+  if (!taken.loaded) {
     loading();
   }
   try {
-    const worker = await warm();
+    const worker = await taken.promise;
+    spare = startSpare();
     showStatus("running");
     return await runInWorker(worker, message, limits);
   } catch (error) {
@@ -142,5 +139,5 @@ onRun((message) => {
   queue = queue.then(() => execute(message)).then(result);
 });
 
-warm().catch(() => {});
+spare = startSpare();
 ready(CONTRACT);

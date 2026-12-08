@@ -102,14 +102,15 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
 
   const waitFor = (type, ms) =>
     new Promise((resolve, reject) => {
-      const entry = { resolve, reject, timer: 0, ms };
+      const entry = { resolve, reject, timer: 0, ms, extended: false };
       entry.timer = startTimer(type, entry, ms);
       waiting = { ...waiting, [type]: [...(waiting[type] ?? []), entry] };
     });
 
   const extendWaits = (type, extraMs) => {
-    (waiting[type] ?? []).forEach((entry) => {
+    (waiting[type] ?? []).filter((entry) => !entry.extended).forEach((entry) => {
       clearTimeout(entry.timer);
+      entry.extended = true;
       entry.timer = startTimer(type, entry, entry.ms + extraMs);
     });
   };

@@ -7,6 +7,7 @@ import shutil
 import sys
 import tracemalloc
 import traceback
+import types
 
 WORK = "/work"
 CUT_TEXT = "\n[output cut]"
@@ -14,6 +15,10 @@ BYTES_PER_MB = 1024 * 1024
 BYTES_PER_KB = 1024
 HOST_MODULES = ("js", "pyodide", "pyodide_js", "_pyodide", "_pyodide_core")
 CURRENT = {}
+EXEC = exec
+COMPILE = compile
+LOADS = json.loads
+MAIN_MODULE = "__main__"
 
 
 class CappedText(io.TextIOBase):
@@ -91,13 +96,14 @@ CLEAN_META_PATH = list(sys.meta_path)
 HOST_MODULE_ENTRIES = {}
 
 
-def enter_learner_state():
+def enter_learner_state(module):
     builtins.__dict__.clear()
     builtins.__dict__.update(CLEAN_BUILTINS)
     HOST_MODULE_ENTRIES.update({name: module for name, module in sys.modules.items() if is_host_module(name)})
     for name in set(sys.modules) - set(CLEAN_MODULES):
         del sys.modules[name]
     sys.modules.update(CLEAN_MODULES)
+    sys.modules[MAIN_MODULE] = module
     sys.path[:] = [WORK, *CLEAN_PATH]
     sys.meta_path[:] = [HostModuleBlocker, *CLEAN_META_PATH]
 
@@ -105,30 +111,42 @@ def enter_learner_state():
 def leave_learner_state():
     sys.meta_path[:] = CLEAN_META_PATH
     sys.modules.update(HOST_MODULE_ENTRIES)
+    sys.modules[MAIN_MODULE] = CLEAN_MODULES[MAIN_MODULE]
 
 
 def failure_message(error):
     return "".join(traceback.format_exception_only(type(error), error)).strip()
 
 
-def run_test(entry_path, entry_source, test, guard):
-    namespace = {"__name__": "__main__", "__file__": entry_path}
-    enter_learner_state()
+def failed(name, error):
+    return {"name": name, "passed": False, "message": failure_message(error)}
+
+
+def learner_module(entry_path):
+    module = types.ModuleType(MAIN_MODULE)
+    module.__file__ = entry_path
+    return module
+
+
+def run_test(entry_path, entry_source, name, code, guard):
+    try:
+        entry_code = COMPILE(entry_source, entry_path, "exec")
+        test_code = COMPILE(code, "<test " + name + ">", "exec")
+    except (SyntaxError, ValueError) as error:
+        return failed(name, error)
+    module = learner_module(entry_path)
+    enter_learner_state(module)
     tracemalloc.start()
     sys.settrace(guard.trace)
     try:
-        exec(compile(entry_source, entry_path, "exec"), namespace)
-        exec(compile(test["code"], "<test " + test["name"] + ">", "exec"), namespace)
-        return {"name": test["name"], "passed": True, "message": ""}
+        EXEC(entry_code, module.__dict__)
+        EXEC(test_code, module.__dict__)
+        return {"name": name, "passed": True, "message": ""}
     except BaseException as error:
         sys.settrace(None)
         if isinstance(error, MemoryError):
             guard.exceeded = True
-        return {
-            "name": test["name"],
-            "passed": False,
-            "message": failure_message(error),
-        }
+        return failed(name, error)
     finally:
         sys.settrace(None)
         tracemalloc.stop()
@@ -136,26 +154,26 @@ def run_test(entry_path, entry_source, test, guard):
 
 
 def start(message_json):
-    message = json.loads(message_json)
+    message = LOADS(message_json)
     limits = message["limits"]
+    entry = message["entry"]
     CURRENT.clear()
     CURRENT.update(
-        message=message,
+        entry_path=os.path.join(WORK, entry),
+        entry_source=message["files"].get(entry, ""),
         stdout=CappedText(limits["output_kb"] * BYTES_PER_KB),
         stderr=CappedText(limits["output_kb"] * BYTES_PER_KB),
         guard=MemoryGuard(limits["memory_mb"] * BYTES_PER_MB),
     )
     prepare_work(message["files"])
-    return len(message["tests"])
 
 
-def run_one(index):
-    message = CURRENT["message"]
-    entry = message["entry"]
+def run_one(test_json):
+    test = LOADS(test_json)
     saved = (sys.stdout, sys.stderr)
     sys.stdout, sys.stderr = CURRENT["stdout"], CURRENT["stderr"]
     try:
-        result = run_test(os.path.join(WORK, entry), message["files"].get(entry, ""), message["tests"][index], CURRENT["guard"])
+        result = run_test(CURRENT["entry_path"], CURRENT["entry_source"], test["name"], test["code"], CURRENT["guard"])
     finally:
         sys.stdout, sys.stderr = saved
     return (result["name"], result["passed"], result["message"])
@@ -171,6 +189,7 @@ CLEAN_MODULES = {name: module for name, module in sys.modules.items() if not is_
 const NO_IMPORT_SCRIPTS = "importScripts is not available in the runner";
 
 const HIDDEN_GLOBALS = ["postMessage"];
+const DRIVER_FUNCTIONS = ["start", "run_one", "finish"];
 const post = self.postMessage.bind(self);
 
 let driver = null;
@@ -194,16 +213,17 @@ function takeTuple(proxy) {
 async function load(indexURL) {
   const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
   const pyodide = await loadPyodide({ indexURL, stdout: () => {}, stderr: () => {} });
-  pyodide.runPython(PYTHON_DRIVER);
-  driver = Object.fromEntries(["start", "run_one", "finish"].map((name) => [name, pyodide.globals.get(name)]));
+  const scope = pyodide.toPy({});
+  pyodide.runPython(PYTHON_DRIVER, { globals: scope });
+  driver = Object.fromEntries(DRIVER_FUNCTIONS.map((name) => [name, scope.get(name)]));
   HIDDEN_GLOBALS.forEach(hideGlobal);
   post({ kind: "loaded" });
 }
 
 function run(message) {
-  const count = driver.start(JSON.stringify(message));
-  for (let index = 0; index < count; index += 1) {
-    const [name, passed, text] = takeTuple(driver.run_one(index));
+  driver.start(JSON.stringify({ files: message.files, entry: message.entry, limits: message.limits }));
+  for (const test of message.tests) {
+    const [name, passed, text] = takeTuple(driver.run_one(JSON.stringify({ name: test.name, code: test.code })));
     post({ kind: "test", test: { name, passed, message: text } });
   }
   const [stdout, stderr, memoryExceeded] = takeTuple(driver.finish());
