@@ -47,9 +47,11 @@ def _passed(result: dict[str, object]) -> list[object]:
 
 
 def test_correct_program_runs_on_pixel_profile(pixel_page: Page, runner_server: HarnessServer) -> None:
-    assert _passed(_run_on_load(pixel_page, runner_server, CORRECT_FIXTURE)) == ALL_THREE_PASSED
+    result = _run_on_load(pixel_page, runner_server, CORRECT_FIXTURE)
+    assert _passed(result) == ALL_THREE_PASSED, result
 
 
 def test_run_after_timeout_works(pixel_page: Page, runner_server: HarnessServer) -> None:
-    assert _run_on_load(pixel_page, runner_server, LOOP_FIXTURE).get("timed_out") is True
+    loop_result = _run_on_load(pixel_page, runner_server, LOOP_FIXTURE)
+    assert loop_result.get("timed_out") is True, loop_result
     assert pixel_page.evaluate(RUN_AGAIN_SCRIPT, CORRECT_FIXTURE) == ALL_THREE_PASSED
