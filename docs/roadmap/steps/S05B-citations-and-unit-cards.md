@@ -56,7 +56,9 @@ Rules:
 
 ### 3.4 Must not change
 
-The pipeline modules of S03B (only `outline.py` changes, as in §3.1), `tools/verify/`, `tests/fixtures/corpus/`.
+The pipeline modules of S03B (only `outline.py` changes, as in §3.1, and `pipeline.py`, as below), `tools/verify/`, `tests/fixtures/corpus/`.
+
+`organon/corpus/pipeline.py` calls `require_cited_passages_kept` before it writes the new tree. A re-import that removes a cited passage fails, and the error names the passage.
 
 ## 4. Frameworks and libraries
 

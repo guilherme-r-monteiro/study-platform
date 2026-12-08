@@ -1,6 +1,7 @@
 import sqlite3
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from organon.settings import Settings
@@ -95,3 +96,18 @@ def test_narration_stored_with_item_and_unit(client: TestClient, test_settings: 
     assert both.status_code == 422
     missing = client.post("/api/v1/put_narration", json={"subject_id": subject_id, "item_id": "i-none", "text": "x"})
     assert (missing.status_code, missing.json()["errors"][0]["code"]) == (404, "unknown_item")
+
+
+@pytest.mark.parametrize("cursor", ["x", "-1", "²", "١", "9" * 30, "9" * 5000, str(2**63)])
+def test_list_items_rejects_a_bad_cursor(client: TestClient, cursor: str) -> None:
+    subject_id, _, _ = seeded_path(client)
+    body = {"subject_id": subject_id, "path_id": PATH_ID, "cursor": cursor}
+    response = client.post("/api/v1/list_items", json=body)
+    assert response.status_code == 422
+    assert [(e["field"], e["code"]) for e in response.json()["errors"]] == [("cursor", "invalid_cursor")]
+
+
+def test_list_items_accepts_the_largest_sqlite_cursor(client: TestClient) -> None:
+    subject_id, _, _ = seeded_path(client)
+    query = {"subject_id": subject_id, "path_id": PATH_ID, "cursor": str(2**63 - 1)}
+    assert call(client, "list_items", query)["items"] == []
