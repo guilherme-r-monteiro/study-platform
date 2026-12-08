@@ -8,7 +8,7 @@ from organon.errors import OrganonError
 from organon.kit.checks.worker import open_worker
 from organon.kit.files import FixtureUnreadable, fixture_files, inside_folder, read_object
 from organon.kit.manifest import Manifest
-from organon.kit.report import CheckResult, check_result, skipped
+from organon.kit.report import CheckResult, check_result
 from organon.plugins.worker_process import WorkerProcess
 
 CHECK_ID = "grade.fixtures_match"
@@ -17,7 +17,7 @@ FIXTURE_PATTERN = "*.json"
 GRADE_FIXTURE_DIR = "grade"
 SCORE_TOLERANCE = 0.001
 WORKER_TIMEOUT_S = 10.0
-LATER_STEPS = {"numeric": "S14A", "symbolic": "S14A"}
+PER_FIXTURE_RECIPES = frozenset({Recipe.NUMERIC, Recipe.SYMBOLIC})
 
 
 def object_field(data: dict[str, JsonValue], name: str) -> JsonObject:
@@ -31,15 +31,14 @@ def fixture_folder(manifest: Manifest, name: str) -> Path | None:
 
 def run(manifest: Manifest) -> list[CheckResult]:
     spec = object_field(manifest.kind_fields, "grade")
-    recipe = spec.get("recipe")
-    if isinstance(recipe, str) and recipe in LATER_STEPS:
-        return [skipped(CHECK_ID, f"recipe {recipe} needs step {LATER_STEPS[recipe]}")]
     folder = fixture_folder(manifest, GRADE_FIXTURE_DIR)
     files = fixture_files(folder, FIXTURE_PATTERN) if folder else []
     if not files:
         return [check_result(CHECK_ID, [f"no fixture in {manifest.text('fixtures') or 'fixtures'}/{GRADE_FIXTURE_DIR}"])]
     if spec.get("worker") is True and manifest.worker:
         return [check_result(CHECK_ID, _worker_problems(manifest, files))]
+    if spec.get("recipe") in PER_FIXTURE_RECIPES:
+        return [check_result(f"{CHECK_ID}:{path.stem}", _recipe_problems(spec, path)) for path in files]
     return [check_result(CHECK_ID, [problem for path in files for problem in _recipe_problems(spec, path)])]
 
 

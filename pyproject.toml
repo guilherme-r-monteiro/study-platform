@@ -23,6 +23,8 @@ dependencies = [
     "ebooklib==0.21",
     "trafilatura==2.4.0",
     "playwright==1.65.3",
+    "pint==0.26.2",
+    "sympy==1.14.0",
 ]
 
 [project.optional-dependencies]

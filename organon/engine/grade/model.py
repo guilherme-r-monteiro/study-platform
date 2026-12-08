@@ -1,7 +1,7 @@
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, Strict, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, Strict, StrictBool, StrictInt, StrictStr, ValidationError
 
 JsonObject = dict[str, JsonValue]
 Number = Annotated[float, Strict()]
@@ -20,6 +20,8 @@ class Recipe(StrEnum):
     steps = "steps"
     rubric = "rubric"
     self = "self"
+    NUMERIC = "numeric"
+    SYMBOLIC = "symbolic"
 
 
 class StepScore(BaseModel):
@@ -56,6 +58,59 @@ class GradeInputError(Exception):
 
 class Shape(BaseModel):
     model_config = ConfigDict(frozen=True)
+
+
+Shaped = TypeVar("Shaped", bound=BaseModel)
+
+
+def parse_shape(model: type[Shaped], data: JsonObject, prefix: str = "") -> Shaped:
+    try:
+        return model.model_validate(data)
+    except ValidationError as error:
+        first = error.errors()[0]
+        location = ".".join(str(part) for part in first["loc"])
+        raise GradeInputError(prefix + location, first["msg"]) from error
+
+
+class Tolerance(Shape):
+    abs: Annotated[Number, Field(ge=0.0)] = 0.0
+    rel: Annotated[Number, Field(ge=0.0)] = 0.0
+
+
+class NumericBody(Shape):
+    unit: StrictStr
+
+
+class NumericAnswer(Shape):
+    value: Number
+    unit: StrictStr
+    tolerance: Tolerance = Tolerance()
+
+
+class NumericGiven(Shape):
+    value: StrictStr
+
+
+class SymbolicForm(StrEnum):
+    ANY = "any"
+    EXPANDED = "expanded"
+    FACTORED = "factored"
+
+
+class SymbolicBody(Shape):
+    variables: Annotated[
+        list[Annotated[StrictStr, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_]{0,15}$")]],
+        Field(min_length=1, max_length=10),
+    ]
+
+
+class SymbolicAnswer(Shape):
+    expression: StrictStr
+    form: SymbolicForm = SymbolicForm.ANY
+
+
+class SymbolicGiven(Shape):
+    expression: StrictStr
 
 
 class ExactAnswer(Shape):

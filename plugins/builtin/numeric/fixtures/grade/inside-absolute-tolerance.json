@@ -1,0 +1,17 @@
+{
+  "body": {
+    "prompt": "Distance?",
+    "unit": "m"
+  },
+  "answer": {
+    "value": 2500,
+    "unit": "m",
+    "tolerance": {
+      "abs": 50
+    }
+  },
+  "input": {
+    "value": "2540 m"
+  },
+  "expected_score": 1.0
+}

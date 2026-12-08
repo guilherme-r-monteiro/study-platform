@@ -1,0 +1,15 @@
+{
+  "body": {
+    "prompt": "Simplify.",
+    "variables": [
+      "x"
+    ]
+  },
+  "answer": {
+    "expression": "sin(x)**2 + cos(x)**2"
+  },
+  "input": {
+    "expression": "1"
+  },
+  "expected_score": 1.0
+}

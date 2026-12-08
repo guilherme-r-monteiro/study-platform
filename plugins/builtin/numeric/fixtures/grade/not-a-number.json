@@ -1,0 +1,15 @@
+{
+  "body": {
+    "prompt": "Distance?",
+    "unit": "m"
+  },
+  "answer": {
+    "value": 2500,
+    "unit": "m"
+  },
+  "input": {
+    "value": "abc"
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "not a number"
+}

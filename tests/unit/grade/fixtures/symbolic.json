@@ -1,0 +1,122 @@
+[
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x**2 + 2*x + 1"
+    },
+    "given": {
+      "expression": "(x+1)^2"
+    },
+    "score": 1,
+    "feedback_contains": "Correct."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "sin(x)**2 + cos(x)**2"
+    },
+    "given": {
+      "expression": "1"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x**2 - 1"
+    },
+    "given": {
+      "expression": "(x-1)(x+1)"
+    },
+    "score": 1,
+    "feedback_contains": ""
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x**2 - 1"
+    },
+    "given": {
+      "expression": "(x-1)^2"
+    },
+    "score": 0,
+    "feedback_contains": "equivalent to"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x**2 + 2*x + 1",
+      "form": "expanded"
+    },
+    "given": {
+      "expression": "(x+1)^2"
+    },
+    "score": 0,
+    "feedback_contains": "expanded form"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x"
+    },
+    "given": {
+      "expression": "__import__('os')"
+    },
+    "score": 0,
+    "feedback_contains": "not a readable expression"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Simplify.",
+      "variables": [
+        "x"
+      ]
+    },
+    "answer": {
+      "expression": "x + 1"
+    },
+    "given": {
+      "expression": "y + 1"
+    },
+    "score": 0,
+    "feedback_contains": "not a readable expression"
+  }
+]
