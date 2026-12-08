@@ -6,6 +6,7 @@ import { activeContext, deviceKind } from "../state.js";
 const TITLE = "Today";
 const LOAD_FAILED = "Today's session did not load.";
 const READ_HASH = "#/read/";
+const UNITS_LABEL = "Units of this session";
 
 function element(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -22,7 +23,9 @@ function readLinks(items) {
     link.dataset.testid = "read-unit";
     return link;
   });
-  return element("nav", "row read-units", ...links);
+  const nav = element("nav", "row read-units", ...links);
+  nav.setAttribute("aria-label", UNITS_LABEL);
+  return nav;
 }
 
 function nextFromServer(result, queue) {
