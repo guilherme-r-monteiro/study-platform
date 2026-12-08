@@ -18,6 +18,8 @@ from organon.store.paths import path_database
 
 HARNESS_ROUTE = "/_test/harness"
 HARNESS_SCRIPT_ROUTE = "/_test/harness.js"
+RENDER_ROUTE = "/_test/render.html"
+RENDER_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "render.html"
 SCRIPT_TYPE = "text/javascript"
 SERVER_HARNESS_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "harness.html"
 from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
@@ -105,5 +107,9 @@ def install_test_harness(app: FastAPI, test_folders: TestPluginFolders) -> None:
     def harness_script() -> FileResponse:
         return FileResponse(HARNESS_SCRIPT, media_type=SCRIPT_TYPE)
 
+    def render_page() -> FileResponse:
+        return FileResponse(RENDER_PAGE)
+
+    app.add_api_route(RENDER_ROUTE, render_page, methods=["GET"], response_class=FileResponse, include_in_schema=False)
     app.add_api_route(HARNESS_ROUTE, harness, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
     app.add_api_route(HARNESS_SCRIPT_ROUTE, harness_script, methods=["GET"], response_class=FileResponse, include_in_schema=False)

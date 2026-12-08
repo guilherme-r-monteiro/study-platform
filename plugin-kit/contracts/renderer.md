@@ -38,6 +38,14 @@ A frame never calls the API. Only the host page sends inputs to the server.
 
 For a renderer, `init` has `block` and `theme`. The frame sends `resize` after each render, and `error` with the code `unsupported_language` or `bad_source` when it cannot render the block.
 
+## How a fence reaches a renderer
+
+1. The renderer is enabled for the active path and its state is `confirmed`. The web interface reads the list with `get_renderers`.
+2. When two renderers take one language, the one enabled last wins.
+3. `math`, an empty info string and the languages of highlight.js stay in the page. A renderer cannot take them.
+4. The frame mounts when the block enters the screen. The first `resize` after `init` ends the load.
+5. An `error` message, or no `ready` within 3 s, replaces the frame with the source as code and the note "Renderer error: <message>".
+
 ## Rules
 
 1. The frame renders only from the block text. It makes no network request.

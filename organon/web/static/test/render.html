@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renderer check</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="/vendor/highlight/styles/github.min.css">
+<link rel="stylesheet" href="/vendor/highlight/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/css/render.css">
+<script defer src="/vendor/markdown-it/markdown-it.min.js"></script>
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="/vendor/highlight/highlight.min.js"></script>
+</head>
+<body class="fam-study">
+<p data-testid="render-status" role="status">loading</p>
+<main data-section="test-render"></main>
+<script type="module">
+import { renderMarkdown } from "/js/render.js";
+import { loadRenderers } from "/js/renderers.js";
+
+const POLL_MS = 50;
+const SETTLED = ["ready", "error"];
+const query = new URLSearchParams(location.search);
+const main = document.querySelector("[data-section=test-render]");
+const status = document.querySelector("[data-testid=render-status]");
+
+function isOnScreen(block) {
+  const { top, bottom } = block.getBoundingClientRect();
+  return top < window.innerHeight && bottom > 0;
+}
+
+function reportWhenSettled() {
+  const pending = [...main.querySelectorAll(".renderer-block")].filter(
+    (block) => isOnScreen(block) && !SETTLED.includes(block.dataset.state),
+  );
+  if (pending.length > 0) {
+    setTimeout(reportWhenSettled, POLL_MS);
+    return;
+  }
+  status.textContent = "done";
+}
+
+const renderers = await loadRenderers(query.get("subject"), query.get("path"));
+renderMarkdown(main, query.get("src") ?? "", { renderers });
+reportWhenSettled();
+</script>
+</body>
+</html>
