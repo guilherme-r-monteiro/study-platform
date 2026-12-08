@@ -1,13 +1,10 @@
-import os
 import re
-import signal
 import threading
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from enum import StrEnum
-from multiprocessing import get_context
+from pathlib import Path
 
 import sympy
+from pydantic import JsonValue
 from sympy.core.function import AppliedUndef
 from sympy.parsing.sympy_parser import (
     convert_xor,
@@ -26,8 +23,12 @@ from organon.engine.grade.model import (
     SymbolicGiven,
     parse_shape,
 )
+from organon.plugins.worker_process import WorkerError, WorkerProcess, WorkerTimeout
 
 CHECK_TIMEOUT_S = 2.0
+START_TIMEOUT_S = 30.0
+WORKER_DIR = Path(__file__).parent
+WORKER_ENTRY = "symbolic_worker.py"
 MAX_CHARS = 500
 BANNED_WORDS = ("__", "import", "lambda", "eval")
 ALLOWED_CHARS = re.compile(r"[0-9A-Za-z_\s+\-*/^().,!]+")
@@ -59,7 +60,8 @@ def grade_symbolic(params: JsonObject, body: JsonObject, answer: JsonObject, giv
     variables = parse_shape(SymbolicBody, body, "body.").variables
     reference = parse_shape(SymbolicAnswer, answer, "answer.")
     typed = parse_shape(SymbolicGiven, given).expression
-    outcome = _CHECKER.run(typed, reference.expression, variables, reference.form)
+    request = {"typed": typed, "reference": reference.expression, "variables": list(variables), "form": reference.form.value}
+    outcome = _CHECKER.run(request)
     if outcome is Outcome.UNREADABLE_REFERENCE:
         raise GradeInputError("answer.expression", "not a readable expression in the variables")
     if outcome is Outcome.EQUIVALENT:
@@ -122,41 +124,32 @@ def _parse(text: str, variables: list[str]) -> sympy.Expr:
     return parsed
 
 
-def _worker_pid() -> int:
-    return os.getpid()
-
-
-class _Checker:
-    def __init__(self) -> None:
+class Checker:
+    def __init__(self, entry: str = WORKER_ENTRY) -> None:
+        self._entry = entry
         self._lock = threading.Lock()
-        self._pool: ProcessPoolExecutor | None = None
+        self._worker: WorkerProcess | None = None
 
-    def run(self, typed: str, reference: str, variables: list[str], form: SymbolicForm) -> Outcome:
+    def run(self, request: dict[str, JsonValue]) -> Outcome:
         with self._lock:
-            pool = self._pool or ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn"))
-            self._pool = pool
-            worker = self._start(pool)
+            worker = self._started()
             try:
-                future = pool.submit(compare, typed, reference, variables, form)
-                return future.result(timeout=CHECK_TIMEOUT_S)
-            except TimeoutError:
-                os.kill(worker, signal.SIGTERM)
-                self._discard()
-            except (BrokenProcessPool, RecursionError, MemoryError):
-                self._discard()
-            return Outcome.TOO_COMPLEX
+                return Outcome(str(worker.call("compare", request, CHECK_TIMEOUT_S)["outcome"]))
+            except (WorkerTimeout, WorkerError):
+                self.close()
+                return Outcome.TOO_COMPLEX
 
-    def _start(self, pool: ProcessPoolExecutor) -> int:
-        try:
-            return pool.submit(_worker_pid).result()
-        except BrokenProcessPool:
-            self._discard()
-            raise
+    def close(self) -> None:
+        if self._worker is not None:
+            self._worker.close()
+            self._worker = None
 
-    def _discard(self) -> None:
-        if self._pool is not None:
-            self._pool.shutdown(wait=True, cancel_futures=True)
-            self._pool = None
+    def _started(self) -> WorkerProcess:
+        if self._worker is None or not self._worker.running:
+            worker = WorkerProcess(WORKER_DIR, self._entry)
+            worker.call("ping", {}, START_TIMEOUT_S)
+            self._worker = worker
+        return self._worker
 
 
-_CHECKER = _Checker()
+_CHECKER = Checker()

@@ -1,4 +1,7 @@
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -10,8 +13,19 @@ BODY = {"prompt": "Expand.", "variables": ["x"]}
 TIMEOUT_FEEDBACK = "The expression is too complex to check."
 
 
-def slow_compare(*arguments: object) -> None:
-    time.sleep(30)
+SLOW_WORKER = """
+import json, sys, time
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["method"] == "compare":
+        time.sleep(30)
+    print(json.dumps({"id": request["id"], "result": {}}), flush=True)
+"""
+FROM_STDIN = """
+from organon.engine.grade.recipes import Recipe, grade
+body, answer = {"variables": ["x"]}, {"expression": "x"}
+print(grade(Recipe.SYMBOLIC, {}, body, answer, {"expression": "x"}).score)
+"""
 
 
 def _grade(expression: str, reference: str, form: str | None = None):
@@ -85,15 +99,21 @@ def test_unknown_symbol_fails(expression: str) -> None:
     assert _grade(expression, "x + 1").score == 0.0
 
 
-def test_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    _grade("x", "x")
-    monkeypatch.setattr(symbolic, "compare", slow_compare)
+def test_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    entry = tmp_path / "slow_worker.py"
+    entry.write_text(SLOW_WORKER, encoding="utf-8")
+    checker = symbolic.Checker(str(entry))
+    monkeypatch.setattr(symbolic, "_CHECKER", checker)
     started = time.monotonic()
     result = _grade("x", "x")
     assert (result.score, result.feedback) == (0.0, TIMEOUT_FEEDBACK)
     assert time.monotonic() - started < 3.0
-    monkeypatch.undo()
-    assert _grade("x", "x").score == 1.0
+    checker.close()
+
+
+def test_grades_when_the_caller_runs_from_standard_input() -> None:
+    run = subprocess.run([sys.executable, "-"], input=FROM_STDIN, capture_output=True, text=True, timeout=60)
+    assert run.stdout.strip() == "1.0", run.stderr
 
 
 def test_huge_power_times_out() -> None:
