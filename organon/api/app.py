@@ -9,6 +9,9 @@ from pydantic import BaseModel
 
 import organon.ops  # noqa: F401
 from organon.api.media import install_media_route
+from organon.api.frame_policy import install_frame_policy
+from organon.api.origin_guard import install_origin_guard
+from organon.api.plugin_files import install_plugin_file_route
 from organon.api.error_shape import install_error_handlers
 from organon.api.network_guard import (
     PRIVATE_NETWORK_WRITE_MESSAGE,
@@ -23,6 +26,8 @@ from organon.jobs.runner import JobRunner
 from organon.plugins.builtin import register_builtins
 from organon.plugins.index_file import REPOSITORY_ROOT, PluginIndex
 from organon.plugins.workers import close_pool
+from organon.ops.testing import install_test_harness
+from organon.plugins.files import TestPluginFolders
 from organon.settings import Settings
 
 API_PREFIX = "/api/v1"
@@ -83,6 +88,8 @@ def create_app(settings: Settings) -> FastAPI:
     )
     app.state.context = context
     install_error_handlers(app)
+    install_origin_guard(app, API_PREFIX)
+    install_frame_policy(app)
     app.add_api_route(f"{API_PREFIX}/health", _health, methods=["GET"], response_model=Health)
     for spec in visible_operations(settings.test_mode):
         app.add_api_route(
@@ -95,6 +102,10 @@ def create_app(settings: Settings) -> FastAPI:
             include_in_schema=not spec.test,
         )
     install_media_route(app, settings)
+    test_folders = TestPluginFolders()
+    install_plugin_file_route(app, settings, test_folders)
+    if settings.test_mode:
+        install_test_harness(app, test_folders)
     app.add_api_route(f"{API_PREFIX}/{{rest:path}}", _unknown_route, methods=ALL_METHODS, include_in_schema=False)
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
     return app

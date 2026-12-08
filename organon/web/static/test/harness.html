@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin frame harness</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; font-size: 16px; color: #1b1b1b; background: #ffffff; }
+main { margin: 0 auto; padding: 16px 0; max-width: 720px; }
+h1 { font-size: 1.25rem; margin: 0 0 8px; padding: 0 12px; }
+.status { margin: 0 0 8px; padding: 0 12px; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.actions button { min-width: 44px; min-height: 44px; padding: 0 16px; font: inherit; }
+.frame-box { width: 100%; max-width: 360px; margin: 0 auto; outline: 1px solid #8a8a8a; }
+.output { margin: 12px; padding: 8px; background: #f2f2f2; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 760px) { .frame-box { max-width: 720px; } }
+</style>
+</head>
+<body data-src="${src}" data-fixture="${fixture}" data-mode="${mode}" data-kind="${kind}" data-contract="${contract}" data-title="${title}">
+<main>
+<h1>Plugin frame harness</h1>
+<p class="status" data-testid="harness-status" role="status" aria-live="polite">loading</p>
+<div class="actions">
+<button type="button" data-testid="get-state">Get state</button>
+<button type="button" data-testid="send-feedback">Send feedback</button>
+</div>
+<div class="frame-box" data-testid="frame-box"></div>
+<pre class="output" data-testid="harness-output"></pre>
+</main>
+<script type="module" src="/_test/harness.js"></script>
+</body>
+</html>

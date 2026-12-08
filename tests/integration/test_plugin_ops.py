@@ -64,11 +64,18 @@ def test_enable_before_confirm_is_409(client: TestClient, tmp_path: Path, origin
     assert [(p["plugin_id"], p["state"], p["paths"]) for p in listed if p["plugin_id"] == "reader"] == [("reader", "confirmed", ["path-a"])]
 
 
-@pytest.mark.parametrize("headers", [None, {"Origin": "http://evil.example"}, {"Origin": "null"}])
-def test_confirm_without_origin_is_403(client: TestClient, tmp_path: Path, headers: dict | None) -> None:
+@pytest.mark.parametrize(
+    ("headers", "code"),
+    [
+        (None, "confirmation_required_from_web"),
+        ({"Origin": "http://evil.example"}, "confirmation_required_from_web"),
+        ({"Origin": "null"}, "origin_not_allowed"),
+    ],
+)
+def test_confirm_without_origin_is_403(client: TestClient, tmp_path: Path, headers: dict | None, code: str) -> None:
     _install(client, tmp_path, PluginKind.INGESTOR, "reader")
     status, body = _call(client, "confirm_plugin", _confirm("reader"), headers)
-    assert (status, body["errors"][0]["code"]) == (403, "confirmation_required_from_web")
+    assert (status, body["errors"][0]["code"]) == (403, code)
 
 
 def test_confirm_with_tailscale_header_is_403(client: TestClient, tmp_path: Path, origin: dict) -> None:
