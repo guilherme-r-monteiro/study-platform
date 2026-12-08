@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from urllib.parse import quote
 
+import pytest
 from playwright.sync_api import Frame, Page, expect
 
 from organon.kit.harness_server import HarnessMode, HarnessServer
@@ -50,3 +51,14 @@ def test_feedback_shown_in_place(phone_page: Page) -> None:
         assert json.loads(phone_page.get_by_test_id("harness-output").inner_text()) == {"text": "mancha"}
         for test_id in ("feedback", "correct-answer", "source-link"):
             expect(frame.get_by_test_id(test_id)).to_be_visible()
+
+
+@pytest.mark.parametrize("rating", [1, 2, 3, 4])
+def test_flashcard_rating_buttons_stay_visible_on_phone(phone_page: Page, rating: int) -> None:
+    query = "&answer=" + quote(json.dumps({"back": BACK}))
+    with _open(phone_page, "flashcard", "spanish.json", HarnessMode.FRAME, query) as frame:
+        frame.get_by_test_id("show-answer").tap()
+        frame.get_by_test_id(f"rate-{rating}").tap()
+        expect(phone_page.get_by_test_id("harness-output")).to_contain_text(f'"rating": {rating}')
+        for button in range(1, 5):
+            expect(frame.get_by_test_id(f"rate-{button}")).to_be_in_viewport(ratio=0.99)
