@@ -6,13 +6,14 @@ const WORKER_SOURCE_URL = new URL("runner-worker.js", import.meta.url).href;
 const LIMITS_MAX = { time_ms: 10000, memory_mb: 256, output_kb: 64 };
 const DEFAULT_LIMITS = { time_ms: 3000, memory_mb: 128, output_kb: 16 };
 const TIME_LIMIT_MESSAGE = "time limit";
+const SPARE_WORKERS = 3;
 const START_FAILED_MESSAGE = "the Python runner did not start";
 const MEMORY_ERROR_PATTERN = /memory|out of bounds|allocation|OOM/i;
 const STATUS_TEXT = { ready: "Ready", loading: "Loading Python", running: "Running", done: "Done", stopped: "Stopped at the time limit" };
 const statusElement = document.getElementById("status");
 
 let workerSource = null;
-let spare = null;
+let spares = [];
 let queue = Promise.resolve();
 
 function showStatus(key) {
@@ -54,9 +55,15 @@ function startSpare() {
   return entry;
 }
 
+function fillSpares() {
+  spares = [...spares, ...Array.from({ length: SPARE_WORKERS - spares.length }, startSpare)];
+}
+
 function takeSpare() {
-  const taken = spare ?? startSpare();
-  spare = null;
+  const index = Math.max(0, spares.findIndex((entry) => entry.loaded));
+  const taken = spares[index] ?? startSpare();
+  spares = spares.filter((entry) => entry !== taken);
+  fillSpares();
   return taken;
 }
 
@@ -122,7 +129,6 @@ async function execute(message) {
   }
   try {
     const worker = await taken.promise;
-    spare = startSpare();
     showStatus("running");
     return await runInWorker(worker, message, limits);
   } catch (error) {
@@ -139,5 +145,5 @@ onRun((message) => {
   queue = queue.then(() => execute(message)).then(result);
 });
 
-spare = startSpare();
+fillSpares();
 ready(CONTRACT);

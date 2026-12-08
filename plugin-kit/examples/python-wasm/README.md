@@ -8,7 +8,7 @@ It was made with `organon plugin new --kind code-runner --id python-wasm` and fo
 | `plugin.json` | The manifest. `license` is `MPL-2.0`, the license of Pyodide. `kind_fields.languages` is `["python"]`. `kind_fields.limits` gives the largest limits that the host can send |
 | `frame/index.html` | The frame page. It shows one status line |
 | `frame/frame-client.js` | The message client of the kit (`plugin-kit/lib/frame-client.js`). It sends `ready`, `resize` and `result`, and gets `init`, `get_state` and `run` |
-| `frame/main.js` | Keeps one warm worker, queues the runs, starts the time limit timer, and stops and replaces the worker at a time out, a memory failure or a crash |
+| `frame/main.js` | Keeps three spare workers loaded, gives each run a new worker, queues the runs, starts the time limit timer when the run reaches a loaded worker, and stops the worker when the run ends |
 | `frame/runner-worker.js` | The worker source. The frame starts it from a Blob. It loads Pyodide and has the Python test driver: the files in `/work`, the memory hook, the output limit and one result per test |
 | `frame/pyodide/` | The vendored Pyodide files. `tools/vendor/fetch-pyodide.sh` gets them and checks their SHA-256 |
 | `LICENSE-pyodide.txt` | The license text of Pyodide |
