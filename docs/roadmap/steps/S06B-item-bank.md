@@ -110,6 +110,17 @@ tests/integration/test_path_update_keeps_items.py
 Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S06B`, then:
 
 ```bash
+cat > "$WORK/SEED_ITEMS.json" <<'JSON'
+{"steps": [
+  {"op": "add_items", "body": {"subject_id": "${subject}", "path_id": "${path}", "items": [
+    {"type": "flashcard@1", "unit_id": "${leaf1}", "body": {"front": "¿Dónde vivía el hidalgo?"}, "answer": {"back": "En un lugar de la Mancha"}, "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "flashcard@1", "unit_id": "${leaf1}", "body": {"front": "¿Qué no quiere recordar el narrador?"}, "answer": {"back": "El nombre del lugar"}, "citations": [{"passage_id": "${p1}", "quote": "de cuyo nombre no quiero acordarme"}]},
+    {"type": "choice@1", "unit_id": "${leaf1}", "body": {"prompt": "¿Cuándo vivía el hidalgo?", "options": ["Hace mucho tiempo", "No hace mucho tiempo", "En el futuro"]}, "answer": {"correct": [1]}, "citations": [{"passage_id": "${p1}", "quote": "no ha mucho tiempo que vivía un hidalgo"}]},
+    {"type": "typed-answer@1", "unit_id": "${leaf1}", "body": {"prompt": "Complete: En un lugar de la ..."}, "answer": {"accepted": ["Mancha"]}, "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "flashcard@1", "unit_id": "${leaf2}", "body": {"front": "Primeras palabras del capítulo 2"}, "answer": {"back": "${q2}"}, "citations": [{"passage_id": "${p2}", "quote": "${q2}"}]}
+  ]}, "save": {"item1": ".item_ids[0]", "item3": ".item_ids[2]", "item4": ".item_ids[3]"}}
+]}
+JSON
 serve.sh start
 api() { curl -s -X POST -H 'content-type: application/json' -d "$2" "http://127.0.0.1:$ORGANON_PORT/api/v1/$1"; }
 apis() { curl -s -o "$EVIDENCE/last.json" -w '%{http_code}' -X POST -H 'content-type: application/json' -d "$2" "http://127.0.0.1:$ORGANON_PORT/api/v1/$1"; }
