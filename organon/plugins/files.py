@@ -17,6 +17,11 @@ UNVERSIONED_CACHE = "no-store"
 UNSAFE_SEGMENTS = frozenset({"", ".", ".."})
 CSP_HEADER = "Content-Security-Policy"
 HOST_PAGE_POLICY = "frame-src 'self'"
+SCRIPT_TYPE_MARKERS = ("javascript", "ecmascript", "jscript", "livescript")
+WEBRTC_GUARD = (
+    b'for(const name of["RTCPeerConnection","webkitRTCPeerConnection"])'
+    b"if(name in globalThis)Object.defineProperty(globalThis,name,{value:undefined,writable:false,configurable:false});\n"
+)
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -72,6 +77,16 @@ def resolve_plugin_dir(plugin_id: str, version: str, home: Path) -> Path | None:
 def plugin_file(folder: Path, relative: str) -> Path | None:
     target = inside(folder, relative)
     return target if target is not None and target.is_file() else None
+
+
+def script_content_type(path: Path) -> str | None:
+    media_type = mimetypes.guess_type(path.name)[0] or ""
+    is_script = any(marker in media_type for marker in SCRIPT_TYPE_MARKERS)
+    return f"{media_type}; charset=utf-8" if is_script else None
+
+
+def guarded_script(path: Path) -> bytes:
+    return WEBRTC_GUARD + path.read_bytes()
 
 
 def is_code_runner(folder: Path) -> bool:
