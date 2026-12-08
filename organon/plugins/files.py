@@ -17,6 +17,7 @@ UNVERSIONED_CACHE = "no-store"
 UNSAFE_SEGMENTS = frozenset({"", ".", ".."})
 CSP_HEADER = "Content-Security-Policy"
 HOST_PAGE_POLICY = "frame-src 'self'"
+UNKNOWN_MEDIA_TYPE = "application/octet-stream"
 SCRIPT_TYPE_MARKERS = ("javascript", "ecmascript", "jscript", "livescript")
 WEBRTC_GUARD = (
     b'for(const name of["RTCPeerConnection","webkitRTCPeerConnection"])'
@@ -79,10 +80,12 @@ def plugin_file(folder: Path, relative: str) -> Path | None:
     return target if target is not None and target.is_file() else None
 
 
-def script_content_type(path: Path) -> str | None:
-    media_type = mimetypes.guess_type(path.name)[0] or ""
-    is_script = any(marker in media_type for marker in SCRIPT_TYPE_MARKERS)
-    return f"{media_type}; charset=utf-8" if is_script else None
+def plugin_media_type(path: Path) -> str:
+    return mimetypes.guess_type(str(path.resolve()))[0] or UNKNOWN_MEDIA_TYPE
+
+
+def is_script(media_type: str) -> bool:
+    return any(marker in media_type for marker in SCRIPT_TYPE_MARKERS)
 
 
 def guarded_script(path: Path) -> bytes:

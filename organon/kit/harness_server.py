@@ -23,10 +23,11 @@ from organon.plugins.files import (
     HOST_PAGE_POLICY,
     guarded_script,
     is_code_runner,
+    is_script,
     plugin_base_path,
     plugin_file,
     plugin_file_headers,
-    script_content_type,
+    plugin_media_type,
 )
 
 LOOPBACK_HOST = "127.0.0.1"
@@ -107,10 +108,10 @@ def _file_response(path: Path, headers: dict[str, str]) -> HarnessResponse:
 
 
 def _plugin_response(path: Path, headers: dict[str, str]) -> HarnessResponse:
-    content_type = script_content_type(path)
-    if content_type is None:
-        return _file_response(path, headers)
-    return HarnessResponse(STATUS_OK, content_type, guarded_script(path), headers)
+    media_type = plugin_media_type(path)
+    if not is_script(media_type):
+        return HarnessResponse(STATUS_OK, media_type, path.read_bytes(), headers)
+    return HarnessResponse(STATUS_OK, f"{media_type}; charset=utf-8", guarded_script(path), headers)
 
 
 def _not_found() -> HarnessResponse:

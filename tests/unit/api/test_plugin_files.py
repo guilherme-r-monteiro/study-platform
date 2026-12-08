@@ -5,7 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from organon.api.app import create_app
-from organon.kit.manifest import PluginKind
+from organon.kit.harness_server import harness_response
+from organon.kit.manifest import PluginKind, load_manifest
 from organon.kit.new import new_plugin
 from organon.plugins.files import WEBRTC_GUARD
 from organon.settings import Settings
@@ -51,7 +52,7 @@ def test_runner_gets_wasm_unsafe_eval(settings: Settings) -> None:
     assert "'wasm-unsafe-eval'" not in item_policy
 
 
-@pytest.mark.parametrize("name", ["extra.js", "extra.mjs", "EXTRA.JS", "extra.js.gz"])
+@pytest.mark.parametrize("name", ["extra.js", "extra.mjs", "EXTRA.JS", "extra.js.gz", "data:x.js", "DATA:x.js", "data:x.mjs"])
 def test_each_script_starts_with_the_webrtc_guard(settings: Settings, name: str) -> None:
     folder = _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
     (folder / "frame" / name).write_bytes(b"export const a = 1;")
@@ -61,6 +62,17 @@ def test_each_script_starts_with_the_webrtc_guard(settings: Settings, name: str)
     assert response.content == WEBRTC_GUARD + b"export const a = 1;"
     assert response.headers["content-type"].endswith("javascript; charset=utf-8")
     assert response.headers["content-security-policy"].startswith("default-src 'none'; ")
+
+
+@pytest.mark.parametrize("name", ["extra.js", "data:x.js", "data:x.html", "extra.unknown"])
+def test_kit_harness_serves_a_plugin_file_as_the_server_does(settings: Settings, name: str) -> None:
+    folder = _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    (folder / "frame" / name).write_bytes(b"new RTCPeerConnection();")
+    url = f"/plugins/t-item/{VERSION}/frame/{name}"
+    served = TestClient(create_app(settings)).get(url)
+    kit = harness_response(load_manifest(folder), TEST_ORIGIN, url)
+    assert kit.body == served.content
+    assert served.headers["content-type"].startswith(kit.content_type)
 
 
 def test_other_files_are_served_unchanged(settings: Settings) -> None:

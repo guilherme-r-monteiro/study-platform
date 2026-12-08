@@ -16,6 +16,7 @@ DATAGRAM_BYTES = 2048
 ANY_ADDRESS = "0.0.0.0"
 ROUTED_ADDRESS = ("10.255.255.255", 9)
 PHONE_360 = ViewportSize(width=360, height=740)
+SCRIPT_NAMES = ["rtc.js", "data:x.js"]
 
 OPEN_PEER = """async (stun) => {
   const peer = new RTCPeerConnection({ iceServers: [{ urls: stun }] });
@@ -100,18 +101,19 @@ def _received(listener: socket.socket) -> bool:
     return True
 
 
-def _probe_plugin(folder: Path, stun: str) -> Path:
+def _probe_plugin(folder: Path, stun: str, script: str) -> Path:
     plugin = new_plugin(PluginKind.TOOL, "t-rtc", folder)
-    (plugin / "frame" / "rtc.js").write_text(FRAME_PROBE.replace("__STUN__", stun), encoding="utf-8")
+    (plugin / "frame" / script).write_text(FRAME_PROBE.replace("__STUN__", stun), encoding="utf-8")
     index = plugin / "frame" / "index.html"
     markup = index.read_text(encoding="utf-8")
-    index.write_text(markup.replace("</body>", '<script src="rtc.js"></script></body>'), encoding="utf-8")
+    index.write_text(markup.replace("</body>", f'<script src="./{script}"></script></body>'), encoding="utf-8")
     return plugin
 
 
-def test_frame_cannot_reach_network_by_webrtc(profile_page: Page, stun_listener: socket.socket, tmp_path: Path) -> None:
+@pytest.mark.parametrize("script", SCRIPT_NAMES)
+def test_frame_cannot_reach_network_by_webrtc(profile_page: Page, stun_listener: socket.socket, tmp_path: Path, script: str) -> None:
     stun = f"stun:{_lan_address()}:{stun_listener.getsockname()[1]}"
-    manifest = load_manifest(_probe_plugin(tmp_path, stun))
+    manifest = load_manifest(_probe_plugin(tmp_path, stun, script))
     with HarnessServer(manifest) as server:
         profile_page.goto(server.page_url("fixtures/states/three.json", HarnessMode.FRAME))
         profile_page.locator("[data-testid=harness-status]").filter(has_text="ready").wait_for(timeout=READY_TIMEOUT_MS)

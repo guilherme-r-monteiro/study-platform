@@ -10,11 +10,12 @@ from organon.plugins.files import (
     TestPluginFolders,
     guarded_script,
     is_code_runner,
+    is_script,
     plugin_base_path,
     plugin_file,
     plugin_file_headers,
+    plugin_media_type,
     resolve_plugin_dir,
-    script_content_type,
 )
 from organon.settings import Settings
 
@@ -35,10 +36,10 @@ def _plugin_file_endpoint(settings: Settings, test_folders: TestPluginFolders) -
             raise NotFound(ErrorCode.UNKNOWN_PLUGIN_FILE, "no such plugin file", "path")
         base = str(request.base_url).rstrip("/") + plugin_base_path(plugin_id, version)
         headers = plugin_file_headers(base, is_code_runner(folder), versioned=plugin_id != TEST_PLUGIN_ID)
-        content_type = script_content_type(target)
-        if content_type is None:
-            return FileResponse(target, headers=headers)
-        return Response(guarded_script(target), headers=headers, media_type=content_type)
+        media_type = plugin_media_type(target)
+        if not is_script(media_type):
+            return FileResponse(target, headers=headers, media_type=media_type)
+        return Response(guarded_script(target), headers=headers, media_type=f"{media_type}; charset=utf-8")
 
     return plugin_file_route
 
