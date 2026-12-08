@@ -20,10 +20,14 @@ def test_only_pdf_installed_chooses_pdf(test_settings: Settings, tmp_path: Path)
     assert done.exit_code == 0, done.output
     result = json.loads(out.read_text(encoding="utf-8"))
     assert result["chosen"] == "pdf"
-    assert result["fixtures"] == ["es-quijote-headings.pdf"]
-    assert [(e["id"], e["correct_headings"], e["expected_headings"]) for e in result["ingestors"]] == [("pdf", 17, 17)]
+    assert result["fixtures"] == ["es-quijote-headings.pdf", "formulas.pdf"]
+    counts = ("id", "correct_headings", "expected_headings", "formulas_found", "expected_formulas")
+    assert [tuple(entry[name] for name in counts) for entry in result["ingestors"]] == [("pdf", 19, 19, 0, 3)]
 
 
 def test_most_correct_headings_wins_and_a_tie_keeps_pdf() -> None:
     assert choose([score("aaa", 10), score("pdf", 10)]) == "pdf"
     assert choose([score("pdf", 9), score("pdf-docling", 10)]) == "pdf-docling"
+    with_formulas = score("pdf-docling", 10).model_copy(update={"formulas_found": 3})
+    assert choose([score("pdf", 10), with_formulas]) == "pdf-docling"
+    assert choose([score("pdf", 11), with_formulas]) == "pdf"

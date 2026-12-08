@@ -15,13 +15,14 @@ from pydantic import JsonValue
 from organon.errors import Conflict, ErrorCode, NotFound, OrganonError
 from organon.kit.manifest import Manifest, load_manifest
 from organon.plugins.index_file import IndexEntry, PluginIndex, PluginOrigin, PluginState
-from organon.plugins.services import WHISPER_SERVICE
+from organon.plugins.services import DOCLING_SERVICE, WHISPER_SERVICE
 from organon.plugins.worker_process import Reply, WorkerProcess
 from organon.settings import load_settings
 
 MEMORY_LIMIT_BYTES = 1024**3
-SPEECH_MEMORY_LIMIT_BYTES = 16 * 1024**3
-SPEECH_INGEST_TIMEOUT_S = 12 * 3600.0
+MODEL_MEMORY_LIMIT_BYTES = 16 * 1024**3
+MODEL_INGEST_TIMEOUT_S = 12 * 3600.0
+LARGE_MODEL_SERVICES = frozenset({WHISPER_SERVICE, DOCLING_SERVICE})
 JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x100
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
 BROKEN_WORKER_CODES = frozenset({ErrorCode.WORKER_TIMEOUT, ErrorCode.WORKER_EXITED, ErrorCode.WORKER_BAD_REPLY})
@@ -46,15 +47,15 @@ DEFAULT_TIMEOUTS_S: dict[WorkerMethod, float] = {
 }
 
 
-def _runs_speech_model(entry: IndexEntry, manifest: Manifest) -> bool:
+def _runs_large_model(entry: IndexEntry, manifest: Manifest) -> bool:
     needs = manifest.data.get("needs")
     services = needs.get("services") if isinstance(needs, dict) else None
-    return entry.origin == PluginOrigin.BUILTIN and isinstance(services, list) and WHISPER_SERVICE in services
+    return entry.origin == PluginOrigin.BUILTIN and isinstance(services, list) and not LARGE_MODEL_SERVICES.isdisjoint(services)
 
 
-def _timeout_for(method: WorkerMethod, speech: bool) -> float:
-    if speech and method == WorkerMethod.INGEST:
-        return SPEECH_INGEST_TIMEOUT_S
+def _timeout_for(method: WorkerMethod, large_model: bool) -> float:
+    if large_model and method == WorkerMethod.INGEST:
+        return MODEL_INGEST_TIMEOUT_S
     return DEFAULT_TIMEOUTS_S[method]
 
 
@@ -137,12 +138,12 @@ class WorkerPool:
         folder = self._index.folder(entry)
         with self._slots_lock:
             slot = self._slots.setdefault(folder, _Slot())
-        speech = _runs_speech_model(entry, load_manifest(folder))
-        limit_s = timeout_s if timeout_s is not None else _timeout_for(WorkerMethod(method), speech)
+        large_model = _runs_large_model(entry, load_manifest(folder))
+        limit_s = timeout_s if timeout_s is not None else _timeout_for(WorkerMethod(method), large_model)
         with slot.lock:
             if slot.worker is None or not slot.worker.running:
                 slot.discard()
-                slot.worker = self._start(folder, plugin_id, speech)
+                slot.worker = self._start(folder, plugin_id, large_model)
             try:
                 return slot.worker.call(method, params, limit_s)
             except OrganonError as error:
@@ -167,11 +168,11 @@ class WorkerPool:
             raise Conflict(ErrorCode.PLUGIN_NOT_CONFIRMED, f"{plugin_id} {version} is not confirmed")
         return entry
 
-    def _start(self, folder: Path, plugin_id: str, speech: bool) -> WorkerProcess:
+    def _start(self, folder: Path, plugin_id: str, large_model: bool) -> WorkerProcess:
         entry = load_manifest(folder).worker
         if entry is None:
             raise NotFound(ErrorCode.UNKNOWN_PLUGIN, f"{plugin_id} has no server part")
-        limit = SPEECH_MEMORY_LIMIT_BYTES if speech else self._memory_limit_bytes
+        limit = MODEL_MEMORY_LIMIT_BYTES if large_model else self._memory_limit_bytes
         return start_limited(folder, entry, limit)
 
 

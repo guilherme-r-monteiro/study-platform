@@ -1,0 +1,2 @@
+{"kind": "unit", "ref": "u1", "parent_ref": null, "ordinal": 0, "title": "1 Energía", "structure_origin": "heading", "locator_start": {"page": 1, "char_start": 0, "char_end": 9}, "locator_end": {"page": 1, "char_start": 57, "char_end": 71}}
+{"kind": "passage", "unit_ref": "u1", "ordinal": 0, "text": "La ecuación siguiente expresa esta relación.\n\n$$E = mc^{2}$$", "locator": {"page": 1, "char_start": 11, "char_end": 71}, "ocr": false}

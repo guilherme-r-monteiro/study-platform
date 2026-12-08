@@ -1,0 +1,8 @@
+{
+  "pages": 1,
+  "items": [
+    {"label": "section_header", "page": 1, "text": "1 Energía", "level": 1},
+    {"label": "text", "page": 1, "text": "La ecuación siguiente expresa esta relación."},
+    {"label": "formula", "page": 1, "text": "E = m c ^ { 2 }"}
+  ]
+}

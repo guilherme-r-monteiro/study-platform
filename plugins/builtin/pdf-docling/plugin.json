@@ -1,0 +1,28 @@
+{
+  "id": "pdf-docling",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "PDF with formulas and figures",
+  "description": "Reads PDF files with Docling. Formulas become LaTeX, tables become Markdown tables and each figure becomes an image file. Needs the optional extra docling.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": [
+      "docling"
+    ]
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".pdf"
+      ],
+      "media_types": [
+        "application/pdf"
+      ]
+    }
+  }
+}

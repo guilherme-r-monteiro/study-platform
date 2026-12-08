@@ -1,12 +1,13 @@
 import mimetypes
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from organon.corpus.structure import CorpusParams, IngestWarning
 from organon.errors import ErrorCode, Invalid
-from organon.kit.manifest import ManifestUnreadable, PluginKind, load_manifest
+from organon.kit.manifest import Manifest, ManifestUnreadable, PluginKind, load_manifest
 from organon.plugins.index_file import IndexEntry, PluginIndex, PluginState
+from organon.plugins.services import DOCLING_SERVICE, docling_ready
 
 FILE_TYPES_FIELD = "file_types"
 EXTENSIONS_FIELD = "extensions"
@@ -27,10 +28,11 @@ class PluginInfo:
     state: PluginState
     extensions: tuple[str, ...]
     media_types: tuple[str, ...]
+    available: bool = True
 
     @property
     def confirmed_ingestor(self) -> bool:
-        return self.kind == PluginKind.INGESTOR and self.state == PluginState.CONFIRMED
+        return self.kind == PluginKind.INGESTOR and self.state == PluginState.CONFIRMED and self.available
 
 
 def source_extension(source: SourceRow) -> str:
@@ -92,11 +94,8 @@ def default_warnings(
     return [IngestWarning(code=DEFAULT_UNAVAILABLE_WARNING, message=message, locator=None)]
 
 
-def _file_types(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    try:
-        file_types = load_manifest(folder).kind_fields.get(FILE_TYPES_FIELD)
-    except ManifestUnreadable:
-        return (), ()
+def _file_types(manifest: Manifest) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    file_types = manifest.kind_fields.get(FILE_TYPES_FIELD)
     if not isinstance(file_types, dict):
         return (), ()
     extensions = file_types.get(EXTENSIONS_FIELD)
@@ -107,12 +106,28 @@ def _file_types(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
     )
 
 
-def _info(index: PluginIndex, entry: IndexEntry) -> PluginInfo:
-    is_ingestor = entry.kind == PluginKind.INGESTOR
-    extensions, media_types = _file_types(index.folder(entry)) if is_ingestor else ((), ())
-    return PluginInfo(entry.plugin_id, entry.version, entry.kind, entry.state, extensions, media_types)
+def _service_available(manifest: Manifest, home: Path) -> bool:
+    needs = manifest.data.get("needs")
+    services = needs.get("services") if isinstance(needs, dict) else None
+    if not isinstance(services, list) or DOCLING_SERVICE not in services:
+        return True
+    return docling_ready(home)
+
+
+def _info(home: Path, index: PluginIndex, entry: IndexEntry) -> PluginInfo:
+    unread = PluginInfo(entry.plugin_id, entry.version, entry.kind, entry.state, (), ())
+    if entry.kind != PluginKind.INGESTOR:
+        return unread
+    try:
+        manifest = load_manifest(index.folder(entry))
+    except ManifestUnreadable:
+        return unread
+    extensions, media_types = _file_types(manifest)
+    return replace(
+        unread, extensions=extensions, media_types=media_types, available=_service_available(manifest, home)
+    )
 
 
 def installed_plugins(home: Path) -> list[PluginInfo]:
     index = PluginIndex(home)
-    return [_info(index, entry) for entry in index.entries()]
+    return [_info(home, index, entry) for entry in index.entries()]

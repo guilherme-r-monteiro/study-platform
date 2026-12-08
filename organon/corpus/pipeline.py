@@ -1,6 +1,7 @@
 import json
 import logging
 import secrets
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Callable
@@ -53,6 +54,9 @@ RUN_ID_PREFIX = "run-"
 RUN_ID_BYTES = 6
 OUT_FILE_NAME = "ingest.jsonl"
 LINES_FIELD = "lines"
+FIGURE_FOLDER = "figures"
+FIGURE_SUFFIX = ".png"
+FILES_FOLDER = "files"
 VERSION_FIELD = "ingestor_version"
 TEXT_LAYER_PARAM = "corpus.text_layer."
 
@@ -181,16 +185,48 @@ def _ingest_lines(
     plugin_id: str,
     version: str,
     worker_params: Callable[[Path], dict[str, JsonValue]],
+    out_dir: Path,
 ) -> tuple[list[IngestLine], str]:
-    with tempfile.TemporaryDirectory(prefix="organon-ingest-") as out_dir:
-        out_path = Path(out_dir) / OUT_FILE_NAME
-        reply = pool_for(home).call(
-            plugin_id, version, WorkerMethod.INGEST, worker_params(out_path)
+    out_path = out_dir / OUT_FILE_NAME
+    reply = pool_for(home).call(
+        plugin_id, version, WorkerMethod.INGEST, worker_params(out_path)
+    )
+    reported = reply.get(VERSION_FIELD)
+    return read_lines(out_path), reported if isinstance(
+        reported, str
+    ) and reported else version
+
+
+def _figure_source(out_dir: Path, file: str) -> Path:
+    path = (out_dir / file).resolve()
+    if not (path.is_relative_to(out_dir.resolve()) and path.suffix == FIGURE_SUFFIX and path.is_file()):
+        raise Invalid(
+            ErrorCode.SCHEMA_VIOLATION,
+            f"figure file {file} is not a PNG file in the ingestor output folder",
         )
-        reported = reply.get(VERSION_FIELD)
-        return read_lines(out_path), reported if isinstance(
-            reported, str
-        ) and reported else version
+    return path
+
+
+def _stored_figures(
+    lines: list[IngestLine], out_dir: Path, source_id: str
+) -> tuple[list[IngestLine], dict[str, Path]]:
+    copies: dict[str, Path] = {}
+    stored: list[IngestLine] = []
+    for line in lines:
+        if isinstance(line, FigureLine):
+            name = f"{FIGURE_FOLDER}/{source_id}/{len(copies) + 1}{FIGURE_SUFFIX}"
+            copies[name] = _figure_source(out_dir, line.file)
+            line = line.model_copy(update={"file": name})
+        stored.append(line)
+    return stored, copies
+
+
+def _copy_figures(folder: Path, source_id: str, copies: dict[str, Path]) -> None:
+    files = folder / FILES_FOLDER
+    shutil.rmtree(files / FIGURE_FOLDER / source_id, ignore_errors=True)
+    for name, path in copies.items():
+        (files / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, files / name)
 
 
 def detect(
@@ -282,6 +318,31 @@ def _record_failure(
     conn.commit()
 
 
+def _store(
+    conn: sqlite3.Connection,
+    source_id: str,
+    params: CorpusParams,
+    lines: list[IngestLine],
+    plugin_id: str,
+    version: str,
+    started_at: datetime,
+    folder: Path,
+    figures: dict[str, Path],
+) -> IngestReport:
+    previous = previous_detection(conn, source_id)
+    detected = detect(source_id, lines, params, previous)
+    tree = replay(detected, load_edits(conn, source_id))
+    report = build_report(
+        source_id, lines, tree, plugin_id, version, started_at, clock.now()
+    )
+    require_cited_passages_kept(conn, source_id, tree)
+    _copy_figures(folder, source_id, figures)
+    write_tree(conn, source_id, tree)
+    _insert_run(conn, report, _detected_json(unit_rows(detected)))
+    conn.commit()
+    return report
+
+
 def _ingest(
     conn: sqlite3.Connection,
     folder: Path,
@@ -295,23 +356,17 @@ def _ingest(
     home = folder.parents[1]
     raw_path = _raw_file(folder, source)
     layer = _text_layer(conn, source["sha256"])
-    lines, version = _ingest_lines(
-        home,
-        plugin_id,
-        version,
-        lambda out: _worker_params(raw_path, source, params, layer, out) | _host_params(home),
-    )
-    lines = [*lines, *choice_warnings]
-    previous = previous_detection(conn, source["id"])
-    detected = detect(source["id"], lines, params, previous)
-    tree = replay(detected, load_edits(conn, source["id"]))
-    report = build_report(
-        source["id"], lines, tree, plugin_id, version, started_at, clock.now()
-    )
-    require_cited_passages_kept(conn, source["id"], tree)
-    write_tree(conn, source["id"], tree)
-    _insert_run(conn, report, _detected_json(unit_rows(detected)))
-    conn.commit()
+    with tempfile.TemporaryDirectory(prefix="organon-ingest-") as out_name:
+        out_dir = Path(out_name)
+        lines, version = _ingest_lines(
+            home,
+            plugin_id,
+            version,
+            lambda out: _worker_params(raw_path, source, params, layer, out) | _host_params(home),
+            out_dir,
+        )
+        lines, figures = _stored_figures([*lines, *choice_warnings], out_dir, source["id"])
+        report = _store(conn, source["id"], params, lines, plugin_id, version, started_at, folder, figures)
     return IngestResult(
         source_id=source["id"],
         ingestor=plugin_id,

@@ -2,10 +2,13 @@
 
 The command `organon corpus extraction-test --write-doc` writes this file.
 
-Fixtures: `es-quijote-headings.pdf`.
+Fixtures: `es-quijote-headings.pdf`, `formulas.pdf`.
 
-| Ingestor | Version | Correct headings | Expected headings | Seconds |
-|---|---|---|---|---|
-| pdf | 1.0.0 | 17 | 17 | 1.0 |
+| Ingestor | Version | Correct headings | Expected headings | Formulas found | Expected formulas | Seconds |
+|---|---|---|---|---|---|---|
+| pdf | 1.0.0 | 19 | 19 | 0 | 3 | 1.0 |
+| pdf-docling | 1.0.0 | 16 | 19 | 3 | 3 | 128.62 |
+
+The chosen ingestor has the most correct headings, then the most formulas. A tie keeps `pdf`.
 
 Chosen ingestor: `pdf`.
