@@ -1,6 +1,9 @@
+import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse, HTMLResponse
@@ -20,12 +23,7 @@ HARNESS_ROUTE = "/_test/harness"
 HARNESS_SCRIPT_ROUTE = "/_test/harness.js"
 SCRIPT_TYPE = "text/javascript"
 SERVER_HARNESS_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "harness.html"
-from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
-
-HARNESS_ROUTE = "/_test/harness"
-HARNESS_SCRIPT_ROUTE = "/_test/harness.js"
-SCRIPT_TYPE = "text/javascript"
-SERVER_HARNESS_PAGE = Path(__file__).resolve().parents[1] / "web" / "static" / "test" / "harness.html"
+FIXTURE_DATA_PREFIX = "data:application/json;charset=utf-8,"
 
 
 class ClockInput(BaseModel):
@@ -92,6 +90,14 @@ def _harness_folder(folder_text: str) -> Manifest:
         raise NotFound(ErrorCode.UNKNOWN_PLUGIN_FOLDER, str(error), "dir") from error
 
 
+def _inline_fixture(path: Path) -> str:
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise NotFound(ErrorCode.FILE_NOT_FOUND, f"no JSON file {path}", "fixture") from error
+    return FIXTURE_DATA_PREFIX + quote(json.dumps(content))
+
+
 def install_test_harness(app: FastAPI, test_folders: TestPluginFolders) -> None:
     def harness(
         folder_text: Annotated[str, Query(alias="dir")],
@@ -100,7 +106,11 @@ def install_test_harness(app: FastAPI, test_folders: TestPluginFolders) -> None:
     ) -> HTMLResponse:
         manifest = _harness_folder(folder_text)
         base_path = plugin_base_path(TEST_PLUGIN_ID, test_folders.add(manifest.folder))
-        return HTMLResponse(render_harness(SERVER_HARNESS_PAGE, harness_page(manifest, base_path, fixture, mode)))
+        if Path(fixture).is_absolute():
+            page = replace(harness_page(manifest, base_path, "", mode), fixture=_inline_fixture(Path(fixture)))
+        else:
+            page = harness_page(manifest, base_path, fixture, mode)
+        return HTMLResponse(render_harness(SERVER_HARNESS_PAGE, page))
 
     def harness_script() -> FileResponse:
         return FileResponse(HARNESS_SCRIPT, media_type=SCRIPT_TYPE)

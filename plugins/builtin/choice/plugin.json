@@ -1,0 +1,30 @@
+{
+  "id": "choice",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Choice",
+  "description": "Shows a prompt and 2 to 10 options. The learner selects one option, or more when multiple is true.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "choice"
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false
+  }
+}

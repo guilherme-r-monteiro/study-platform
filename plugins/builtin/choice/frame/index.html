@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choice</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p id="prompt" data-testid="prompt"></p>
+<div id="options" class="options" role="group" aria-labelledby="prompt"></div>
+<button id="submit" data-testid="submit" type="button">Submit</button>
+<section id="result" hidden>
+<p id="feedback" data-testid="feedback" role="status" aria-live="polite"></p>
+<p>Correct answer:</p>
+<p id="correct-answer" data-testid="correct-answer"></p>
+<a id="source-link" data-testid="source-link">Source</a>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

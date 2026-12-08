@@ -1,19 +1,28 @@
 import { mountFrame } from "/js/frame-host.js";
 
 const FEEDBACK = { score: 1, feedback: "Correct. This feedback comes from the harness." };
+const SUBMIT_FEEDBACK = {
+  score: 0,
+  rating: 1,
+  feedback: "Fixture feedback",
+  correct_answer: "fixture answer",
+  source_link: { unit_id: "u-fixture", url: "#/source/fixture" },
+};
 const config = document.body.dataset;
+const answer = new URLSearchParams(window.location.search).get("answer");
 const statusElement = document.querySelector("[data-testid=harness-status]");
 const outputElement = document.querySelector("[data-testid=harness-output]");
 const frameBox = document.querySelector("[data-testid=frame-box]");
 const getStateButton = document.querySelector("[data-testid=get-state]");
 const feedbackButton = document.querySelector("[data-testid=send-feedback]");
 const INIT_FIELDS = {
-  "item-type": (fixture) => ({ body: fixture }),
+  "item-type": (fixture) => ({ body: fixture, ...(answer && { answer: JSON.parse(answer) }) }),
   tool: (fixture) => ({ state: fixture }),
   renderer: (fixture) => ({ block: fixture }),
   "code-runner": (fixture) => ({ limits: fixture.run?.limits ?? {} }),
 };
 let messages = [];
+let outputHeld = false;
 
 class HarnessError extends Error {
   constructor(code, message) {
@@ -28,7 +37,9 @@ function show(status) {
 
 function record(type, value) {
   messages = [...messages, { type, value }];
-  outputElement.textContent = JSON.stringify(value, null, 2);
+  if (!outputHeld) {
+    outputElement.textContent = JSON.stringify(value, null, 2);
+  }
 }
 
 function showError(error) {
@@ -68,10 +79,25 @@ function sendFeedback(handle) {
   show("feedback-shown");
 }
 
+function answerSubmit(handle) {
+  let awaitingResize = false;
+  handle.onSubmit(() => {
+    outputHeld = true;
+    awaitingResize = true;
+    handle.showFeedback(SUBMIT_FEEDBACK);
+  });
+  handle.onResize(() => {
+    if (awaitingResize) {
+      awaitingResize = false;
+      show("feedback-shown");
+    }
+  });
+}
+
 const MODE_ACTIONS = {
   frame: async () => {},
   run: (handle, fixture) => runProgram(handle, fixture.run),
-  feedback: async (handle) => sendFeedback(handle),
+  feedback: async (handle) => answerSubmit(handle),
 };
 
 function watch(handle) {

@@ -1,0 +1,22 @@
+{
+  "body": {
+    "prompt": "¿Cuándo vivía el hidalgo?",
+    "options": [
+      "Hace mucho tiempo",
+      "No hace mucho tiempo",
+      "En el futuro"
+    ]
+  },
+  "answer": {
+    "correct": [
+      1
+    ]
+  },
+  "input": {
+    "selected": [
+      0
+    ]
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "Correct options: 2"
+}

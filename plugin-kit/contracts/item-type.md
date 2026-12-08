@@ -70,11 +70,11 @@ Each message has `type`, `contract` and `id`. The schema of each message is in [
 
 A frame never calls the API. Only the host page sends inputs to the server.
 
-For an item type, `init` has `body`, and `state` when the host restores an earlier input. `state` and `submit` carry an input that is valid against `schemas.input`.
+For an item type, `init` has `body`, `state` when the host restores an earlier input, and `answer` when the type is self-rated. `state` and `submit` carry an input that is valid against `schemas.input`.
 
 ## Rules
 
-1. The answer stays on the server until the learner submits. The frame gets it only in `show_feedback`.
+1. For an item type with `self_rated: true`, the host sends the answer in `init.answer`. The view hides it until the learner taps "Show answer". For each other item type, the answer does not reach the frame before `show_feedback`.
 2. The view fits a screen of 360 CSS pixels, or reports its width in `resize` for a sideways scroll.
 3. The frame makes no network request. It loads files only from the plugin folder.
 4. A worker grade method gets `{"body", "answer", "input", "context"}` and returns a grade result.

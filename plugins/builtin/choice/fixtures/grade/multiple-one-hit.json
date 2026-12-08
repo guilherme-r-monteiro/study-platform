@@ -1,0 +1,23 @@
+{
+  "body": {
+    "prompt": "Which numbers are prime?",
+    "options": [
+      "2",
+      "3",
+      "4"
+    ],
+    "multiple": true
+  },
+  "answer": {
+    "correct": [
+      0,
+      1
+    ]
+  },
+  "input": {
+    "selected": [
+      0
+    ]
+  },
+  "expected_score": 0.5
+}
