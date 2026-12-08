@@ -5,8 +5,8 @@ It runs the code of the learner with Pyodide 314.0.8 in a web worker inside the 
 
 | Rule | Detail |
 |---|---|
-| Worker | The frame reads `frame/runner-worker.js` as text and starts a module worker from a Blob, because a frame with an opaque origin cannot start a worker from a URL. The worker has the frame policy |
-| Load | The worker imports `frame/pyodide/pyodide.mjs` and loads Pyodide with the `indexURL` of `frame/pyodide/`. The frame keeps one warm worker between runs. A time out, a memory failure or a crash replaces it |
+| Worker | The frame reads `frame/runner-worker.js` as text and starts a classic worker from a Blob, because a frame with an opaque origin cannot start a worker from a URL. The worker has the frame policy |
+| Load | The worker replaces `importScripts` with a function that fails, because Pyodide refuses a classic worker where `importScripts` works. Then it imports `frame/pyodide/pyodide.mjs` with `import()` and loads Pyodide with the `indexURL` of `frame/pyodide/`. The frame keeps one warm worker between runs. A time out, a memory failure or a crash replaces it |
 | Time | The frame starts a timer of `limits.time_ms` (at most 10000) when it gives the run to a loaded worker. When the timer ends, the frame stops the worker and sends `timed_out: true`. Each test without a result fails with the message `time limit` |
 | Memory | Each test runs with `tracemalloc` and a `sys.settrace` line hook. The hook raises `MemoryError` when the traced memory is above `limits.memory_mb` (at most 256). A `MemoryError` from Python or a memory failure of the WebAssembly allocator gives `memory_exceeded: true` |
 | Network | The frame policy allows `connect-src` only to the plugin folder. Python sockets do not exist in Pyodide. `micropip` is not loaded |

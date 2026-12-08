@@ -37,7 +37,7 @@ function waitForLoad(worker) {
 async function startWorker() {
   const source = await loadWorkerSource();
   const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
-  const worker = new Worker(url, { type: "module" });
+  const worker = new Worker(url);
   const loaded = waitForLoad(worker);
   worker.postMessage({ kind: "load", indexURL: INDEX_URL });
   await loaded.finally(() => URL.revokeObjectURL(url));

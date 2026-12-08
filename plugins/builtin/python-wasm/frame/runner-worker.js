@@ -125,7 +125,13 @@ def run(message_json, report):
     return json.dumps({"stdout": stdout.text(), "stderr": stderr.text(), "memory_exceeded": guard.exceeded})
 `;
 
+const NO_IMPORT_SCRIPTS = "importScripts is not available in the runner";
+
 let runDriver = null;
+
+self.importScripts = () => {
+  throw new Error(NO_IMPORT_SCRIPTS);
+};
 
 async function load(indexURL) {
   const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
