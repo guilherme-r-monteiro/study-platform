@@ -2,16 +2,18 @@ import json
 import mimetypes
 import sqlite3
 from enum import StrEnum
+from pathlib import PurePosixPath
 
 from pydantic import BaseModel, Field
 
 from organon import clock
+from organon.api.media import FILES_FOLDER
 from organon.api.registry import OpContext, operation
 from organon.corpus.unit_store import live_unit, require_source
 from organon.errors import ErrorCode, Invalid
 from organon.ops.corpus import subject_db
 
-MEDIA_URL = "/media/{subject_id}/{raw_path}"
+MEDIA_URL = "/media/{subject_id}/{file_path}"
 UNKNOWN_MIME = "application/octet-stream"
 VIDEO_MIME_PREFIX = "video/"
 START_KEY = "start_s"
@@ -67,6 +69,11 @@ def _span(unit: sqlite3.Row) -> tuple[float, float]:
     return float(start), float(end)
 
 
+def _media_url(subject_id: str, raw_path: str) -> str:
+    file_path = PurePosixPath(raw_path).relative_to(FILES_FOLDER)
+    return MEDIA_URL.format(subject_id=subject_id, file_path=file_path)
+
+
 def _media_type(source_type: str, mime: str) -> MediaType:
     if source_type != MediaType.AUDIO and mime.startswith(VIDEO_MIME_PREFIX):
         return MediaType.VIDEO
@@ -92,7 +99,7 @@ def get_media_span(body: MediaUnitIn, context: OpContext) -> MediaSpanOut:
             title=unit["title"],
             source_id=source["id"],
             source_title=source["title"],
-            media_url=MEDIA_URL.format(subject_id=body.subject_id, raw_path=source["raw_path"]),
+            media_url=_media_url(body.subject_id, source["raw_path"]),
             media_type=_media_type(source["type"], mime),
             mime=mime,
             start_s=start_s,

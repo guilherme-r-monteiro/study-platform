@@ -15,8 +15,8 @@ LOCATOR = {"start_s": START_S, "end_s": END_S}
 
 def seed_audio_leaf(home: Path, subject_id: str) -> str:
     digest = hashlib.sha256(AUDIO.read_bytes()).hexdigest()
-    raw_path = f"raw/{digest}.m4a"
-    shutil.copyfile(AUDIO, subject_dir(home, subject_id) / "files" / raw_path)
+    raw_path = f"files/raw/{digest}.m4a"
+    shutil.copyfile(AUDIO, subject_dir(home, subject_id) / raw_path)
     leaf = Node(
         title="Quijote audio",
         structure_origin=StructureOrigin.TOPIC_CUT,

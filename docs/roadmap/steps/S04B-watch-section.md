@@ -132,7 +132,7 @@ Scenario: VAL_DEV_S04B_2 Speed control changes the playback rate
 ```
 
 ```bash
-run_val.sh VAL_DEV_S04B_2 -- "browse.py --val VAL_DEV_S04B_2 --profiles desktop,phone360,iphone14 --do goto:/#/watch/$U --do 'eval:(() => { const s = document.querySelector(\"[data-testid=watch-speed]\"); s.value = \"1.5\"; s.dispatchEvent(new Event(\"change\")); return true; })()=true' --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5' --do goto:/#/watch/$U --do wait-ms:500 --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5'"
+run_val.sh VAL_DEV_S04B_2 -- "browse.py --val VAL_DEV_S04B_2 --profiles desktop,phone360,iphone14 --do goto:/#/watch/$U --do 'eval:(() => { const s = document.querySelector(\"[data-testid=watch-speed]\"); s.value = \"1.5\"; s.dispatchEvent(new Event(\"change\")); return true; })()=true' --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5' --do 'goto:/?reload=1#/watch/$U' --do wait-ms:500 --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5'"
 ```
 
 Pass condition: exit 0.
