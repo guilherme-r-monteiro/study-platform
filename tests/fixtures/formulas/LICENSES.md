@@ -6,3 +6,5 @@
 | `expected.json` | Written by the project | Apache-2.0 |
 
 The drawing in `formulas.pdf` is `tests/fixtures/corpus/drawing.png` of the fixture corpus.
+
+The text in `formulas.pdf` embeds a subset of Nimbus Sans. URW gives this font under AGPL-3.0 with the font embedding exception.

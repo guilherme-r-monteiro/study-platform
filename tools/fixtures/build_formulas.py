@@ -13,6 +13,8 @@ PAGE_WIDTH, PAGE_HEIGHT = pymupdf.paper_size("a4")
 MARGIN = 72.0
 HEADING_FONT = "hebo"
 BODY_FONT = "helv"
+EMBEDDED_FONTS = (HEADING_FONT, BODY_FONT)
+EMBEDDED_SUFFIX = "-embedded"
 HEADING_SIZE = 16.0
 BODY_SIZE = 11.0
 LINE_HEIGHT = 16.0
@@ -98,12 +100,12 @@ def _centered(width: float, top: float, height: float) -> pymupdf.Rect:
 
 def _draw(page: pymupdf.Page, block: Block, top: float) -> float:
     if isinstance(block, Heading):
-        page.insert_text((MARGIN, top + HEADING_SIZE), block.text, fontname=HEADING_FONT, fontsize=HEADING_SIZE)
+        page.insert_text((MARGIN, top + HEADING_SIZE), block.text, fontname=HEADING_FONT + EMBEDDED_SUFFIX, fontsize=HEADING_SIZE)
         return top + HEADING_SIZE + GAP
     if isinstance(block, Body):
         for index, line in enumerate(block.lines):
             baseline = top + BODY_SIZE + index * LINE_HEIGHT
-            page.insert_text((MARGIN, baseline), line, fontname=BODY_FONT, fontsize=BODY_SIZE)
+            page.insert_text((MARGIN, baseline), line, fontname=BODY_FONT + EMBEDDED_SUFFIX, fontsize=BODY_SIZE)
         return top + len(block.lines) * LINE_HEIGHT + GAP
     if isinstance(block, Formula):
         image = _formula_png(block.latex)
@@ -116,17 +118,24 @@ def _draw(page: pymupdf.Page, block: Block, top: float) -> float:
     pixels = pymupdf.Pixmap(drawing)
     area = _centered(DRAWING_WIDTH, top, DRAWING_WIDTH * pixels.height / pixels.width)
     page.insert_image(area, stream=drawing)
-    page.insert_text((area.x0, area.y1 + LINE_HEIGHT), block.caption, fontname=BODY_FONT, fontsize=BODY_SIZE)
+    page.insert_text((area.x0, area.y1 + LINE_HEIGHT), block.caption, fontname=BODY_FONT + EMBEDDED_SUFFIX, fontsize=BODY_SIZE)
     return area.y1 + LINE_HEIGHT + GAP
+
+
+def _embed_fonts(page: pymupdf.Page) -> None:
+    for name in EMBEDDED_FONTS:
+        page.insert_font(fontname=name + EMBEDDED_SUFFIX, fontbuffer=pymupdf.Font(name).buffer)
 
 
 def build(target: Path) -> None:
     document = pymupdf.open()
     for blocks in PAGES:
         page = document.new_page(width=PAGE_WIDTH, height=PAGE_HEIGHT)
+        _embed_fonts(page)
         top = MARGIN
         for block in blocks:
             top = _draw(page, block, top)
+    document.subset_fonts()
     document.set_metadata({})
     document.save(target, garbage=4, deflate=True, no_new_id=True)
     document.close()
