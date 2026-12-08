@@ -83,7 +83,18 @@ tests/e2e/test_watch_section.py
 
 Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S04B`, `organon setup` (the whisper model), then `serve.sh start`, SEED_SUBJECT of [protocol §7.3](../verification-protocol.md#73-seeds), and this step seed:
 
+The Watch section shows the active subject, so these VALs run on a server with their own data home, which shares the models.
+
 ```bash
+serve.sh stop
+export MAIN_HOME=$ORGANON_HOME ORGANON_HOME=$WORK/home-s04b
+mkdir -p "$ORGANON_HOME" "$MAIN_HOME/models"
+ln -sfn "$MAIN_HOME/models" "$ORGANON_HOME/models"
+organon setup
+serve.sh start
+cat > $WORK/seed_subject.json <<'EOF'
+{"steps": [{"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}]}
+EOF
 apiseq.py $WORK/seed_subject.json --vars $EVIDENCE/vars.json
 S=$(jq -r .subject $EVIDENCE/vars.json)
 cat > $WORK/seed_media.json <<EOF
@@ -121,7 +132,7 @@ Scenario: VAL_DEV_S04B_2 Speed control changes the playback rate
 ```
 
 ```bash
-run_val.sh VAL_DEV_S04B_2 -- "browse.py --val VAL_DEV_S04B_2 --profiles desktop,phone360,iphone14 --do goto:/#/watch/$U --do 'eval:(() => { const s = document.querySelector(\"[data-testid=watch-speed]\"); s.value = \"1.5\"; s.dispatchEvent(new Event(\"change\")); return true; })()=true' --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5' --do goto:/#/watch/$U --do wait-ms:500 --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5'"
+run_val.sh VAL_DEV_S04B_2 -- "browse.py --val VAL_DEV_S04B_2 --profiles desktop,phone360,iphone14 --do goto:/#/watch/$U --do 'eval:(() => { const s = document.querySelector(\"[data-testid=watch-speed]\"); s.value = \"1.5\"; s.dispatchEvent(new Event(\"change\")); return true; })()=true' --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5' --do 'goto:/?reload=1#/watch/$U' --do wait-ms:500 --do 'eval:document.querySelector(\"[data-testid=watch-media]\").playbackRate=1.5'"
 ```
 
 Pass condition: exit 0.
@@ -196,7 +207,12 @@ run_val.sh VAL_DEV_S04B_6 -- "python -m pytest -q tests testes"
 
 Pass condition: exit 0.
 
-After the last VAL: `serve.sh stop`.
+After the last VAL:
+
+```bash
+serve.sh stop
+export ORGANON_HOME=$MAIN_HOME
+```
 
 ## 8. Out of scope
 
