@@ -1,4 +1,5 @@
 const PYTHON_DRIVER = String.raw`
+import builtins
 import io
 import json
 import os
@@ -11,6 +12,8 @@ WORK = "/work"
 CUT_TEXT = "\n[output cut]"
 BYTES_PER_MB = 1024 * 1024
 BYTES_PER_KB = 1024
+HOST_MODULES = ("js", "pyodide", "pyodide_js", "_pyodide", "_pyodide_core")
+CURRENT = {}
 
 
 class CappedText(io.TextIOBase):
@@ -68,14 +71,40 @@ def prepare_work(files):
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
     os.chdir(WORK)
-    if WORK not in sys.path:
-        sys.path.insert(0, WORK)
 
 
-def forget_work_modules():
-    for name, module in list(sys.modules.items()):
-        if str(getattr(module, "__file__", "") or "").startswith(WORK + "/"):
-            del sys.modules[name]
+def is_host_module(name):
+    return name.split(".")[0] in HOST_MODULES
+
+
+class HostModuleBlocker:
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        if is_host_module(name):
+            raise ImportError(name + " is not available in the runner")
+        return None
+
+
+CLEAN_BUILTINS = dict(builtins.__dict__)
+CLEAN_PATH = list(sys.path)
+CLEAN_META_PATH = list(sys.meta_path)
+HOST_MODULE_ENTRIES = {}
+
+
+def enter_learner_state():
+    builtins.__dict__.clear()
+    builtins.__dict__.update(CLEAN_BUILTINS)
+    HOST_MODULE_ENTRIES.update({name: module for name, module in sys.modules.items() if is_host_module(name)})
+    for name in set(sys.modules) - set(CLEAN_MODULES):
+        del sys.modules[name]
+    sys.modules.update(CLEAN_MODULES)
+    sys.path[:] = [WORK, *CLEAN_PATH]
+    sys.meta_path[:] = [HostModuleBlocker, *CLEAN_META_PATH]
+
+
+def leave_learner_state():
+    sys.meta_path[:] = CLEAN_META_PATH
+    sys.modules.update(HOST_MODULE_ENTRIES)
 
 
 def failure_message(error):
@@ -84,7 +113,7 @@ def failure_message(error):
 
 def run_test(entry_path, entry_source, test, guard):
     namespace = {"__name__": "__main__", "__file__": entry_path}
-    forget_work_modules()
+    enter_learner_state()
     tracemalloc.start()
     sys.settrace(guard.trace)
     try:
@@ -103,48 +132,82 @@ def run_test(entry_path, entry_source, test, guard):
     finally:
         sys.settrace(None)
         tracemalloc.stop()
+        leave_learner_state()
 
 
-def run(message_json, report):
+def start(message_json):
     message = json.loads(message_json)
     limits = message["limits"]
-    stdout = CappedText(limits["output_kb"] * BYTES_PER_KB)
-    stderr = CappedText(limits["output_kb"] * BYTES_PER_KB)
-    guard = MemoryGuard(limits["memory_mb"] * BYTES_PER_MB)
+    CURRENT.clear()
+    CURRENT.update(
+        message=message,
+        stdout=CappedText(limits["output_kb"] * BYTES_PER_KB),
+        stderr=CappedText(limits["output_kb"] * BYTES_PER_KB),
+        guard=MemoryGuard(limits["memory_mb"] * BYTES_PER_MB),
+    )
     prepare_work(message["files"])
+    return len(message["tests"])
+
+
+def run_one(index):
+    message = CURRENT["message"]
     entry = message["entry"]
-    entry_source = message["files"].get(entry, "")
-    entry_path = os.path.join(WORK, entry)
     saved = (sys.stdout, sys.stderr)
-    sys.stdout, sys.stderr = stdout, stderr
+    sys.stdout, sys.stderr = CURRENT["stdout"], CURRENT["stderr"]
     try:
-        for test in message["tests"]:
-            report(json.dumps(run_test(entry_path, entry_source, test, guard)))
+        result = run_test(os.path.join(WORK, entry), message["files"].get(entry, ""), message["tests"][index], CURRENT["guard"])
     finally:
         sys.stdout, sys.stderr = saved
-    return json.dumps({"stdout": stdout.text(), "stderr": stderr.text(), "memory_exceeded": guard.exceeded})
+    return (result["name"], result["passed"], result["message"])
+
+
+def finish():
+    return (CURRENT["stdout"].text(), CURRENT["stderr"].text(), CURRENT["guard"].exceeded)
+
+
+CLEAN_MODULES = {name: module for name, module in sys.modules.items() if not is_host_module(name)}
 `;
 
 const NO_IMPORT_SCRIPTS = "importScripts is not available in the runner";
 
-let runDriver = null;
+const HIDDEN_GLOBALS = ["postMessage"];
+const post = self.postMessage.bind(self);
+
+let driver = null;
 
 self.importScripts = () => {
   throw new Error(NO_IMPORT_SCRIPTS);
 };
 
+function hideGlobal(name) {
+  for (let target = self; target; target = Object.getPrototypeOf(target)) {
+    delete target[name];
+  }
+}
+
+function takeTuple(proxy) {
+  const values = proxy.toJs();
+  proxy.destroy();
+  return values;
+}
+
 async function load(indexURL) {
   const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
   const pyodide = await loadPyodide({ indexURL, stdout: () => {}, stderr: () => {} });
   pyodide.runPython(PYTHON_DRIVER);
-  runDriver = pyodide.globals.get("run");
-  postMessage({ kind: "loaded" });
+  driver = Object.fromEntries(["start", "run_one", "finish"].map((name) => [name, pyodide.globals.get(name)]));
+  HIDDEN_GLOBALS.forEach(hideGlobal);
+  post({ kind: "loaded" });
 }
 
 function run(message) {
-  const report = (testJson) => postMessage({ kind: "test", test: JSON.parse(testJson) });
-  const summary = JSON.parse(runDriver(JSON.stringify(message), report));
-  postMessage({ kind: "done", ...summary });
+  const count = driver.start(JSON.stringify(message));
+  for (let index = 0; index < count; index += 1) {
+    const [name, passed, text] = takeTuple(driver.run_one(index));
+    post({ kind: "test", test: { name, passed, message: text } });
+  }
+  const [stdout, stderr, memoryExceeded] = takeTuple(driver.finish());
+  post({ kind: "done", stdout, stderr, memory_exceeded: memoryExceeded });
 }
 
 const HANDLERS = {
@@ -152,14 +215,14 @@ const HANDLERS = {
   run: async (data) => run(data.run),
 };
 
-self.onmessage = async (event) => {
+self.addEventListener("message", async (event) => {
   const handler = HANDLERS[event.data?.kind];
-  if (!handler) {
+  if (!event.isTrusted || !handler) {
     return;
   }
   try {
     await handler(event.data);
   } catch (error) {
-    postMessage({ kind: event.data.kind === "load" ? "failed" : "crashed", message: String(error?.message ?? error) });
+    post({ kind: event.data.kind === "load" ? "failed" : "crashed", message: String(error?.message ?? error) });
   }
-};
+});

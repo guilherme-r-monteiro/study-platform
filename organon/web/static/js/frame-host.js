@@ -2,6 +2,7 @@ const SANDBOX = "allow-scripts";
 const READY_TIMEOUT_MS = 3000;
 const STATE_TIMEOUT_MS = 3000;
 const RUN_GRACE_MS = 2000;
+const LOAD_TIMEOUT_MS = 60000;
 const DEFAULT_RUN_TIME_MS = 3000;
 const MIN_HEIGHT_PX = 48;
 const MAX_HEIGHT_PX = 4000;
@@ -12,6 +13,7 @@ const ENVELOPE_FIELDS = ["type", "contract", "id"];
 const MESSAGE_FIELDS = {
   init: ["locale", "theme"],
   ready: [],
+  loading: [],
   resize: ["height"],
   get_state: [],
   state: ["value"],
@@ -92,15 +94,25 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
     waiting = { ...waiting, [type]: (waiting[type] ?? []).filter((item) => item !== entry) };
   };
 
+  const startTimer = (type, entry, ms) =>
+    setTimeout(() => {
+      removeWaiter(type, entry);
+      entry.reject(new FrameTimeout(`no ${type} message within ${ms} ms`));
+    }, ms);
+
   const waitFor = (type, ms) =>
     new Promise((resolve, reject) => {
-      const entry = { resolve, reject, timer: 0 };
-      entry.timer = setTimeout(() => {
-        removeWaiter(type, entry);
-        reject(new FrameTimeout(`no ${type} message within ${ms} ms`));
-      }, ms);
+      const entry = { resolve, reject, timer: 0, ms };
+      entry.timer = startTimer(type, entry, ms);
       waiting = { ...waiting, [type]: [...(waiting[type] ?? []), entry] };
     });
+
+  const extendWaits = (type, extraMs) => {
+    (waiting[type] ?? []).forEach((entry) => {
+      clearTimeout(entry.timer);
+      entry.timer = startTimer(type, entry, entry.ms + extraMs);
+    });
+  };
 
   const settle = (type, value) => {
     const [first] = waiting[type] ?? [];
@@ -114,6 +126,7 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
 
   const dispatch = {
     ready: () => settle("ready", null),
+    loading: () => extendWaits("result", LOAD_TIMEOUT_MS),
     state: (message) => settle("state", message.value),
     result: (message) => settle("result", message),
     resize: (message) => {

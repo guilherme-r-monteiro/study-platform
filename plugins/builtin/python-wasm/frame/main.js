@@ -1,4 +1,4 @@
-import { onGetState, onInit, onRun, ready, resize, result } from "./frame-client.js";
+import { loading, onGetState, onInit, onRun, ready, resize, result } from "./frame-client.js";
 
 const CONTRACT = "code-runner@1";
 const INDEX_URL = new URL("pyodide/", import.meta.url).href;
@@ -13,6 +13,7 @@ const statusElement = document.getElementById("status");
 
 let workerSource = null;
 let warmWorker = null;
+let workerLoaded = false;
 let queue = Promise.resolve();
 
 function showStatus(key) {
@@ -44,14 +45,20 @@ async function startWorker() {
   return worker;
 }
 
+function markLoaded(worker) {
+  workerLoaded = true;
+  return worker;
+}
+
 function warm() {
-  warmWorker = warmWorker ?? startWorker();
+  warmWorker = warmWorker ?? startWorker().then(markLoaded);
   return warmWorker;
 }
 
 function replaceWorker(worker) {
   worker.terminate();
   warmWorker = null;
+  workerLoaded = false;
   warm().catch(() => {});
 }
 
@@ -114,6 +121,9 @@ function runInWorker(worker, message, limits) {
 async function execute(message) {
   const limits = clampedLimits(message.limits);
   showStatus("loading");
+  if (!workerLoaded) {
+    loading();
+  }
   try {
     const worker = await warm();
     showStatus("running");
@@ -126,11 +136,11 @@ async function execute(message) {
 onInit(() => {
   showStatus("ready");
   resize();
-  warm().catch(() => {});
 });
 onGetState(() => ({}));
 onRun((message) => {
   queue = queue.then(() => execute(message)).then(result);
 });
 
+warm().catch(() => {});
 ready(CONTRACT);
