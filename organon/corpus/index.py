@@ -10,6 +10,7 @@ from organon.corpus.hooks import register_after_ingest
 from organon.corpus.reader import unit_path
 from organon.corpus.unit_store import require_source
 from organon.errors import ErrorCode, OrganonError
+from organon.jobs.runner import JobHandler, JobRunner, ProgressReporter
 from organon.settings import Settings
 
 INDEX_JOB = "index"
@@ -27,6 +28,10 @@ STALE_VECTORS_SQL = """
 SELECT p.id, u.source_id FROM passage p JOIN unit u ON u.id = p.unit_id
 LEFT JOIN passage_vector v ON v.passage_id = p.id
 WHERE u.retired_at IS NULL AND (v.passage_id IS NULL OR v.model != ? OR v.model_version != ?)
+"""
+
+HAS_LIVE_PASSAGES_SQL = """
+SELECT 1 FROM passage p JOIN unit u ON u.id = p.unit_id WHERE u.retired_at IS NULL AND u.source_id = ? LIMIT 1
 """
 
 VECTOR_UPSERT = """
@@ -207,4 +212,19 @@ def index_job(
     return {"vectors": rebuild_index(conn)}
 
 
-register_after_ingest(index_source)
+def index_lexical(conn: sqlite3.Connection, source_id: str) -> None:
+    _replace_fts(conn, source_id, _entries(conn, source_id))
+    conn.commit()
+
+
+def ingest_then_index(
+    runner: JobRunner, ingest: JobHandler, conn: sqlite3.Connection, args: JsonValue, report_progress: ProgressReporter
+) -> JsonValue:
+    result = ingest(conn, args, report_progress)
+    target = IndexJobArgs.model_validate(args)
+    if conn.execute(HAS_LIVE_PASSAGES_SQL, (target.source_id,)).fetchone():
+        runner.submit(target.subject_id, INDEX_JOB, target.model_dump())
+    return result
+
+
+register_after_ingest(index_lexical)

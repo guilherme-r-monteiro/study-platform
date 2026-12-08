@@ -15,6 +15,7 @@ def indexed(client: TestClient) -> tuple[str, str]:
     subject_id = new_subject(client)
     source_id, job = add_markdown(client, subject_id, title="Don Quijote")
     assert job["state"] == "done", job
+    call(client, "_test/run_jobs", {})
     return subject_id, source_id
 
 

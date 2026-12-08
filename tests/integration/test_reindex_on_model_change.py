@@ -20,6 +20,7 @@ def test_changed_model_rebuilds_vectors(client: TestClient, test_settings: Setti
     subject_id = new_subject(client)
     _, job = add_markdown(client, subject_id)
     assert job["state"] == "done", job
+    call(client, "_test/run_jobs", {})
     conn = open_subject(test_settings.home, subject_id)
     conn.execute("UPDATE passage_vector SET model = ?", (OLD_MODEL,))
     conn.commit()
