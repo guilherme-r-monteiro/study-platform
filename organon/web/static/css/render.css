@@ -68,3 +68,33 @@
   margin: 0;
   padding: var(--s-2) 0;
 }
+
+.renderer-block {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 var(--s-3);
+}
+
+@media (prefers-color-scheme: light) {
+  .rich-text :is(.hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-template-variable, .hljs-type) {
+    color: #b31d28;
+  }
+
+  .rich-text :is(.hljs-built_in, .hljs-symbol) {
+    color: #953800;
+  }
+
+  .rich-text :is(.hljs-comment, .hljs-code, .hljs-formula) {
+    color: #57606a;
+  }
+
+  .rich-text :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo, .hljs-addition) {
+    color: #116329;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .rich-text .hljs-section {
+    color: #79c0ff;
+  }
+}

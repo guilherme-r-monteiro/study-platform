@@ -9,7 +9,7 @@ from organon.api.registry import OpContext, operation
 from organon.errors import Conflict, ErrorCode, NotFound, PluginCheckFailed
 from organon.kit.manifest import ManifestUnreadable, PluginKind, load_manifest
 from organon.kit.report import CheckStatus
-from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
+from organon.plugins.catalog import ItemTypeInfo, RendererInfo, item_types_for_path, renderers_for_path
 from organon.plugins.core import (
     EnabledPlugin,
     disable_for_path,
@@ -89,6 +89,15 @@ class GetItemTypesInput(BaseModel):
 
 class GetItemTypesOutput(BaseModel):
     item_types: list[ItemTypeInfo]
+
+
+class GetRenderersInput(BaseModel):
+    subject_id: str
+    path_id: str
+
+
+class GetRenderersOutput(BaseModel):
+    renderers: list[RendererInfo]
 
 
 def _unknown_plugin(name: str) -> NotFound:
@@ -220,3 +229,9 @@ def disable_plugin(body: PathPluginInput, context: OpContext) -> EnabledOutput:
 def get_item_types(body: GetItemTypesInput, context: OpContext) -> GetItemTypesOutput:
     with path_database(context.settings.home, body.subject_id) as conn:
         return GetItemTypesOutput(item_types=item_types_for_path(conn, body.path_id, context.settings.home))
+
+
+@operation("get_renderers", who={"web"}, writes=False)
+def get_renderers(body: GetRenderersInput, context: OpContext) -> GetRenderersOutput:
+    with path_database(context.settings.home, body.subject_id) as conn:
+        return GetRenderersOutput(renderers=renderers_for_path(conn, body.path_id, context.settings.home))

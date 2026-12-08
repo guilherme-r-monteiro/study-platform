@@ -120,7 +120,7 @@ Scenario: VAL_DEV_S15B_2 A block with a renderer shows in a frame; a block witho
 ```
 
 ```bash
-run_val.sh VAL_DEV_S15B_2 -- "browse.py --val VAL_DEV_S15B_2 --do \"goto:/_test/render.html?subject=$SUBJECT&path=path-a&src=$MD\" --do 'expect-text:[data-testid=render-status]=done' --do 'expect-count:[data-testid=renderer-upper] iframe[sandbox=allow-scripts]=1' --do 'expect-text:[data-testid=code-abc]=CDEF|' --do 'expect-count:[data-testid=renderer-abc]=0' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'check:no-external' --do 'check:console-clean' --do 'shot:render'"
+run_val.sh VAL_DEV_S15B_2 -- "browse.py --val VAL_DEV_S15B_2 --do \"goto:/_test/render.html?subject=$SUBJECT&path=path-a&src=$MD\" --do 'expect-text:[data-testid=render-status]=done' --do 'expect-count:[data-testid=renderer-upper] iframe[sandbox=allow-scripts]=1' --do 'expect-text:[data-testid=code-abc]=CDEF|' --do 'expect-count:[data-testid=renderer-abc]=0' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe' --do 'check:no-external' --do 'shot:render'"
 run_val.sh VAL_DEV_S15B_2.2 -- python - <<'PY'
 import os
 from playwright.sync_api import sync_playwright
