@@ -1,4 +1,5 @@
 import sqlite3
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, JsonValue
@@ -29,6 +30,17 @@ class RendererInfo(BaseModel):
     view_url: str
 
 
+class ItemView(StrEnum):
+    FRAME = "frame"
+    TOOL = "tool"
+
+
+class ToolInfo(BaseModel):
+    tool: str
+    needs: Needs
+    checks: dict[str, JsonValue]
+
+
 class ItemTypeInfo(BaseModel):
     type: str
     plugin_id: str
@@ -38,16 +50,34 @@ class ItemTypeInfo(BaseModel):
     grade: dict[str, JsonValue]
     thresholds: Thresholds
     self_rated: bool
-    view_url: str
+    view: ItemView
+    view_url: str | None
+    tools: list[ToolInfo]
 
 
 def _view_url(entry: IndexEntry, manifest: Manifest) -> str:
     return f"/plugins/{entry.plugin_id}/{entry.version}/{manifest.text('frame')}"
 
 
-def _info(index: PluginIndex, entry: IndexEntry) -> ItemTypeInfo:
+def _item_view(manifest: Manifest) -> ItemView:
+    return ItemView.TOOL if manifest.kind_fields.get("view") == ItemView.TOOL else ItemView.FRAME
+
+
+def _tool_info(entry: IndexEntry, manifest: Manifest) -> ToolInfo:
+    checks = manifest.kind_fields.get("checks")
+    return ToolInfo.model_validate(
+        {
+            "tool": f"{entry.plugin_id}@{entry.major}",
+            "needs": manifest.data["needs"],
+            "checks": checks if isinstance(checks, dict) else {},
+        }
+    )
+
+
+def _info(index: PluginIndex, entry: IndexEntry, tools: list[ToolInfo]) -> ItemTypeInfo:
     folder = index.folder(entry)
     manifest = load_manifest(folder)
+    view = _item_view(manifest)
     return ItemTypeInfo.model_validate(
         {
             "type": f"{entry.plugin_id}@{entry.major}",
@@ -58,7 +88,9 @@ def _info(index: PluginIndex, entry: IndexEntry) -> ItemTypeInfo:
             "grade": manifest.kind_fields["grade"],
             "thresholds": manifest.kind_fields["thresholds"],
             "self_rated": manifest.kind_fields["self_rated"],
-            "view_url": _view_url(entry, manifest),
+            "view": view,
+            "view_url": _view_url(entry, manifest) if view == ItemView.FRAME else None,
+            "tools": tools if view == ItemView.TOOL else [],
         }
     )
 
@@ -100,4 +132,8 @@ def renderers_for_path(conn: sqlite3.Connection, path_id: str, home: Path) -> li
 
 def item_types_for_path(conn: sqlite3.Connection, path_id: str, home: Path | None = None) -> list[ItemTypeInfo]:
     index = PluginIndex(home or load_settings().home)
-    return [_info(index, entry) for entry in _enabled_entries(conn, path_id, index, PluginKind.ITEM_TYPE)]
+    tools = [
+        _tool_info(entry, load_manifest(index.folder(entry)))
+        for entry in _enabled_entries(conn, path_id, index, PluginKind.TOOL)
+    ]
+    return [_info(index, entry, tools) for entry in _enabled_entries(conn, path_id, index, PluginKind.ITEM_TYPE)]

@@ -1,0 +1,31 @@
+{
+  "id": "tool-task",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Tool task",
+  "description": "Shows the frame of a tool with a start state. The learner changes the state; named checks on the final state give the grade.",
+  "license": "Apache-2.0",
+  "frame": null,
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "view": "tool",
+    "grade": {
+      "recipe": "checks"
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false
+  }
+}

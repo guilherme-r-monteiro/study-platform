@@ -20,6 +20,10 @@ def _kinds(*kinds: PluginKind) -> Callable[[Manifest], bool]:
     return lambda manifest: manifest.kind in kinds
 
 
+def _has_frame(manifest: Manifest) -> bool:
+    return manifest.kind in BROWSER_KINDS and bool(manifest.text("frame"))
+
+
 def _has_worker(manifest: Manifest) -> bool:
     return manifest.worker is not None
 
@@ -33,7 +37,7 @@ GROUPS: tuple[CheckGroupSpec, ...] = (
     CheckGroupSpec(schemas.run, _kinds(PluginKind.ITEM_TYPE, PluginKind.TOOL)),
     CheckGroupSpec(grade.run, _kinds(PluginKind.ITEM_TYPE)),
     CheckGroupSpec(checks.run, _kinds(PluginKind.TOOL)),
-    CheckGroupSpec(frame.run, _kinds(*BROWSER_KINDS)),
+    CheckGroupSpec(frame.run, _has_frame),
     CheckGroupSpec(runner_group.run, _kinds(PluginKind.CODE_RUNNER)),
     CheckGroupSpec(ingestor.run, _kinds(PluginKind.INGESTOR)),
     CheckGroupSpec(audio.run, _kinds(PluginKind.AUDIO_GRADER)),

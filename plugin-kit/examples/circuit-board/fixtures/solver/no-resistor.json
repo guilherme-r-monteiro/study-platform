@@ -1,0 +1,13 @@
+{
+  "state": "no-resistor.json",
+  "probes": {
+    "b1": {
+      "volts": 9.0,
+      "amperes": -0.72
+    },
+    "d1": {
+      "volts": 9.0,
+      "amperes": 0.72
+    }
+  }
+}

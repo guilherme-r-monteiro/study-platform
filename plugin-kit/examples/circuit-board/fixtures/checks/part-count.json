@@ -1,0 +1,21 @@
+{
+  "state": "correct.json",
+  "checks": [
+    {
+      "check": "part_count",
+      "type": "resistor",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "check": "part_count",
+      "type": "switch",
+      "min": 1,
+      "max": 3
+    }
+  ],
+  "expected": [
+    true,
+    false
+  ]
+}

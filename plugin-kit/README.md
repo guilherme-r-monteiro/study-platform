@@ -102,7 +102,7 @@ plugin-kit/
   lib/organon_worker.py           the JSON-lines loop of a server worker
   templates/<kind>/               one working plugin per kind
   harness/                        the frame host for the frame checks
-  examples/                       worked examples
+  examples/                       worked examples: examples/circuit-board is a tool with a frame, a worker and check fixtures
 ```
 
 ## Versions

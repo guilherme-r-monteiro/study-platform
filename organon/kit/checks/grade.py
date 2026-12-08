@@ -4,6 +4,7 @@ from pydantic import JsonValue
 
 from organon.engine.grade.model import GradeInputError, JsonObject, Recipe
 from organon.engine.grade.recipes import grade
+from organon.engine.grade.tool_checks import grade_check_results, recipe_results
 from organon.errors import OrganonError
 from organon.kit.checks.worker import open_worker
 from organon.kit.files import FixtureUnreadable, fixture_files, inside_folder, read_object
@@ -18,6 +19,7 @@ GRADE_FIXTURE_DIR = "grade"
 SCORE_TOLERANCE = 0.001
 WORKER_TIMEOUT_S = 10.0
 PER_FIXTURE_RECIPES = frozenset({Recipe.NUMERIC, Recipe.SYMBOLIC})
+TOOL_VIEW = "tool"
 
 
 def object_field(data: dict[str, JsonValue], name: str) -> JsonObject:
@@ -39,6 +41,8 @@ def run(manifest: Manifest) -> list[CheckResult]:
         return [check_result(CHECK_ID, _worker_problems(manifest, files))]
     if spec.get("recipe") in PER_FIXTURE_RECIPES:
         return [check_result(f"{CHECK_ID}:{path.stem}", _recipe_problems(spec, path)) for path in files]
+    if manifest.kind_fields.get("view") == TOOL_VIEW:
+        return [check_result(CHECK_ID, [problem for path in files for problem in _tool_state_problems(path)])]
     return [check_result(CHECK_ID, [problem for path in files for problem in _recipe_problems(spec, path)])]
 
 
@@ -51,6 +55,17 @@ def _recipe_problems(spec: JsonObject, path: Path) -> list[str]:
         return [str(error)]
     except (GradeInputError, ValueError) as error:
         return [f"{path.name}: {error}"]
+    return _comparison_problems(path.name, fixture, result.score, result.feedback)
+
+
+def _tool_state_problems(path: Path) -> list[str]:
+    try:
+        fixture = read_object(path)
+        checks = object_field(fixture, "answer").get("checks")
+        specs = [spec for spec in checks if isinstance(spec, dict)] if isinstance(checks, list) else []
+        result = grade_check_results(recipe_results(object_field(object_field(fixture, "input"), "state"), specs, {}))
+    except FixtureUnreadable as error:
+        return [str(error)]
     return _comparison_problems(path.name, fixture, result.score, result.feedback)
 
 

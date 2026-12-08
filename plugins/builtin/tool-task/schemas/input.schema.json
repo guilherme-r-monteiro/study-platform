@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Input of a tool-task item",
+  "type": "object",
+  "required": ["state"],
+  "properties": {
+    "state": { "type": "object" }
+  },
+  "additionalProperties": false
+}
