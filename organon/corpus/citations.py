@@ -1,15 +1,24 @@
+import json
 import sqlite3
 import unicodedata
 from difflib import SequenceMatcher
 
 from pydantic import BaseModel, Field
 
-from organon.errors import ErrorCode, ErrorEntry, NotFound
+from organon.corpus.structure import Node, UnitTree
+from organon.errors import ErrorCode, ErrorEntry, NotFound, OrganonError
 
 MIN_QUOTE_CHARS = 8
 MAX_QUOTE_CHARS = 2000
 SIMILARITY_DIGITS = 3
 SPACE = " "
+REMOVED_CITED_SQL = """
+SELECT DISTINCT citation.passage_id FROM citation
+JOIN passage ON passage.id = citation.passage_id
+JOIN unit ON unit.id = passage.unit_id
+WHERE unit.source_id = ? AND citation.passage_id NOT IN (SELECT value FROM json_each(?))
+ORDER BY citation.passage_id
+"""
 
 
 class CitationIn(BaseModel):
@@ -107,3 +116,19 @@ def citation_error(conn: sqlite3.Connection, citation: CitationIn, field: str) -
 def verify_citations(conn: sqlite3.Connection, citations: list[CitationIn], field_prefix: str) -> list[ErrorEntry]:
     errors = (citation_error(conn, citation, f"{field_prefix}[{index}]") for index, citation in enumerate(citations))
     return [error for error in errors if error is not None]
+
+
+def _passage_ids(nodes: tuple[Node, ...]) -> list[str]:
+    return [
+        passage_id
+        for node in nodes
+        for passage_id in (*(str(p.passage_id) for p in node.passages), *_passage_ids(node.children))
+    ]
+
+
+def require_cited_passages_kept(conn: sqlite3.Connection, source_id: str, tree: UnitTree) -> None:
+    kept = json.dumps(_passage_ids(tree.roots))
+    removed = [row["passage_id"] for row in conn.execute(REMOVED_CITED_SQL, (source_id, kept))]
+    if removed:
+        message = f"the new ingest removes cited passages: {', '.join(removed)}"
+        raise OrganonError(ErrorCode.INGEST_FAILED, message)
