@@ -16,6 +16,7 @@ function mark() {
 function rate(rating) {
   given = { rating };
   mark();
+  resize();
   submit(given);
 }
 

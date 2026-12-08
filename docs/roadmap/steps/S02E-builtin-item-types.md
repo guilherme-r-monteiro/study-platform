@@ -162,10 +162,10 @@ Scenario: VAL_DEV_S02E_3 The flashcard asks for recall before it shows the answe
 ```
 
 ```bash
-run_val.sh VAL_DEV_S02E_3 -- "browse.py --val VAL_DEV_S02E_3 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/flashcard&fixture=$WORK/fx/fc-body.json&mode=frame&answer=%7B%22back%22%3A%22En%20un%20lugar%20de%20la%20Mancha%22%7D\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:front' --do 'eval:document.querySelector(\"[data-testid=harness-output]\").textContent.includes(\"Mancha\")=false' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:no-external' --do 'check:console-clean' --do 'check:axe'"
+run_val.sh VAL_DEV_S02E_3 -- "browse.py --val VAL_DEV_S02E_3 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/flashcard&fixture=$WORK/fx/fc-body.json&mode=frame&answer=%7B%22back%22%3A%22En%20un%20lugar%20de%20la%20Mancha%22%7D\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:front' --do 'eval:document.querySelector(\"[data-testid=harness-output]\").textContent.includes(\"Mancha\")=false' --do 'frame:iframe' --do 'check:fits-width' --do 'check:touch-targets' --do 'tap:[data-testid=show-answer]' --do 'tap:[data-testid=rate-3]' --do 'check:fits-width' --do 'check:touch-targets' --do 'frame:main' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:no-external' --do 'check:console-clean' --do 'check:axe' --do 'frame:iframe' --do 'check:axe'"
 run_val.sh VAL_DEV_S02E_3.2 -- python - <<'PY'
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 port, work, repo = os.environ["ORGANON_PORT"], os.environ["WORK"], os.getcwd()
 url = (f"http://127.0.0.1:{port}/_test/harness?dir={repo}/plugins/builtin/flashcard&fixture={work}/fx/fc-body.json"
        "&mode=frame&answer=%7B%22back%22%3A%22En%20un%20lugar%20de%20la%20Mancha%22%7D")
@@ -183,13 +183,15 @@ with sync_playwright() as p:
         (fr.get_by_test_id("rate-3").tap() if device.get("has_touch") else fr.get_by_test_id("rate-3").click())
         pg.get_by_test_id("harness-output").filter(has_text='"rating"').wait_for()
         assert '"rating": 3' in pg.get_by_test_id("harness-output").inner_text().replace('"rating":3', '"rating": 3')
+        for rating in range(1, 5):
+            expect(fr.get_by_test_id(f"rate-{rating}")).to_be_in_viewport(ratio=0.99)
         pg.screenshot(path=f"{os.environ['EVIDENCE']}/VAL_DEV_S02E_3/after-{name}.png", full_page=True)
         b.close()
 print("ok")
 PY
 ```
 
-Pass condition: each command exits 0; the last line of the second `out.txt` is `ok`. The harness takes the extra query parameter `answer` (URL-encoded JSON) and passes it as `init.answer`; S02C defines the harness, and this step adds the parameter to it.
+Pass condition: each command exits 0; the last line of the second `out.txt` is `ok`. The layout, touch and axe checks run on the harness page and inside the view. The harness takes the extra query parameter `answer` (URL-encoded JSON) and passes it as `init.answer`; S02C defines the harness, and this step adds the parameter to it.
 
 ```gherkin
 Scenario: VAL_DEV_S02E_4 Choice and typed-answer send valid inputs and show feedback in place
@@ -200,7 +202,8 @@ Scenario: VAL_DEV_S02E_4 Choice and typed-answer send valid inputs and show feed
 ```
 
 ```bash
-run_val.sh VAL_DEV_S02E_4.1 -- "browse.py --val VAL_DEV_S02E_4 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/choice&fixture=$WORK/fx/ch-body.json&mode=feedback\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:choice' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe'"
+run_val.sh VAL_DEV_S02E_4.1 -- "browse.py --val VAL_DEV_S02E_4 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/choice&fixture=$WORK/fx/ch-body.json&mode=feedback\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:choice' --do 'frame:iframe' --do 'check:fits-width' --do 'check:touch-targets' --do 'tap:[data-testid=option-1]' --do 'tap:[data-testid=submit]' --do 'frame:main' --do 'expect-text:[data-testid=harness-status]=feedback-shown' --do 'frame:iframe' --do 'check:fits-width' --do 'check:touch-targets' --do 'frame:main' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe' --do 'frame:iframe' --do 'check:axe'"
+run_val.sh VAL_DEV_S02E_4.3 -- "browse.py --val VAL_DEV_S02E_4 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/typed-answer&fixture=$WORK/fx/ta-body.json&mode=feedback\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'frame:iframe' --do 'check:fits-width' --do 'check:touch-targets' --do 'fill:[data-testid=answer-input]=mancha' --do 'tap:[data-testid=submit]' --do 'frame:main' --do 'expect-text:[data-testid=harness-status]=feedback-shown' --do 'frame:iframe' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe'"
 run_val.sh VAL_DEV_S02E_4.2 -- python - <<'PY'
 import json, os
 from playwright.sync_api import sync_playwright
@@ -228,7 +231,7 @@ print("ok")
 PY
 ```
 
-Pass condition: each command exits 0; the last line of the second `out.txt` is `ok`. In `mode=feedback` the harness waits for `submit`, writes the submitted input to `harness-output`, then sends a fixed `show_feedback` (`{"score": 0, "rating": 1, "feedback": "Fixture feedback", "correct_answer": "fixture answer", "source_link": {"unit_id": "u-fixture", "url": "#/source/fixture"}}`) and sets the status `feedback-shown` when the frame sends `resize` after it.
+Pass condition: each command exits 0; the last line of the `out.txt` of `VAL_DEV_S02E_4.2` is `ok`. In `mode=feedback` the harness waits for `submit`, writes the submitted input to `harness-output`, then sends a fixed `show_feedback` (`{"score": 0, "rating": 1, "feedback": "Fixture feedback", "correct_answer": "fixture answer", "source_link": {"unit_id": "u-fixture", "url": "#/source/fixture"}}`) and sets the status `feedback-shown` when the frame sends `resize` after it.
 
 ```gherkin
 Scenario: VAL_DEV_S02E_5 The tests pass

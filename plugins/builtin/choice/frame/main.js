@@ -27,6 +27,7 @@ function optionButton(label, index) {
   button.addEventListener("click", () => {
     selected = toggled(index);
     mark();
+    resize();
     activity("select");
   });
   return button;
