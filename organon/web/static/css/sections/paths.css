@@ -1,0 +1,55 @@
+.path-card {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.path-card[aria-current="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.path-card h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.path-select {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.path-card p,
+.path-settings p {
+  margin: 0;
+}
+
+.path-settings .minutes {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.path-settings .minutes legend {
+  margin-bottom: var(--s-2);
+}
+
+.field-error {
+  color: var(--bad);
+}
+
+@media (min-width: 600px) {
+  .path-settings .minutes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
