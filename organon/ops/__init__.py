@@ -8,6 +8,7 @@ from organon.ops import (
     paths,
     plugins,
     sources,
+    study,
     subjects,
     testing,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "paths",
     "plugins",
     "sources",
+    "study",
     "subjects",
     "testing",
 ]

@@ -12,6 +12,7 @@ from organon.corpus import reader
 from organon.corpus.cards import OwnerKind, citations_of, store_citations
 from organon.corpus.citations import CitationIn
 from organon.corpus.unit_store import live_unit
+from organon.engine.prebuild import queue_prebuild
 from organon.errors import STATUS_INVALID, ErrorCode, ErrorEntry, Invalid, NotFound
 from organon.items.validate import MAX_CITATIONS, FieldError, ItemIn, check_item, enabled_types, validate_items
 
@@ -192,7 +193,9 @@ def add_items(conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home:
     conn.execute("BEGIN IMMEDIATE")
     if failed := validate_items(conn, path_id, items, home):
         raise ItemsRejected(failed)
-    return AddedItems(item_ids=[_insert_item(conn, path_id, item) for item in items])
+    added = AddedItems(item_ids=[_insert_item(conn, path_id, item) for item in items])
+    queue_prebuild(conn, path_id)
+    return added
 
 
 def _after(cursor: str | None) -> int:
@@ -296,14 +299,16 @@ def update_item(
     )
     conn.execute("DELETE FROM citation WHERE owner_kind = ? AND owner_id = ?", (OwnerKind.ITEM, item_id))
     store_citations(conn, OwnerKind.ITEM, item_id, item.citations)
+    queue_prebuild(conn, current.path_id)
     return UpdatedItem(item_id=item_id, version=version)
 
 
 def retire_item(conn: sqlite3.Connection, item_id: str, reason: str) -> RetiredItem:
-    _require_item(conn, item_id)
+    row = _require_item(conn, item_id)
     conn.execute(
         "UPDATE item SET status = ?, retired_reason = ? WHERE id = ?", (ItemStatus.RETIRED, reason, item_id)
     )
+    queue_prebuild(conn, row["path_id"])
     return RetiredItem(item_id=item_id, status=ItemStatus.RETIRED)
 
 

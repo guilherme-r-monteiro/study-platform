@@ -65,6 +65,15 @@ def _error_of(exc: Exception) -> dict[str, str]:
     return {"code": ErrorCode.JOB_FAILED, "message": str(exc)}
 
 
+def queue_job(conn: sqlite3.Connection, kind: str, args: JsonValue) -> str:
+    job_id = JOB_ID_PREFIX + secrets.token_hex(JOB_ID_BYTES)
+    conn.execute(
+        "INSERT INTO job (id, kind, args_json, state, progress, created_at) VALUES (?, ?, ?, ?, 0, ?)",
+        (job_id, kind, json.dumps(args), JobState.QUEUED, clock.now().isoformat()),
+    )
+    return job_id
+
+
 class JobRunner:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -79,13 +88,9 @@ class JobRunner:
     def submit(self, subject_id: str, kind: str, args: JsonValue) -> str:
         if kind not in self._handlers:
             raise Invalid(code=ErrorCode.UNKNOWN_JOB_KIND, message=f"no handler for job kind {kind}")
-        job_id = JOB_ID_PREFIX + secrets.token_hex(JOB_ID_BYTES)
         conn = open_subject(self.settings.home, subject_id)
         try:
-            conn.execute(
-                "INSERT INTO job (id, kind, args_json, state, progress, created_at) VALUES (?, ?, ?, ?, 0, ?)",
-                (job_id, kind, json.dumps(args), JobState.QUEUED, clock.now().isoformat()),
-            )
+            job_id = queue_job(conn, kind, args)
             conn.commit()
         finally:
             conn.close()
@@ -117,10 +122,13 @@ class JobRunner:
             ran += self._run(subject_id, job_id)
         return ran
 
-    def start(self) -> None:
-        self._stopping.clear()
+    def wake_queued(self) -> None:
         for subject_id, job_id in self._queued():
             self._wakeups.put((subject_id, job_id))
+
+    def start(self) -> None:
+        self._stopping.clear()
+        self.wake_queued()
         self._threads = [
             threading.Thread(target=self._loop, name=f"organon-job-{n}", daemon=True)
             for n in range(self.settings.job_threads)
