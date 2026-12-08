@@ -290,6 +290,20 @@ run_val.sh VAL_DEV_S07D_9.2 -- "test \"\$(sql $S \"select count(*) from input wh
 
 Pass condition: each command exits 0, with four screenshots `item-route-<profile>.png`. Command 2 proves one stored `test` input per profile (four profiles).
 
+```gherkin
+Scenario: VAL_DEV_S07D_10 The review card shows its front first and no face is mirrored
+  # covers: SYS_STUDY_CardSection, SYS_STUDY_PhoneLayout
+  Given the Review cards screen of the design
+  When the learner opens it on each profile, iPhone 14 included, and taps "Show answer"
+  Then the front with the prompt shows first, the back shows after the tap, and neither face is mirrored
+```
+
+```bash
+run_val.sh VAL_DEV_S07D_10 -- "browse.py --val VAL_DEV_S07D_10 --do goto:file://$PWD/docs/design/screens/review.html --do 'expect-visible:.flip-front .flip-show' --do shot:flip-front --do 'click:.flip-front .flip-show' --do wait-ms:1500 --do shot:flip-back"
+```
+
+Pass condition: exit 0 and eight screenshots `flip-front-<profile>.png` and `flip-back-<profile>.png`, `iphone14` included. In each `flip-front` screenshot the prompt and "Show answer" read left to right; in each `flip-back` screenshot the answer and the rating buttons read left to right. `tests/e2e/test_flip_card.py` (run by VAL_DEV_S07D_8) compares the pixels of each face with a flat copy and with a mirrored copy on the same four profiles.
+
 ## 8. Out of scope
 
 - Listen (S08C), Watch (S04B), Record recall, Write and History (S09C), confidence and pretests (S09A, S09C), flags (S09C).

@@ -9,7 +9,7 @@ let multiple = false;
 let selected = [];
 
 function mark() {
-  [...optionsElement.children].forEach((button, index) => button.setAttribute("aria-pressed", String(selected.includes(index))));
+  [...optionsElement.children].forEach((button, index) => button.setAttribute("aria-checked", String(selected.includes(index))));
 }
 
 function toggled(index) {
@@ -22,6 +22,7 @@ function toggled(index) {
 function optionButton(label, index) {
   const button = document.createElement("button");
   button.type = "button";
+  button.setAttribute("role", multiple ? "checkbox" : "radio");
   button.textContent = label;
   button.dataset.testid = `option-${index}`;
   button.addEventListener("click", () => {
@@ -65,6 +66,7 @@ onInit((message) => {
   options = message.body?.options ?? [];
   multiple = message.body?.multiple === true;
   selected = message.state?.selected ?? [];
+  optionsElement.setAttribute("role", multiple ? "group" : "radiogroup");
   optionsElement.replaceChildren(...options.map(optionButton));
   mark();
   resize();

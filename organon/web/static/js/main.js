@@ -1,14 +1,10 @@
 import { startNav } from "./nav.js";
 import { startOfflineBanner } from "./offline.js";
-import { start } from "./router.js";
-import * as today from "./sections/today.js";
-import * as read from "./sections/read.js";
+import { renderEmptySection, start } from "./router.js";
 import * as listen from "./sections/listen.js";
 import * as watch from "./sections/watch.js";
-import * as review from "./sections/review.js";
 import * as recall from "./sections/recall.js";
 import * as write from "./sections/write.js";
-import * as item from "./sections/item.js";
 import * as practice from "./sections/practice.js";
 import * as progress from "./sections/progress.js";
 import * as history from "./sections/history.js";
@@ -17,6 +13,21 @@ import * as corpus from "./sections/corpus.js";
 import * as source from "./sections/source.js";
 import * as paths from "./sections/paths.js";
 import * as plugins from "./sections/plugins.js";
+
+function lazySection(load, name, title) {
+  return (main, params) => {
+    if (Object.entries(params).some(([key, value]) => key !== "query" && value === "")) {
+      renderEmptySection(main, name, title);
+      return;
+    }
+    load().then((module) => module.render(main, params));
+  };
+}
+
+const today = { render: lazySection(() => import("./sections/today.js"), "today", "Today") };
+const read = { render: lazySection(() => import("./sections/read.js"), "read", "Read") };
+const review = { render: lazySection(() => import("./sections/review.js"), "review", "Review cards") };
+const item = { render: lazySection(() => import("./sections/item.js"), "item", "Item") };
 
 const ROUTES = [
   { pattern: "today", name: "today", render: today.render },
