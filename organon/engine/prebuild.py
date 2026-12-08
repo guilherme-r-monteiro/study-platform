@@ -236,6 +236,13 @@ def prebuild_job(
     return PrebuildResult(prepared_ids=prepared_ids).model_dump()
 
 
+def mark_stale(conn: sqlite3.Connection, path_id: str) -> None:
+    conn.execute(
+        "UPDATE prepared_session SET state = ? WHERE path_id = ? AND state = ?",
+        (PreparedState.STALE, path_id, PreparedState.READY),
+    )
+
+
 def _days_with_ready_rows(conn: sqlite3.Connection, path_id: str) -> list[str]:
     today = clock.now().date()
     days = [today.isoformat(), (today + timedelta(days=1)).isoformat()]

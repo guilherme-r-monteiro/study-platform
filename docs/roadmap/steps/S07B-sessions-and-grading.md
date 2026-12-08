@@ -72,6 +72,7 @@ A unit is started when one of its items has an `item_schedule` row. The builder 
 | Job kind | `prebuild` with `{"path_id", "days": ["YYYY-MM-DD", ...]}`. For each day and each device it loads the candidates, calls `build_session`, and replaces the `prepared_session` row of (`path_id`, `day`, `device`) when its state is `ready`. A row in the state `started` is not replaced | `SYS_STUDY_SessionPrebuild` |
 | Stored content | `items_json`: list of `{"item_id", "unit_id", "context", "is_new"}` in order, plus `media` links (empty until S14C). `built_at` = clock now | `SYS_STUDY_SessionPrebuild` |
 | Nightly | A timer thread starts with the server and checks every 10 minutes; after 03:00 local time it submits a `prebuild` job for tomorrow when the active path has no `ready` row for tomorrow | `SYS_STUDY_SessionPrebuild` |
+| Stale | A prepared session is valid only for its own day and only until the next input that changes the schedule. `submit_input` with a `review` or `test` input that updates `item_schedule` sets every `ready` row of the path to `stale`. The nightly job and `get_today` build a `stale` row again; `get_today` uses only the row of the clock date | `SYS_STUDY_SessionPrebuild` |
 | After changes | The hook `after_new_version` and the operations `add_items`, `update_item`, `retire_item` submit a `prebuild` job for today and tomorrow (clock dates) | `SYS_STUDY_AgentItems` |
 | Test operation | `_test/prebuild` `{"subject_id", "path_id"}` runs the same work for today at once and returns `{"prepared_ids"}` (one per device) | |
 

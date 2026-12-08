@@ -1,14 +1,19 @@
 import json
+from functools import partial
 import sqlite3
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from organon.engine.prebuild import PREBUILD_JOB, PrebuildTimer, prebuild_job
+from organon.jobs.runner import JobRunner
 from organon.settings import Settings
 from organon.store.db import database_path
 from tests.integration.corpus_api import call
 from tests.integration.item_seeds import PATH_ID
-from tests.integration.session_seeds import seed_session
+from tests.integration.session_seeds import seed_path_items, seed_session
+
+STUDY_DAY_ANSWERS = [{"rating": 3}, {"rating": 3}, {"selected": [1]}, {"text": "Mancha"}, {"rating": 3}]
 
 
 def _rows(settings: Settings, subject_id: str, query: str, *values: Any) -> list[tuple[Any, ...]]:
@@ -64,3 +69,41 @@ def test_confusable_group_mixes_units(client: TestClient) -> None:
     today = call(client, "get_today", {"subject_id": seeded.subject_id, "device": "computer"})
     first, second = seeded.leaves
     assert [entry["unit_id"] for entry in today["items"]] == [first, second, first, first, first]
+
+
+def _nightly(test_settings: Settings, now: str, client: TestClient) -> None:
+    call(client, "_test/clock", {"now": now})
+    runner = JobRunner(test_settings)
+    runner.register(PREBUILD_JOB, partial(prebuild_job, test_settings))
+    assert PrebuildTimer(test_settings, runner).submit_nightly() is not None
+    assert runner.run_all_queued() == 1
+
+
+def _study_all(client: TestClient, subject_id: str, item_ids: list[str]) -> None:
+    today = call(client, "get_today", {"subject_id": subject_id, "device": "computer"})
+    assert [entry["item_id"] for entry in today["items"]] == item_ids
+    for item_id, content in zip(item_ids, STUDY_DAY_ANSWERS, strict=True):
+        body = {"subject_id": subject_id, "session_id": today["session_id"], "item_id": item_id,
+                "context": "review", "content": content, "started_at": "2026-12-07T08:00:05-03:00", "seconds": 7}
+        assert client.post("/api/v1/submit_input", json=body).status_code == 200
+
+
+def _due_on(test_settings: Settings, subject_id: str, day: str) -> list[str]:
+    rows = _rows(test_settings, subject_id, "SELECT item_id FROM item_schedule WHERE substr(due, 1, 10) <= ?", day)
+    return sorted(item_id for (item_id,) in rows)
+
+
+def test_next_day_session_holds_items_due_that_day(client: TestClient, test_settings: Settings) -> None:
+    seeded = seed_path_items(client)
+    _nightly(test_settings, "2026-12-07T03:05:00-03:00", client)
+    call(client, "_test/clock", {"now": "2026-12-07T08:00:00-03:00"})
+    _study_all(client, seeded.subject_id, seeded.item_ids)
+    states = _rows(test_settings, seeded.subject_id, "SELECT DISTINCT state FROM prepared_session WHERE day = ?",
+                   "2026-12-08")
+    assert states == [("stale",)]
+    _nightly(test_settings, "2026-12-08T03:05:00-03:00", client)
+    call(client, "_test/clock", {"now": "2026-12-08T08:00:00-03:00"})
+    today = call(client, "get_today", {"subject_id": seeded.subject_id, "device": "computer"})
+    assert sorted(entry["item_id"] for entry in today["items"]) == _due_on(test_settings, seeded.subject_id,
+                                                                            "2026-12-08")
+    assert len(today["items"]) < len(seeded.item_ids)
