@@ -95,6 +95,8 @@ jobs:
           fi
 
       - name: Set up the models
+        env:
+          ORGANON_HOME: ${{ runner.temp }}/work/home
         run: |
           if command -v organon > /dev/null; then
             organon setup

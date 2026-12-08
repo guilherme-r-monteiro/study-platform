@@ -18,8 +18,8 @@ from organon.kit.pack import pack_plugin
 from organon.kit.report import Report
 from organon.kit.runner import run_checks
 from organon.settings import load_settings
+from organon.setup_models import download_all, verify_all
 
-NOTHING_TO_DOWNLOAD = "nothing to download"
 EXIT_CHECK_FAILED = 1
 EXIT_USAGE = 2
 
@@ -43,7 +43,15 @@ def serve(port: Annotated[int | None, typer.Option(help="Port on 127.0.0.1")] = 
 
 @app.command()
 def setup() -> None:
-    typer.echo(NOTHING_TO_DOWNLOAD)
+    home = load_settings().home
+    try:
+        download_all(home)
+        verified = verify_all(home)
+    except OrganonError as error:
+        _fail(domain_errors(error))
+        return
+    for name in verified:
+        typer.echo(f"{name} ok")
 
 
 @app.command()

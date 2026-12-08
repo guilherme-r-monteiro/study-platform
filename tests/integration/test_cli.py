@@ -1,9 +1,11 @@
 import json
 
 from fastapi.testclient import TestClient
+import pytest
 from typer.testing import CliRunner
 
 from organon.api.app import create_app
+from organon import cli
 from organon.cli import app
 from organon.settings import Settings
 
@@ -34,10 +36,12 @@ def test_api_command_unknown_operation(settings: Settings) -> None:
     assert json.loads(result.stdout)["errors"][0]["code"] == "unknown_operation"
 
 
-def test_setup_has_nothing_to_download(settings: Settings) -> None:
+def test_setup_names_each_verified_model(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "download_all", lambda home: ["speech"])
+    monkeypatch.setattr(cli, "verify_all", lambda home: ["speech"])
     result = RUNNER.invoke(app, ["setup"])
     assert result.exit_code == 0
-    assert "nothing to download" in result.stdout
+    assert result.stdout == "speech ok\n"
 
 
 def test_help_lists_serve() -> None:

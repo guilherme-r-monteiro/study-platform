@@ -42,7 +42,8 @@ from organon.errors import ErrorCode, Invalid, NotFound, OrganonError
 from organon.kit.files import contract_validator
 from organon.plugins.index_file import PluginIndex, PluginState
 from organon.plugins.workers import WorkerMethod, pool_for
-from organon.settings import Settings
+from organon.settings import Settings, load_settings
+from organon.setup_models import models_dir
 from organon.store.db import subject_dir
 
 INGEST_JOB = "ingest"
@@ -155,9 +156,16 @@ def _worker_params(
             "type": source["type"],
             "language": source["language"],
         },
-        "params": {"numbering_patterns": list(params.numbering_patterns)},
+        "params": {
+            "numbering_patterns": list(params.numbering_patterns),
+            "leaf_min_seconds": params.leaf_min_seconds,
+        },
         "out_path": str(out_path),
     }
+
+
+def _host_params(home: Path) -> dict[str, JsonValue]:
+    return {"model_dir": str(models_dir(home)), "threads": load_settings().job_threads}
 
 
 def _ingest_lines(
@@ -281,7 +289,7 @@ def _ingest(
         home,
         plugin_id,
         version,
-        lambda out: _worker_params(raw_path, source, params, out),
+        lambda out: _worker_params(raw_path, source, params, out) | _host_params(home),
     )
     previous = previous_detection(conn, source["id"])
     detected = detect(source["id"], lines, params, previous)
