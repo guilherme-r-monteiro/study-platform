@@ -59,3 +59,12 @@ def test_wrong_types_give_schema_errors_only(conn: sqlite3.Connection, changes: 
 def test_bad_date_is_a_schema_error(conn: sqlite3.Connection) -> None:
     document = fixture_document("valid-v1.json") | {"deadline": "2027-02-30"}
     assert _pointers(document, conn) == [("/deadline", "schema_violation")]
+
+
+@pytest.mark.parametrize(
+    ("changes", "pointer"),
+    [({"id": "abc\n"}, "/id"), ({"voice": {"voice": "v", "language": "es\n"}}, "/voice/language")],
+)
+def test_trailing_newline_is_a_schema_error(conn: sqlite3.Connection, changes: dict[str, Any], pointer: str) -> None:
+    document = fixture_document("valid-v1.json") | changes
+    assert _pointers(document, conn) == [(pointer, "schema_violation")]
