@@ -108,9 +108,13 @@ def _anchors(page: Page, rows: list[Run], headings: list[Heading]) -> list[tuple
     return anchors
 
 
+def _join_scope(run: Run) -> int:
+    return run.page.number if run.page.ocr else 0
+
+
 def _continues(paragraph: list[Run], row: Run) -> bool:
     last = paragraph[-1]
-    return last.page.ocr == row.page.ocr and not last.text.rstrip(CLOSING_MARKS).endswith(TERMINAL)
+    return _join_scope(last) == _join_scope(row) and not last.text.rstrip(CLOSING_MARKS).endswith(TERMINAL)
 
 
 def _sections(pages: list[Page], noise: dict[int, set[str]], headings: list[Heading], title: str) -> list[Section]:
@@ -192,8 +196,8 @@ def _short_paragraphs(paragraph: Paragraph) -> list[Paragraph]:
 
 def _fits(group: list[Paragraph], other: list[Paragraph]) -> bool:
     sizes = [sum(map(_words, group)), sum(map(_words, other))]
-    same_origin = group[-1][-1].page.ocr == other[0][0].page.ocr
-    return same_origin and min(sizes) < MIN_PASSAGE_TOKENS and sum(sizes) <= MAX_PASSAGE_TOKENS
+    same_scope = _join_scope(group[-1][-1]) == _join_scope(other[0][0])
+    return same_scope and min(sizes) < MIN_PASSAGE_TOKENS and sum(sizes) <= MAX_PASSAGE_TOKENS
 
 
 def _groups(paragraphs: list[Paragraph]) -> list[list[Paragraph]]:

@@ -10,12 +10,15 @@ from fastapi.testclient import TestClient
 from corpus_api import call, new_subject, outline_leaves, wait_job
 from organon.plugins.index_file import BUILTIN_FOLDER, REPOSITORY_ROOT
 from organon.plugins.worker_process import WorkerProcess
+from organon.plugins.workers import MEMORY_LIMIT_BYTES, start_limited
 from organon.settings import Settings
 from organon.store.db import database_path
 
 CORPUS = Path(__file__).resolve().parents[1] / "fixtures" / "corpus"
 PLUGIN = REPOSITORY_ROOT / BUILTIN_FOLDER / "pdf"
 TIMEOUT_S = 300.0
+SCANNED_PAGES = 20
+SCANNED_PAGE_SHARE = 0.35
 
 
 def add_pdf(client: TestClient, name: str) -> tuple[str, str]:
@@ -150,3 +153,23 @@ def test_ready_text_layer_with_page_marks(tmp_path: Path) -> None:
         ("The tide turns at noon.", 3, "17", False)
     ]
     assert [line for line in lines if line["kind"] == "warning"] == []
+
+
+def test_twenty_scanned_pages_get_ocr_inside_the_worker_memory_limit(tmp_path: Path) -> None:
+    source = pymupdf.open(CORPUS / "es-quijote-toc.pdf")
+    scan = pymupdf.open()
+    for index in range(SCANNED_PAGES):
+        page = scan.new_page(width=595, height=842)
+        top = pymupdf.Rect(0, 0, source[index].rect.width, source[index].rect.height * SCANNED_PAGE_SHARE)
+        area = pymupdf.Rect(0, 0, 595, 842 * SCANNED_PAGE_SHARE)
+        page.insert_image(area, pixmap=source[index].get_pixmap(dpi=200, clip=top))
+    scan.save(tmp_path / "scan.pdf")
+    request = {"raw_path": str(tmp_path / "scan.pdf"), "source": {"title": "Scan"}, "params": {}, "out_path": str(tmp_path / "out.jsonl")}
+    worker = start_limited(PLUGIN, "worker/ingest.py", MEMORY_LIMIT_BYTES)
+    try:
+        worker.call("ingest", request, TIMEOUT_S)
+    finally:
+        worker.close()
+    lines = [json.loads(line) for line in (tmp_path / "out.jsonl").read_text(encoding="utf-8").splitlines()]
+    read = {line["locator"]["page"] for line in lines if line["kind"] == "passage" and line["ocr"]}
+    assert read == set(range(1, SCANNED_PAGES + 1))

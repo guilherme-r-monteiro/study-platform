@@ -24,18 +24,22 @@ def ocr_missing(texts: dict[int, str], run: Callable[[list[int]], dict[int, str]
     return run(pages) if pages else {}
 
 
-def run_ocr(raw_path: str, pages: list[int]) -> dict[int, str]:
+def _read_in_child(raw_path: str, page: int) -> str:
     done = subprocess.run(
-        [sys.executable, "-I", "-B", str(Path(__file__).resolve()), raw_path],
-        input=json.dumps(pages),
+        [sys.executable, "-I", "-B", str(Path(__file__).resolve()), raw_path, str(page)],
+        stdin=subprocess.DEVNULL,
         env=os.environ | CHILD_ENV,
         capture_output=True,
         encoding="utf-8",
         check=False,
     )
     if done.returncode != 0:
-        raise OcrFailed(done.stderr.strip()[-500:])
-    return {int(page): text for page, text in json.loads(done.stdout.splitlines()[-1]).items()}
+        raise OcrFailed(f"page {page}: {done.stderr.strip()[-500:]}")
+    return json.loads(done.stdout.splitlines()[-1])
+
+
+def run_ocr(raw_path: str, pages: list[int]) -> dict[int, str]:
+    return {page: _read_in_child(raw_path, page) for page in pages}
 
 
 def _paragraph_text(found: list) -> str:
@@ -54,20 +58,17 @@ def _dpi(page: pymupdf.Page) -> int:
     return min(OCR_DPI, int(MAX_IMAGE_SIDE * POINTS_PER_INCH / max(page.rect.width, page.rect.height)))
 
 
-def _recognize(raw_path: str, pages: list[int]) -> dict[int, str]:
+def _recognize(raw_path: str, number: int) -> str:
     import numpy
     from rapidocr_onnxruntime import RapidOCR
 
     engine = RapidOCR(intra_op_num_threads=1, inter_op_num_threads=1)
-    doc = pymupdf.open(raw_path)
-    texts: dict[int, str] = {}
-    for page in pages:
-        pixmap = doc[page - 1].get_pixmap(dpi=_dpi(doc[page - 1]), colorspace=pymupdf.csRGB, alpha=False)
-        image = numpy.frombuffer(pixmap.samples, dtype=numpy.uint8).reshape(pixmap.height, pixmap.width, pixmap.n)
-        found, _timing = engine(image)
-        texts[page] = _paragraph_text(found or [])
-    return texts
+    page = pymupdf.open(raw_path)[number - 1]
+    pixmap = page.get_pixmap(dpi=_dpi(page), colorspace=pymupdf.csRGB, alpha=False)
+    image = numpy.frombuffer(pixmap.samples, dtype=numpy.uint8).reshape(pixmap.height, pixmap.width, pixmap.n)
+    found, _timing = engine(image)
+    return _paragraph_text(found or [])
 
 
 if __name__ == "__main__":
-    print(json.dumps(_recognize(sys.argv[1], json.load(sys.stdin))))
+    print(json.dumps(_recognize(sys.argv[1], int(sys.argv[2]))))
