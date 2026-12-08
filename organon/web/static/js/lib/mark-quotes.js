@@ -24,12 +24,9 @@ function foldedText(nodes) {
     for (const char of node.data) {
       const start = offset;
       offset += char.length;
-      const folded = fold(char);
       const previous = spans.at(-1);
-      if (!folded && previous?.node === node) {
-        previous.end = offset;
-      }
-      for (const part of folded) {
+      const length = text.length;
+      for (const part of fold(char)) {
         const value = WHITE_SPACE.test(part) ? SPACE : part;
         if (value === SPACE && (!text || text.endsWith(SPACE))) {
           continue;
@@ -38,6 +35,9 @@ function foldedText(nodes) {
         for (let unit = 0; unit < value.length; unit += 1) {
           spans.push({ node, start, end: offset });
         }
+      }
+      if (text.length === length && previous?.node === node) {
+        previous.end = offset;
       }
     }
   }
