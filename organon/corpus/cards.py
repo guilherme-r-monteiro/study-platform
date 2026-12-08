@@ -30,6 +30,7 @@ SELECT passage.id FROM passage JOIN scope ON passage.unit_id = scope.id
 class OwnerKind(StrEnum):
     CARD = "card"
     IDEA_UNIT = "idea_unit"
+    ITEM = "item"
 
 
 class KeyTerm(BaseModel):
@@ -129,7 +130,7 @@ def _require_citations(conn: sqlite3.Connection, card: CardIn) -> None:
         raise CitationsRejected(errors)
 
 
-def _store_citations(
+def store_citations(
     conn: sqlite3.Connection, owner_kind: OwnerKind, owner_id: str, citations: list[CitationIn]
 ) -> list[StoredCitation]:
     stored: list[StoredCitation] = []
@@ -169,9 +170,9 @@ def put_unit_card(conn: sqlite3.Connection, card: CardIn) -> PutCardOut:
             clock.now().isoformat(),
         ),
     )
-    citations = _store_citations(conn, OwnerKind.CARD, card_id, card.citations)
+    citations = store_citations(conn, OwnerKind.CARD, card_id, card.citations)
     for idea_id, idea in ideas:
-        _store_citations(conn, OwnerKind.IDEA_UNIT, idea_id, idea.citations)
+        store_citations(conn, OwnerKind.IDEA_UNIT, idea_id, idea.citations)
     conn.commit()
     return PutCardOut(
         card_id=card_id,
@@ -180,7 +181,7 @@ def put_unit_card(conn: sqlite3.Connection, card: CardIn) -> PutCardOut:
     )
 
 
-def _citations_of(conn: sqlite3.Connection, owner_kind: OwnerKind, owner_id: str) -> list[CardCitation]:
+def citations_of(conn: sqlite3.Connection, owner_kind: OwnerKind, owner_id: str) -> list[CardCitation]:
     rows = conn.execute(
         "SELECT * FROM citation WHERE owner_kind = ? AND owner_id = ? ORDER BY rowid", (owner_kind, owner_id)
     ).fetchall()
@@ -206,12 +207,12 @@ def get_unit_card(conn: sqlite3.Connection, unit_id: str) -> CardOut:
         summary=row["summary"],
         key_terms=json.loads(row["key_terms_json"]),
         prerequisites=json.loads(row["prerequisites_json"]),
-        citations=_citations_of(conn, OwnerKind.CARD, row["id"]),
+        citations=citations_of(conn, OwnerKind.CARD, row["id"]),
         idea_units=[
             CardIdeaUnit(
                 idea_unit_id=idea["idea_unit_id"],
                 text=idea["text"],
-                citations=_citations_of(conn, OwnerKind.IDEA_UNIT, idea["idea_unit_id"]),
+                citations=citations_of(conn, OwnerKind.IDEA_UNIT, idea["idea_unit_id"]),
             )
             for idea in json.loads(row["idea_units_json"])
         ],

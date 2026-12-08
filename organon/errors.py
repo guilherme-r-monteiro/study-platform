@@ -43,6 +43,8 @@ class ErrorCode(StrEnum):
     INGEST_FAILED = "ingest_failed"
     NOT_LEAF_UNIT = "not_leaf_unit"
     UNKNOWN_ITEM = "unknown_item"
+    ITEM_TYPE_NOT_ENABLED = "item_type_not_enabled"
+    UNIT_NOT_IN_PATH = "unit_not_in_path"
     UNKNOWN_SCHEMA_VERSION = "unknown_schema_version"
     ORIGIN_NOT_ALLOWED = "origin_not_allowed"
     UNKNOWN_PLUGIN_FILE = "unknown_plugin_file"
