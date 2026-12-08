@@ -10,6 +10,7 @@ import pymupdf
 MIN_TEXT_CHARS = 40
 OCR_DPI = 200
 MAX_IMAGE_SIDE = 1700
+PARALLEL_CHILDREN = 2
 POINTS_PER_INCH = 72
 PARAGRAPH_GAP = 0.8
 CHILD_ENV = {"MALLOC_ARENA_MAX": "1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "OPENCV_FOR_THREADS_NUM": "1"}
@@ -24,22 +25,31 @@ def ocr_missing(texts: dict[int, str], run: Callable[[list[int]], dict[int, str]
     return run(pages) if pages else {}
 
 
-def _read_in_child(raw_path: str, page: int) -> str:
-    done = subprocess.run(
+def _start_child(raw_path: str, page: int) -> subprocess.Popen[str]:
+    return subprocess.Popen(
         [sys.executable, "-I", "-B", str(Path(__file__).resolve()), raw_path, str(page)],
         stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         env=os.environ | CHILD_ENV,
-        capture_output=True,
         encoding="utf-8",
-        check=False,
     )
-    if done.returncode != 0:
-        raise OcrFailed(f"page {page}: {done.stderr.strip()[-500:]}")
-    return json.loads(done.stdout.splitlines()[-1])
+
+
+def _child_text(page: int, child: subprocess.Popen[str]) -> str:
+    output, errors = child.communicate()
+    if child.returncode != 0:
+        raise OcrFailed(f"page {page}: {errors.strip()[-500:]}")
+    return json.loads(output.splitlines()[-1])
 
 
 def run_ocr(raw_path: str, pages: list[int]) -> dict[int, str]:
-    return {page: _read_in_child(raw_path, page) for page in pages}
+    texts: dict[int, str] = {}
+    for start in range(0, len(pages), PARALLEL_CHILDREN):
+        batch = pages[start : start + PARALLEL_CHILDREN]
+        children = [(page, _start_child(raw_path, page)) for page in batch]
+        texts |= {page: _child_text(page, child) for page, child in children}
+    return texts
 
 
 def _paragraph_text(found: list) -> str:

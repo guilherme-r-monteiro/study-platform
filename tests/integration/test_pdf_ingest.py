@@ -89,24 +89,6 @@ def test_scanned_page_gets_ocr_and_is_in_report(client: TestClient) -> None:
     assert len(" ".join(passage["text"] for passage in second)) > 100
 
 
-def test_a4_scan_gets_ocr_inside_the_worker_memory_limit(client: TestClient, tmp_path: Path) -> None:
-    text = pymupdf.open()
-    sheet = text.new_page(width=595, height=842)
-    sheet.insert_textbox((50, 50, 545, 790), "The tide turns at noon and the ship waits. " * 60, fontsize=12)
-    scan = pymupdf.open()
-    page = scan.new_page(width=595, height=842)
-    page.insert_image(page.rect, pixmap=sheet.get_pixmap(dpi=200))
-    scan.save(tmp_path / "scan.pdf")
-    subject_id = new_subject(client)
-    body = {"subject_id": subject_id, "file_path": str(tmp_path / "scan.pdf"), "type": "pdf", "language": "en", "title": "Scan"}
-    answer = call(client, "add_source", body)
-    job = wait_job(client, answer["job_id"])
-    assert job["state"] == "done", job
-    found = passages(client, subject_id, answer["source_id"])
-    assert found and all(passage["ocr"] for passage in found)
-    assert "tide" in found[0]["text"]
-
-
 def test_pdf_without_headings_is_a_page_range(tmp_path: Path) -> None:
     doc = pymupdf.open()
     doc.new_page().insert_textbox((60, 60, 540, 400), "The wind turns to the west after noon. " * 5, fontsize=11)
@@ -160,8 +142,9 @@ def test_twenty_scanned_pages_get_ocr_inside_the_worker_memory_limit(tmp_path: P
     scan = pymupdf.open()
     for index in range(SCANNED_PAGES):
         page = scan.new_page(width=595, height=842)
-        top = pymupdf.Rect(0, 0, source[index].rect.width, source[index].rect.height * SCANNED_PAGE_SHARE)
-        area = pymupdf.Rect(0, 0, 595, 842 * SCANNED_PAGE_SHARE)
+        share = 1.0 if index == 0 else SCANNED_PAGE_SHARE
+        top = pymupdf.Rect(0, 0, source[index].rect.width, source[index].rect.height * share)
+        area = pymupdf.Rect(0, 0, 595, 842 * share)
         page.insert_image(area, pixmap=source[index].get_pixmap(dpi=200, clip=top))
     scan.save(tmp_path / "scan.pdf")
     request = {"raw_path": str(tmp_path / "scan.pdf"), "source": {"title": "Scan"}, "params": {}, "out_path": str(tmp_path / "out.jsonl")}
