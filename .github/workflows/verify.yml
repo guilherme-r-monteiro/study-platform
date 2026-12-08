@@ -94,6 +94,12 @@ jobs:
             python -m playwright install --with-deps chromium webkit
           fi
 
+      - name: Cache the models
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/work/home/models
+          key: models-${{ runner.os }}-${{ hashFiles('organon/setup_models.py') }}
+
       - name: Set up the models
         env:
           ORGANON_HOME: ${{ runner.temp }}/work/home

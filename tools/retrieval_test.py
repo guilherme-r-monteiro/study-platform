@@ -35,6 +35,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 PAGE_NUMBER = re.compile(r"\d+")
 DEFAULT_LEGACY_LIMIT = 200
 RERANKER = "BAAI/bge-reranker-v2-m3"
+REPORT_FILE = Path("docs/analises/retrieval-test-2026-12.json")
 LEGACY_QUESTIONS_SQL = (
     "SELECT texto, obra, paginas FROM questao WHERE texto IS NOT NULL AND obra IS NOT NULL"
     " AND paginas IS NOT NULL AND paginas != '' ORDER BY id LIMIT ?"
@@ -365,16 +366,47 @@ def evaluate(
     return [*results, isolated(rerank_spec, queries, passages, cache)]
 
 
+def inputs_digest(queries_file: Path, corpus_files: list[Path]) -> str:
+    digest = hashlib.sha256(repr(VARIANTS).encode("utf-8"))
+    for path in [queries_file, *corpus_files]:
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def reusable_report(path: Path, inputs: str) -> dict | None:
+    if not path.is_file():
+        return None
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    return stored if stored.get("inputs") == inputs and stored["chosen"]["model"] else None
+
+
+def recheck(
+    stored: dict, queries: list[Query], passages: list[Passage], cache: str, inputs: str
+) -> dict:
+    spec = next(v for v in VARIANTS if v.model == stored["chosen"]["model"])
+    result = isolated(spec, queries, passages, cache)
+    return {
+        "date": time.strftime("%Y-%m-%d"),
+        "passages": len(passages),
+        "inputs": inputs,
+        "reused_report": str(REPORT_FILE),
+        "variants": [asdict(result)],
+        "chosen": stored["chosen"],
+    }
+
+
 def report(
     queries: list[Query],
     passages: list[Passage],
     cache: str,
     legacy: tuple[list[Query], list[Passage]] | None,
+    inputs: str,
 ) -> dict:
     results = evaluate(queries, passages, cache)
     body: dict = {
         "date": time.strftime("%Y-%m-%d"),
         "passages": len(passages),
+        "inputs": inputs,
         "variants": [asdict(r) for r in results],
         "chosen": choose(results),
     }
@@ -395,6 +427,7 @@ def main() -> int:
     )
     parser.add_argument("--legacy-limit", type=int, default=DEFAULT_LEGACY_LIMIT)
     parser.add_argument("--cache", type=Path, default=None)
+    parser.add_argument("--all", action="store_true", help="Measure every variant even when the committed report is current")
     args = parser.parse_args()
     cache = str(args.cache or models_dir())
     passages = [p for path in args.corpus for p in read_markdown(path)]
@@ -403,7 +436,14 @@ def main() -> int:
         if args.legacy
         else None
     )
-    body = report(read_queries(args.queries), passages, cache, legacy)
+    queries = read_queries(args.queries)
+    inputs = inputs_digest(args.queries, args.corpus)
+    stored = None if args.all or legacy else reusable_report(REPORT_FILE, inputs)
+    body = (
+        recheck(stored, queries, passages, cache, inputs)
+        if stored
+        else report(queries, passages, cache, legacy, inputs)
+    )
     args.out.write_text(
         json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
