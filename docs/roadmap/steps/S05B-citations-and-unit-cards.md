@@ -90,6 +90,21 @@ tests/integration/test_unit_cards_api.py
 Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S05B`, `serve.sh start`, then SEED_SUBJECT and SEED_CORPUS of [protocol §7.3](../verification-protocol.md#73-seeds), saved to files and run in order:
 
 ```bash
+cat > "$WORK/SEED_SUBJECT.json" <<'JSON'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}
+]}
+JSON
+cat > "$WORK/SEED_CORPUS.json" <<'JSON'
+{"steps": [
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300},
+  {"op": "get_outline", "body": {"subject_id": "${subject}", "source_id": "${source}"}, "expect": "[.. | objects | select(.is_leaf == true)] | length >= 3",
+   "save": {"leaf1": "[.. | objects | select(.is_leaf == true)][0].unit_id", "leaf2": "[.. | objects | select(.is_leaf == true)][1].unit_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "format": "passages"}, "save": {"p2": ".passages[0].passage_id", "q2": ".passages[0].text[0:30]"}}
+]}
+JSON
 run_val.sh VAL_DEV_S05B_0.1 -- "apiseq.py $WORK/SEED_SUBJECT.json --vars $EVIDENCE/vars.json"
 run_val.sh VAL_DEV_S05B_0.2 -- "apiseq.py $WORK/SEED_CORPUS.json --vars $EVIDENCE/vars.json"
 api() { curl -s -X POST -H 'content-type: application/json' -d "$2" -w '\n%{http_code}' "http://127.0.0.1:$ORGANON_PORT/api/v1/$1"; }

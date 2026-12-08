@@ -49,6 +49,9 @@ class ErrorCode(StrEnum):
     UNKNOWN_PLUGIN_FOLDER = "unknown_plugin_folder"
     MEDIA_DOWNLOAD_FAILED = "media_download_failed"
     MODEL_CHECK_FAILED = "model_check_failed"
+    CITATION_MISMATCH = "citation_mismatch"
+    CITATION_OUTSIDE_UNIT = "citation_outside_unit"
+    UNKNOWN_CARD = "unknown_card"
 
 
 @dataclass(frozen=True)
@@ -124,3 +127,12 @@ class PluginCheckFailed(Invalid):
             ErrorEntry(check_id, self.code, message)
             for check_id, message in self._failed
         ]
+
+
+class CitationsRejected(Invalid):
+    def __init__(self, failed: list[ErrorEntry]) -> None:
+        super().__init__(ErrorCode.CITATION_MISMATCH, "a citation did not pass its check")
+        self._failed = failed
+
+    def entries(self) -> list[ErrorEntry]:
+        return list(self._failed)

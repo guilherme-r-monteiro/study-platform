@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from organon import clock
+from organon.corpus.citations import require_cited_passages_kept
 from organon.corpus.edits import load_edits, replay
 from organon.corpus.hooks import run_after_ingest
 from organon.corpus.ingestor_choice import choose_ingestor, installed_plugins
@@ -297,6 +298,7 @@ def _ingest(
     report = build_report(
         source["id"], lines, tree, plugin_id, version, started_at, clock.now()
     )
+    require_cited_passages_kept(conn, source["id"], tree)
     write_tree(conn, source["id"], tree)
     _insert_run(conn, report, _detected_json(unit_rows(detected)))
     conn.commit()
