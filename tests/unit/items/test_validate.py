@@ -129,3 +129,10 @@ def test_all_failures_listed(conn: sqlite3.Connection) -> None:
         "items[2].citations[0].quote",
     ]
     assert conn.execute("SELECT count(*) FROM item").fetchone()[0] == 0
+
+
+def test_choice_answer_names_existing_option(conn: sqlite3.Connection) -> None:
+    body = {"prompt": "x", "options": ["a", "b"]}
+    assert _failures(conn, _item(type="choice@1", body=body, answer={"correct": [1]})) == []
+    item = _item(type="choice@1", body=body, answer={"correct": [0, 2]})
+    assert _failures(conn, item) == [("items[0].answer.correct[1]", "schema_violation")]

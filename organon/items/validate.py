@@ -14,6 +14,7 @@ from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 MAX_CITATIONS = 20
 SCHEMA_ROOT = "body"
 SCHEMA_CHECKED_FIELDS = ("body", "answer")
+CHOICE_TYPE = "choice@1"
 
 
 class ItemIn(BaseModel):
@@ -66,6 +67,15 @@ def _schema_errors(item: ItemIn, item_type: ItemTypeInfo, prefix: str) -> list[F
     return errors
 
 
+def _missing_options(item: ItemIn, prefix: str) -> list[FieldError]:
+    option_count = len(item.body["options"])
+    return [
+        FieldError(f"{prefix}answer.correct[{index}]", ErrorCode.SCHEMA_VIOLATION, f"there is no option {option}")
+        for index, option in enumerate(item.answer["correct"])
+        if option >= option_count
+    ]
+
+
 def _outside_source(conn: sqlite3.Connection, passage_id: str, source_id: str) -> bool:
     row = conn.execute(
         "SELECT u.source_id FROM passage p JOIN unit u ON u.id = p.unit_id WHERE p.id = ?", (passage_id,)
@@ -99,7 +109,10 @@ def check_item(
     if failed := _unit_error(conn, path_id, unit, item.unit_id, f"{prefix}unit_id"):
         errors.append(failed)
     if item_type is not None:
-        errors += _schema_errors(item, item_type, prefix)
+        schema_errors = _schema_errors(item, item_type, prefix)
+        if item.type == CHOICE_TYPE and not schema_errors:
+            schema_errors = _missing_options(item, prefix)
+        errors += schema_errors
     return errors + _citation_errors(conn, item, unit, prefix)
 
 
