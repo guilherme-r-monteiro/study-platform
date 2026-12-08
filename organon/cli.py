@@ -20,7 +20,7 @@ from organon.kit.report import Report
 from organon.kit.runner import run_checks
 from organon.plugins.index_file import REPOSITORY_ROOT
 from organon.settings import load_settings
-from organon.setup_models import download_all, verify_all
+from organon.setup_models import download_all, install_model, models_dir, models_to_install, verify_all
 
 EXIT_CHECK_FAILED = 1
 EXIT_USAGE = 2
@@ -46,15 +46,20 @@ def serve(port: Annotated[int | None, typer.Option(help="Port on 127.0.0.1")] = 
 
 
 @app.command()
-def setup() -> None:
+def setup(
+    reranker: Annotated[bool, typer.Option("--reranker", help="Also download the reranker model")] = False,
+) -> None:
     home = load_settings().home
     try:
         download_all(home)
         verified = verify_all(home)
+        extra = models_to_install(reranker)
+        for model in extra:
+            install_model(models_dir(home), model)
     except OrganonError as error:
         _fail(domain_errors(error))
         return
-    for name in verified:
+    for name in verified + [model.name for model in extra]:
         typer.echo(f"{name} ok")
 
 

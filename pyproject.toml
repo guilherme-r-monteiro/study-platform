@@ -34,12 +34,12 @@ dependencies = [
     "pymupdf4llm==2.2",
     "pymupdf_layout==2.2",
     "rapidocr-onnxruntime==1.4.4",
+    "numpy==2.5.5",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest==9.2.0",
-    "numpy==2.5.5",
 ]
 docling = []
 optimizer = []

@@ -1,10 +1,16 @@
 import hashlib
 import os
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import httpx
+from fastembed import TextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from pydantic import BaseModel, ConfigDict
 
+from organon.corpus.embedding import EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, RERANKER_MODEL
 from organon.errors import DownloadFailed, ErrorCode, OrganonError
 from organon.speech.transcriber import WHISPER_MODEL_NAME
 
@@ -119,3 +125,89 @@ def verify_all(home: Path) -> list[str]:
 
 def find_model(name: str) -> ModelSpec:
     return next(spec for spec in MODELS if spec.name == name)
+
+
+HUB_FOLDER_PREFIX = "models--"
+HUB_SEPARATOR = "--"
+SNAPSHOTS_FOLDER = "snapshots"
+
+
+class ModelRole(StrEnum):
+    EMBEDDING = "embedding"
+    RERANKER = "reranker"
+
+
+@dataclass(frozen=True)
+class ModelFiles:
+    name: str
+    role: ModelRole
+    repo: str
+    revision: str
+    files: dict[str, str]
+
+
+EMBEDDING_FILES = ModelFiles(
+    name=EMBEDDING_MODEL,
+    role=ModelRole.EMBEDDING,
+    repo="Qdrant/multilingual-e5-large-onnx",
+    revision=EMBEDDING_MODEL_VERSION,
+    files={
+        "config.json": "1de8c3be1f344c0eefa4962480a006f8639f416dfafaa95a770e3cf4bceae6a4",
+        "model.onnx": "1c09780c907c8a91a77a6ab1fd231f79e090d2907ca431223703dfebeed3d36c",
+        "model.onnx_data": "0cf1883fee81c63819a44e2ba0efa51d4043d9759685a4ebebbde97e0623d15c",
+        "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+        "tokenizer.json": "f59925fcb90c92b894cb93e51bb9b4a6105c5c249fe54ce1c704420ac39b81af",
+        "tokenizer_config.json": "f90024142df07163e5e6c5b9a6ad7c8c68b22a9112af11e3db4559a9ff90f737",
+    },
+)
+
+RERANKER_FILES = ModelFiles(
+    name=RERANKER_MODEL,
+    role=ModelRole.RERANKER,
+    repo="onnx-community/bge-reranker-v2-m3-ONNX",
+    revision="6f5ff65298512715a1e669753bc754d2bc8f367b",
+    files={
+        "config.json": "122e922dcfed6503c8721e6fe1daf090340c3d95ca7f3aa3a72730b321a51cfd",
+        "onnx/model.onnx": "faae32b124a9d54afb7e89b5e9896e03c18a9552d56d1d6b273a709a83012486",
+        "onnx/model.onnx_data": "f009aa6c6cf21986fd7e0021fa66b20ccce27abc6900a57c7109c8496811bcbe",
+        "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+        "tokenizer.json": "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3",
+        "tokenizer_config.json": "b87c8703482b0300d3da30e201519aa641f6a450f5eb5bf1e624afbf70c74d80",
+    },
+)
+
+Downloader = Callable[[ModelFiles, Path], None]
+
+
+def snapshot_dir(models_folder: Path, model: ModelFiles) -> Path:
+    folder = HUB_FOLDER_PREFIX + model.repo.replace("/", HUB_SEPARATOR)
+    return models_folder / folder / SNAPSHOTS_FOLDER / model.revision
+
+
+def mismatched_files(models_dir: Path, model: ModelFiles) -> list[str]:
+    folder = snapshot_dir(models_dir, model)
+    return [
+        name
+        for name, expected in model.files.items()
+        if not (folder / name).is_file() or _sha256(folder / name) != expected
+    ]
+
+
+def fastembed_download(model: ModelFiles, models_dir: Path) -> None:
+    loader = TextEmbedding if model.role == ModelRole.EMBEDDING else TextCrossEncoder
+    loader(model.name, cache_dir=str(models_dir), lazy_load=True)
+
+
+def install_model(models_dir: Path, model: ModelFiles, download: Downloader = fastembed_download) -> Path:
+    if mismatched_files(models_dir, model):
+        download(model, models_dir)
+    wrong = mismatched_files(models_dir, model)
+    if wrong:
+        raise ModelCheckFailed(
+            f"{model.name} revision {model.revision}: missing or changed files {', '.join(wrong)}"
+        )
+    return snapshot_dir(models_dir, model)
+
+
+def models_to_install(reranker: bool) -> list[ModelFiles]:
+    return [EMBEDDING_FILES, RERANKER_FILES] if reranker else [EMBEDDING_FILES]

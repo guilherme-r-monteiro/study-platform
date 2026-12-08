@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-08",
+  "passages": 62,
+  "variants": [
+    {
+      "id": "a",
+      "model": null,
+      "hits_top8": 7,
+      "queries": 12,
+      "share": 0.5833,
+      "build_s": 0.0,
+      "peak_mb": 112.2,
+      "status": "ok",
+      "reranker": null,
+      "size_gb": 0,
+      "input_tokens": null,
+      "misses": [
+        "the narrator does not want to remember the name of the village",
+        "from reading too much and sleeping too little his brain dried up and he lost his mind",
+        "el hidalgo limpia las armas viejas y oxidadas que eran de sus antepasados",
+        "he spends four days thinking of a name for his horse",
+        "he hits the muleteer on the head with his lance"
+      ]
+    },
+    {
+      "id": "b",
+      "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "hits_top8": 11,
+      "queries": 12,
+      "share": 0.9167,
+      "build_s": 2.21,
+      "peak_mb": 906.0,
+      "status": "ok",
+      "reranker": null,
+      "size_gb": 0.22,
+      "input_tokens": 128,
+      "misses": [
+        "la razon de la sinrazon que a mi razon se hace"
+      ]
+    },
+    {
+      "id": "c",
+      "model": "intfloat/multilingual-e5-large",
+      "hits_top8": 12,
+      "queries": 12,
+      "share": 1.0,
+      "build_s": 149.83,
+      "peak_mb": 4982.3,
+      "status": "ok",
+      "reranker": null,
+      "size_gb": 2.24,
+      "input_tokens": 512,
+      "misses": []
+    },
+    {
+      "id": "d",
+      "model": "jinaai/jina-embeddings-v3",
+      "hits_top8": 12,
+      "queries": 12,
+      "share": 1.0,
+      "build_s": 184.37,
+      "peak_mb": 13721.0,
+      "status": "ok",
+      "reranker": null,
+      "size_gb": 2.29,
+      "input_tokens": 8192,
+      "misses": []
+    },
+    {
+      "id": "e",
+      "model": "intfloat/multilingual-e5-large",
+      "hits_top8": 12,
+      "queries": 12,
+      "share": 1.0,
+      "build_s": 151.61,
+      "peak_mb": 7969.9,
+      "status": "ok",
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "size_gb": 4.51,
+      "input_tokens": 512,
+      "misses": []
+    }
+  ],
+  "chosen": {
+    "model": "intfloat/multilingual-e5-large",
+    "reranker_default": false
+  }
+}
