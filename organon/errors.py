@@ -54,6 +54,7 @@ class ErrorCode(StrEnum):
     CITATION_MISMATCH = "citation_mismatch"
     CITATION_OUTSIDE_UNIT = "citation_outside_unit"
     UNKNOWN_CARD = "unknown_card"
+    NOT_MEDIA_UNIT = "not_media_unit"
 
 
 @dataclass(frozen=True)
