@@ -168,5 +168,7 @@ def test_reingest_that_drops_a_cited_passage_fails_and_keeps_the_corpus(
     [raw_file] = list(test_settings.home.rglob(Path(raw).name))
     raw_file.chmod(0o600)
     raw_file.write_text(QUIJOTE.read_text(encoding="utf-8").replace("En un lugar", "En otro lugar"), encoding="utf-8")
-    assert reingest(client, corpus)["state"] == "failed"
+    job = reingest(client, corpus)
+    assert (job["state"], job["error"]["code"]) == ("failed", "ingest_failed")
+    assert corpus["passage"] in job["error"]["message"]
     assert corpus["passage"] in [p["passage_id"] for p in passages(client, corpus["subject"], corpus["unit"])]
