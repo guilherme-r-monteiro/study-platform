@@ -24,6 +24,7 @@ FRAME_READY = "ready"
 PYTHON_LOAD_PATTERN = "**/pyodide/pyodide.asm.wasm"
 PYTHON_LOAD_DELAY_MS = 3000
 SPARE_WORKERS = 3
+UNROUTE_IGNORE_ERRORS = "ignoreErrors"
 BURST_SCRIPT = (
     "async (messages) => { const timings = []; for (const message of messages) { const started = performance.now(); "
     "const result = await window.harness.run(message); "
@@ -205,16 +206,18 @@ def _fixture_run(fixture: str) -> dict[str, object]:
     return dict(json.loads((RUNNER_FOLDER / fixture).read_text(encoding="utf-8"))["run"])
 
 
-def _delay_python_loads(page: Page, delay_ms: int) -> list[str]:
+@pytest.fixture
+def slow_python_loads(pixel_page: Page) -> Iterator[list[str]]:
     delayed_urls: list[str] = []
 
     def delayed(route: Route) -> None:
         delayed_urls.append(route.request.url)
-        page.wait_for_timeout(delay_ms)
+        pixel_page.wait_for_timeout(PYTHON_LOAD_DELAY_MS)
         route.continue_()
 
-    page.context.route(PYTHON_LOAD_PATTERN, delayed)
-    return delayed_urls
+    pixel_page.context.route(PYTHON_LOAD_PATTERN, delayed)
+    yield delayed_urls
+    pixel_page.context.unroute_all(behavior=UNROUTE_IGNORE_ERRORS)
 
 
 def _open_frame(page: Page, server: HarnessServer) -> None:
@@ -226,21 +229,19 @@ def _burst(page: Page, fixtures: list[str]) -> list[dict[str, object]]:
     return page.evaluate(BURST_SCRIPT, [_fixture_run(fixture) for fixture in fixtures])
 
 
-def test_back_to_back_runs_do_not_wait_for_a_python_load(pixel_page: Page, runner_server: HarnessServer) -> None:
-    delayed_urls = _delay_python_loads(pixel_page, PYTHON_LOAD_DELAY_MS)
+def test_back_to_back_runs_do_not_wait_for_a_python_load(pixel_page: Page, runner_server: HarnessServer, slow_python_loads: list[str]) -> None:
     _open_frame(pixel_page, runner_server)
     correct, wrong, loop = _burst(pixel_page, [CORRECT_FIXTURE, WRONG_FIXTURE, LOOP_FIXTURE])
-    assert delayed_urls, "the Python load was not delayed"
+    assert slow_python_loads, "the Python load was not delayed"
     assert correct["passed"] == ALL_THREE_PASSED, correct
     assert False in wrong["passed"], wrong
     assert loop["timed_out"] is True, loop
     assert loop["ms"] <= _fixture_time_ms(LOOP_FIXTURE) + HOST_RUN_GRACE_MS, loop
 
 
-def test_a_run_that_waits_for_a_load_keeps_its_time_limit(pixel_page: Page, runner_server: HarnessServer) -> None:
-    delayed_urls = _delay_python_loads(pixel_page, PYTHON_LOAD_DELAY_MS)
+def test_a_run_that_waits_for_a_load_keeps_its_time_limit(pixel_page: Page, runner_server: HarnessServer, slow_python_loads: list[str]) -> None:
     _open_frame(pixel_page, runner_server)
     timings = _burst(pixel_page, [CORRECT_FIXTURE] * (SPARE_WORKERS + 2))
-    assert delayed_urls, "the Python load was not delayed"
+    assert slow_python_loads, "the Python load was not delayed"
     assert [timing["passed"] for timing in timings] == [ALL_THREE_PASSED] * len(timings), timings
     assert [timing["timed_out"] for timing in timings] == [False] * len(timings), timings
