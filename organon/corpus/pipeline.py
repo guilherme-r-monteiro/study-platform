@@ -15,7 +15,7 @@ from organon import clock
 from organon.corpus.citations import require_cited_passages_kept
 from organon.corpus.edits import load_edits, replay
 from organon.corpus.hooks import run_after_ingest
-from organon.corpus.ingestor_choice import choose_ingestor, installed_plugins
+from organon.corpus.ingestor_choice import choose_ingestor, default_warnings, installed_plugins
 from organon.corpus.params import load_params
 from organon.corpus.report import IngestReport, ReportError, build_report, failed_report
 from organon.corpus.size_rules import apply_size_rules
@@ -54,6 +54,7 @@ RUN_ID_BYTES = 6
 OUT_FILE_NAME = "ingest.jsonl"
 LINES_FIELD = "lines"
 VERSION_FIELD = "ingestor_version"
+TEXT_LAYER_PARAM = "corpus.text_layer."
 
 LOGGER = logging.getLogger(__name__)
 
@@ -146,8 +147,13 @@ def _raw_file(folder: Path, source: sqlite3.Row) -> Path:
     return folder / source["raw_path"]
 
 
+def _text_layer(conn: sqlite3.Connection, sha256: str | None) -> dict[str, JsonValue]:
+    row = conn.execute("SELECT value_json FROM param WHERE key = ?", (f"{TEXT_LAYER_PARAM}{sha256}",)).fetchone()
+    return {"text_layer_path": json.loads(row["value_json"])} if row else {}
+
+
 def _worker_params(
-    raw_path: Path, source: sqlite3.Row, params: CorpusParams, out_path: Path
+    raw_path: Path, source: sqlite3.Row, params: CorpusParams, layer: dict[str, JsonValue], out_path: Path
 ) -> dict[str, JsonValue]:
     return {
         "raw_path": str(raw_path.resolve()),
@@ -160,6 +166,7 @@ def _worker_params(
         "params": {
             "numbering_patterns": list(params.numbering_patterns),
             "leaf_min_seconds": params.leaf_min_seconds,
+            **layer,
         },
         "out_path": str(out_path),
     }
@@ -282,16 +289,19 @@ def _ingest(
     params: CorpusParams,
     plugin_id: str,
     version: str,
+    choice_warnings: list[IngestWarning],
     started_at: datetime,
 ) -> IngestResult:
     home = folder.parents[1]
     raw_path = _raw_file(folder, source)
+    layer = _text_layer(conn, source["sha256"])
     lines, version = _ingest_lines(
         home,
         plugin_id,
         version,
-        lambda out: _worker_params(raw_path, source, params, out) | _host_params(home),
+        lambda out: _worker_params(raw_path, source, params, layer, out) | _host_params(home),
     )
+    lines = [*lines, *choice_warnings]
     previous = previous_detection(conn, source["id"])
     detected = detect(source["id"], lines, params, previous)
     tree = replay(detected, load_edits(conn, source["id"]))
@@ -327,12 +337,12 @@ def run_ingest(
     try:
         home = folder.parents[1]
         params = load_params(conn)
-        plugin_id = choose_ingestor(
-            source, forced_ingestor, installed_plugins(home), params
-        )
+        plugins = installed_plugins(home)
+        plugin_id = choose_ingestor(source, forced_ingestor, plugins, params)
         version = _confirmed_version(home, plugin_id)
+        warnings = default_warnings(source, forced_ingestor, plugin_id, plugins, params)
         result = _ingest(
-            conn, folder, source, params, plugin_id, version, started_at
+            conn, folder, source, params, plugin_id, version, warnings, started_at
         )
     except Exception as error:
         failure = _typed_failure(error)

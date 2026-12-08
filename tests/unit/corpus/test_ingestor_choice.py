@@ -2,7 +2,8 @@ import sqlite3
 
 import pytest
 
-from organon.corpus.ingestor_choice import PluginInfo, choose_ingestor
+from organon.corpus import ingestor_choice
+from organon.corpus.ingestor_choice import PluginInfo, choose_ingestor, default_warnings
 from organon.corpus.structure import CorpusParams
 from organon.errors import Invalid
 from organon.kit.manifest import PluginKind
@@ -37,3 +38,16 @@ def test_forced_then_default_then_file_type() -> None:
     with pytest.raises(Invalid) as raised:
         choose_ingestor(source("files/raw/abc.pdf"), None, PLUGINS, CorpusParams())
     assert raised.value.code == "no_ingestor_for_type"
+
+
+def test_pdf_default_then_pdf_with_a_warning_when_the_default_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    book = source("files/raw/abc.pdf")
+    plugins = [ingestor("other-pdf", (".pdf",)), ingestor("pdf", (".pdf",))]
+    assert choose_ingestor(book, None, plugins, CorpusParams()) == "pdf"
+    assert default_warnings(book, None, "pdf", plugins, CorpusParams()) == []
+    monkeypatch.setattr(ingestor_choice, "DEFAULT_PDF_INGESTOR", "pdf-docling")
+    assert choose_ingestor(book, None, plugins, CorpusParams()) == "pdf"
+    assert [w.code for w in default_warnings(book, None, "pdf", plugins, CorpusParams())] == ["default_ingestor_unavailable"]
+    assert default_warnings(book, "pdf", "pdf", plugins, CorpusParams()) == []
+    assert default_warnings(book, None, "pdf", plugins, CorpusParams(default_ingestors={"pdf": "pdf"})) == []
+    assert default_warnings(source("files/raw/abc.md"), None, "text", PLUGINS, CorpusParams()) == []

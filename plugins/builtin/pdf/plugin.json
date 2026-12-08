@@ -1,0 +1,26 @@
+{
+  "id": "pdf",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "PDF",
+  "description": "Reads PDF files. The outline or the headings give the units; passages have their PDF page, printed page label and character span. Pages without text get OCR.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [
+        ".pdf"
+      ],
+      "media_types": [
+        "application/pdf"
+      ]
+    }
+  }
+}

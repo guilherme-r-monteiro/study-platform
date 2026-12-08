@@ -3,7 +3,7 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from organon.corpus.structure import CorpusParams
+from organon.corpus.structure import CorpusParams, IngestWarning
 from organon.errors import ErrorCode, Invalid
 from organon.kit.manifest import ManifestUnreadable, PluginKind, load_manifest
 from organon.plugins.index_file import IndexEntry, PluginIndex, PluginState
@@ -11,6 +11,10 @@ from organon.plugins.index_file import IndexEntry, PluginIndex, PluginState
 FILE_TYPES_FIELD = "file_types"
 EXTENSIONS_FIELD = "extensions"
 MEDIA_TYPES_FIELD = "media_types"
+PDF_EXTENSION = ".pdf"
+DEFAULT_PDF_INGESTOR = "pdf"
+FALLBACK_PDF_INGESTOR = "pdf"
+DEFAULT_UNAVAILABLE_WARNING = "default_ingestor_unavailable"
 
 SourceRow = sqlite3.Row
 
@@ -52,6 +56,10 @@ def choose_ingestor(
     default = params.default_ingestors.get(extension.lstrip("."))
     if default is not None and any(plugin.plugin_id == default for plugin in confirmed):
         return default
+    if extension == PDF_EXTENSION:
+        for preferred in (DEFAULT_PDF_INGESTOR, FALLBACK_PDF_INGESTOR):
+            if any(plugin.plugin_id == preferred for plugin in confirmed):
+                return preferred
     media_type = _media_type(extension)
     for plugin in confirmed:
         if extension in plugin.extensions or (
@@ -63,6 +71,25 @@ def choose_ingestor(
         f"no confirmed ingestor reads {extension or 'this file'}",
         "ingestor",
     )
+
+
+def default_warnings(
+    source: SourceRow,
+    forced: str | None,
+    chosen: str,
+    plugins: list[PluginInfo],
+    params: CorpusParams,
+) -> list[IngestWarning]:
+    default_installed = any(p.confirmed_ingestor and p.plugin_id == DEFAULT_PDF_INGESTOR for p in plugins)
+    if (
+        forced
+        or default_installed
+        or source_extension(source) != PDF_EXTENSION
+        or params.default_ingestors.get(PDF_EXTENSION.lstrip(".")) == chosen
+    ):
+        return []
+    message = f"the default PDF ingestor {DEFAULT_PDF_INGESTOR} is not installed; {chosen} was used"
+    return [IngestWarning(code=DEFAULT_UNAVAILABLE_WARNING, message=message, locator=None)]
 
 
 def _file_types(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
