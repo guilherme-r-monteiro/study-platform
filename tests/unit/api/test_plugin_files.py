@@ -1,11 +1,14 @@
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from organon.api.app import create_app
-from organon.kit.manifest import PluginKind
+from organon.kit.harness_server import harness_response
+from organon.kit.manifest import PluginKind, load_manifest
 from organon.kit.new import new_plugin
+from organon.plugins.files import WEBRTC_GUARD
 from organon.settings import Settings
 
 VERSION = "1.0.0"
@@ -47,6 +50,35 @@ def test_runner_gets_wasm_unsafe_eval(settings: Settings) -> None:
     runner_base = f"{TEST_ORIGIN}/plugins/t-runner/{VERSION}/"
     assert runner_policy == _expected_policy(runner_base, f"{runner_base} 'wasm-unsafe-eval'")
     assert "'wasm-unsafe-eval'" not in item_policy
+
+
+@pytest.mark.parametrize("name", ["extra.js", "extra.mjs", "EXTRA.JS", "extra.js.gz", "data:x.js", "DATA:x.js", "data:x.mjs"])
+def test_each_script_starts_with_the_webrtc_guard(settings: Settings, name: str) -> None:
+    folder = _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    (folder / "frame" / name).write_bytes(b"export const a = 1;")
+    client = TestClient(create_app(settings))
+    response = client.get(f"/plugins/t-item/{VERSION}/frame/{name}", headers={"range": "bytes=200-"})
+    assert response.status_code == 200
+    assert response.content == WEBRTC_GUARD + b"export const a = 1;"
+    assert response.headers["content-type"].endswith("javascript; charset=utf-8")
+    assert response.headers["content-security-policy"].startswith("default-src 'none'; ")
+
+
+@pytest.mark.parametrize("name", ["extra.js", "data:x.js", "data:x.html", "extra.unknown"])
+def test_kit_harness_serves_a_plugin_file_as_the_server_does(settings: Settings, name: str) -> None:
+    folder = _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    (folder / "frame" / name).write_bytes(b"new RTCPeerConnection();")
+    url = f"/plugins/t-item/{VERSION}/frame/{name}"
+    served = TestClient(create_app(settings)).get(url)
+    kit = harness_response(load_manifest(folder), TEST_ORIGIN, url)
+    assert kit.body == served.content
+    assert served.headers["content-type"].startswith(kit.content_type)
+
+
+def test_other_files_are_served_unchanged(settings: Settings) -> None:
+    folder = _install(settings.home, PluginKind.ITEM_TYPE, "t-item")
+    response = TestClient(create_app(settings)).get(f"/plugins/t-item/{VERSION}/frame/index.html")
+    assert response.content == (folder / "frame" / "index.html").read_bytes()
 
 
 def test_path_traversal_is_404(settings: Settings) -> None:

@@ -57,6 +57,7 @@ FrameHandle:
 | Content security policy | `default-src 'none'; script-src <base>; style-src <base> 'unsafe-inline'; img-src <base> data: blob:; media-src <base> blob:; font-src <base>; connect-src <base>; worker-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`, where `<base>` is `<scheme>://<host>/plugins/<plugin_id>/<version>/` from the request. Code runners also get `'wasm-unsafe-eval'` in `script-src` |
 | Why `connect-src <base>` | A runner must load its own WebAssembly and library files. The frame can fetch only files of its own plugin folder; the API and other hosts are blocked. This is a narrow change from the `connect-src 'none'` of plugin-architecture §5, for the same goal |
 | Cross-origin reads | Plugin files get `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin`, so the opaque-origin frame can load them. No credentials are used |
+| No WebRTC | The policy does not control WebRTC. Each plugin file with a JavaScript media type starts with a guard line that removes `RTCPeerConnection` and `webkitRTCPeerConnection`, and has `charset=utf-8`. The policy allows no other script, so the guard runs first in each window of the frame |
 | Other headers | `X-Content-Type-Options: nosniff`; `Cache-Control: public, max-age=31536000, immutable` for a versioned file |
 
 `organon/api/origin_guard.py`: a middleware on `/api/v1/*` that refuses a request whose `Origin` header is `null` with status 403 and `{"errors": [{"field": null, "code": "origin_not_allowed", "message": "..."}]}`.
@@ -126,6 +127,7 @@ tests/integration/test_frame_checks.py  tests/e2e/test_frame_host.py
 | `test_frame_checks.py::test_slow_ready_fails` | A frame that waits 4 s before `ready` gives `frame.ready_3s` failed |
 | `test_frame_checks.py::test_tool_state_round_trip` | A tool frame that adds a key to the state gives `frame.round_trip` failed |
 | `test_frame_checks.py::test_runner_template_passes_runner_group` | The runner template gives every `runner.*` check passed |
+| `test_frame_webrtc.py::test_frame_cannot_reach_network_by_webrtc` | On each browser profile, the frame and its child frames send no STUN datagram through `RTCPeerConnection`; the host page does |
 | `test_frame_host.py::test_frame_cannot_read_parent` | In a page with a frame, `window.parent.document` access in the frame throws |
 
 ## 7. VALs

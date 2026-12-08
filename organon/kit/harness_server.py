@@ -18,7 +18,17 @@ from playwright.sync_api import Page, Request, Route, ViewportSize, sync_playwri
 
 from organon.kit import KIT_ROOT
 from organon.kit.manifest import Manifest
-from organon.plugins.files import CSP_HEADER, HOST_PAGE_POLICY, is_code_runner, plugin_base_path, plugin_file, plugin_file_headers
+from organon.plugins.files import (
+    CSP_HEADER,
+    HOST_PAGE_POLICY,
+    guarded_script,
+    is_code_runner,
+    is_script,
+    plugin_base_path,
+    plugin_file,
+    plugin_file_headers,
+    plugin_media_type,
+)
 
 LOOPBACK_HOST = "127.0.0.1"
 HARNESS_DIR = KIT_ROOT / "harness"
@@ -97,6 +107,13 @@ def _file_response(path: Path, headers: dict[str, str]) -> HarnessResponse:
     return HarnessResponse(STATUS_OK, content_type, path.read_bytes(), headers)
 
 
+def _plugin_response(path: Path, headers: dict[str, str]) -> HarnessResponse:
+    media_type = plugin_media_type(path)
+    if not is_script(media_type):
+        return HarnessResponse(STATUS_OK, media_type, path.read_bytes(), headers)
+    return HarnessResponse(STATUS_OK, f"{media_type}; charset=utf-8", guarded_script(path), headers)
+
+
 def _not_found() -> HarnessResponse:
     return HarnessResponse(STATUS_NOT_FOUND, HTML_TYPE, b"not found")
 
@@ -116,7 +133,7 @@ def harness_response(manifest: Manifest, origin: str, raw_path: str) -> HarnessR
     target = plugin_file(manifest.folder, path.removeprefix(base_path)) if path.startswith(base_path) else None
     if target is None:
         return _not_found()
-    return _file_response(target, plugin_file_headers(origin + base_path, is_code_runner(manifest.folder), versioned=True))
+    return _plugin_response(target, plugin_file_headers(origin + base_path, is_code_runner(manifest.folder), versioned=True))
 
 
 def _handler_class(manifest: Manifest, origin: Callable[[], str]) -> type[BaseHTTPRequestHandler]:
