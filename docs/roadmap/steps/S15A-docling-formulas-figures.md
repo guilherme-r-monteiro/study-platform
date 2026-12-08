@@ -120,7 +120,7 @@ cat > "$WORK/$1.json" <<JSON
   {"op": "create_subject", "body": {"title": "Formulas $1", "language": "es"}, "save": {"subject": ".subject_id"}},
   {"op": "update_corpus_params", "body": {"subject_id": "\${subject}", "leaf_min_words": 1}},
   {"op": "add_source", "body": {"subject_id": "\${subject}", "file_path": "$PWD/tests/fixtures/formulas/formulas.pdf", "type": "pdf", "language": "es", "title": "Formulas" $2}, "save": {"source": ".source_id", "job": ".job_id"}},
-  {"op": "get_job", "body": {"job_id": "\${job}"}, "until": ".state == \"done\" or .state == \"failed\"", "timeout_s": 1200, "save": {"state": ".state", "error_code": ".error.code", "error_message": ".error.message"}}
+  {"op": "get_job", "body": {"job_id": "\${job}"}, "until": ".state == \"done\" or .state == \"failed\"", "timeout_s": 1200, "save": {"state": ".state", "error_code": ".error.code // \"\"", "error_message": ".error.message // \"\""}}
 ]}
 JSON
 }
@@ -129,20 +129,6 @@ plan default ''
 run_val.sh VAL_DEV_S15A_0.1 -- "apiseq.py $WORK/forced.json --vars $EVIDENCE/forced.json"
 run_val.sh VAL_DEV_S15A_0.2 -- "apiseq.py $WORK/default.json --vars $EVIDENCE/default.json"
 ```
-
-Setup B (with the extra), after the VALs of setup A:
-
-```bash
-python3.12 -m venv "$WORK/venv-docling"
-"$WORK/venv-docling/bin/pip" install --quiet -e "$WORK/repo[dev,docling]"
-run_val.sh VAL_DEV_S15A_0.3 -- "ORGANON_HOME=$WORK/home-docling $WORK/venv-docling/bin/organon setup"
-run_val.sh VAL_DEV_S15A_0.4 -- "ORGANON_HOME=$WORK/home-docling SERVE_CMD='$WORK/venv-docling/bin/organon serve --port 8796' HEALTH_URL=http://127.0.0.1:8796/api/v1/health serve.sh start"
-plan docling ', "ingestor": "pdf-docling"'
-jq '. + {"base": "http://127.0.0.1:8796/api/v1"}' "$WORK/docling.json" > "$WORK/d.json" && mv "$WORK/d.json" "$WORK/docling.json"
-run_val.sh VAL_DEV_S15A_0.5 -- "apiseq.py $WORK/docling.json --vars $EVIDENCE/docling.json"
-```
-
-The plan of setup B runs against the server of the extra on port 8796. `VAL_DEV_S15A_0` is the setup; when it fails, every VAL of the step fails.
 
 ```gherkin
 Scenario: VAL_DEV_S15A_1 Without the extra, the Docling ingestor fails with a typed error that names the install command
@@ -176,7 +162,20 @@ run_val.sh VAL_DEV_S15A_2 -- "S=\$(jq -r .subject $EVIDENCE/default.json); R=\$(
 
 Pass condition: exit 0.
 
-After VAL 2: `serve.sh stop`, then setup B.
+Setup B (with the extra), after the VALs of setup A:
+
+```bash
+serve.sh stop
+python3.12 -m venv "$WORK/venv-docling"
+"$WORK/venv-docling/bin/pip" install --quiet -e ".[dev,docling]"
+run_val.sh VAL_DEV_S15A_0.3 -- "ORGANON_HOME=$WORK/home-docling $WORK/venv-docling/bin/organon setup"
+run_val.sh VAL_DEV_S15A_0.4 -- "ORGANON_HOME=$WORK/home-docling SERVE_CMD='$WORK/venv-docling/bin/organon serve --port 8796' HEALTH_URL=http://127.0.0.1:8796/api/v1/health serve.sh start"
+plan docling ', "ingestor": "pdf-docling"'
+jq '. + {"base": "http://127.0.0.1:8796/api/v1"}' "$WORK/docling.json" > "$WORK/d.json" && mv "$WORK/d.json" "$WORK/docling.json"
+run_val.sh VAL_DEV_S15A_0.5 -- "apiseq.py $WORK/docling.json --vars $EVIDENCE/docling.json"
+```
+
+The plan of setup B runs against the server of the extra on port 8796. `VAL_DEV_S15A_0` is the setup; when it fails, every VAL of the step fails.
 
 ```gherkin
 Scenario: VAL_DEV_S15A_3 With the extra, formulas are kept as LaTeX
