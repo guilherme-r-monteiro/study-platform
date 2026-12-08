@@ -470,7 +470,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  min-height: var(--touch);
+  min-height: calc(var(--touch) + 1px);
   padding: var(--s-2) var(--s-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);

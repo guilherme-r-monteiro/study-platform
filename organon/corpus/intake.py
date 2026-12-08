@@ -40,6 +40,7 @@ TEST_HOST = "127.0.0.1"
 DOWNLOAD_TIMEOUT_S = 60.0
 MAX_DOWNLOAD_BYTES = 2 * 1024**3
 CHUNK_BYTES = 1024 * 1024
+SQLITE_MAX_INTEGER = 2**63 - 1
 READ_ONLY_MODE = 0o444
 DEFAULT_EXTENSION = "bin"
 EXTENSION_PATTERN_MAX = 8
@@ -359,7 +360,8 @@ def _source_out(row: sqlite3.Row) -> SourceOut:
 def _after(cursor: str | None) -> int:
     if cursor is None:
         return 0
-    if not cursor.isdigit():
+    digits = cursor.isascii() and cursor.isdigit() and len(cursor) <= len(str(SQLITE_MAX_INTEGER))
+    if not digits or int(cursor) > SQLITE_MAX_INTEGER:
         raise Invalid(ErrorCode.INVALID_CURSOR, "cursor is not a value from a previous answer", "cursor")
     return int(cursor)
 
