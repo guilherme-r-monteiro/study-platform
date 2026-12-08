@@ -16,6 +16,7 @@ from organon.errors import STATUS_INTERNAL, ErrorCode, OrganonError
 
 ALLOWED_ENV_KEYS = frozenset({"PATH", "SYSTEMROOT", "PYTHONIOENCODING", "ORGANON_PLUGIN_DIR"})
 CLOSE_WAIT_S = 2.0
+MAX_CALL_S = 12 * 3600.0
 STDERR_TAIL_LINES = 20
 WINDOWS_ONLY_KEYS = ("SYSTEMROOT",)
 
@@ -72,11 +73,20 @@ class WorkerProcess:
         self._next_id += 1
         request_id = self._next_id
         self._send({"id": request_id, "method": method, "params": params})
-        deadline = time.monotonic() + timeout_s
+        started = time.monotonic()
+        deadline = started + timeout_s
+        ceiling = started + max(timeout_s, MAX_CALL_S)
+        done = 0
         while True:
             reply = self._next_reply(method, timeout_s, deadline)
-            if reply.get("id") == request_id:
+            if reply.get("id") != request_id:
+                continue
+            if "progress" not in reply:
                 return _result_of(reply)
+            step = _done_of(reply)
+            if step > done:
+                done = step
+                deadline = min(time.monotonic() + timeout_s, ceiling)
 
     def close(self) -> bool:
         if self._process.stdin is not None and not self._process.stdin.closed:
@@ -136,6 +146,14 @@ def _parse_reply(line: str) -> Reply:
     if not isinstance(reply, dict):
         raise WorkerError(ErrorCode.WORKER_BAD_REPLY, "reply is not a JSON object")
     return reply
+
+
+def _done_of(reply: Reply) -> int:
+    progress = reply["progress"]
+    done = progress.get("done") if isinstance(progress, dict) else None
+    if not isinstance(done, int):
+        raise WorkerError(ErrorCode.WORKER_BAD_REPLY, "progress has no integer done")
+    return done
 
 
 def _result_of(reply: Reply) -> Reply:

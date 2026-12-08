@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from organon.kit import KIT_ROOT, TEMPLATES_DIR
+from organon.plugins import worker_process
 from organon.plugins.worker_process import ALLOWED_ENV_KEYS, WorkerError, WorkerProcess, WorkerTimeout
 
 PYTHON_LOCALE_COERCION_KEYS = frozenset({"LC_CTYPE"})
@@ -16,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from organon_worker import register
+from organon_worker import register, report_progress
 
 
 def environ_keys(params):
@@ -28,6 +29,13 @@ def sleep(params):
     return {}
 
 
+def batches(params):
+    for done in params["done"]:
+        time.sleep(0.4)
+        report_progress(done, len(params["done"]))
+    return {}
+
+
 def fail(params):
     raise ValueError("bad input")
 
@@ -35,6 +43,7 @@ def fail(params):
 register("environ", environ_keys)
 register("sleep", sleep)
 register("fail", fail)
+register("batches", batches)
 """
 
 
@@ -77,3 +86,22 @@ def test_error_reply_raises_worker_error(stub_dir: Path) -> None:
     worker.close()
     assert raised.value.code == "method_failed"
     assert unknown.value.code == "unknown_method"
+
+
+def test_progress_restarts_the_time_limit(stub_dir: Path) -> None:
+    worker = WorkerProcess(stub_dir, "main.py")
+    assert worker.call("batches", {"done": [1, 2, 3, 4, 5]}, 1.0) == {}
+    worker.close()
+
+
+def test_progress_that_does_not_advance_times_out(stub_dir: Path) -> None:
+    worker = WorkerProcess(stub_dir, "main.py")
+    with pytest.raises(WorkerTimeout):
+        worker.call("batches", {"done": [1, 1, 1, 1, 1]}, 1.0)
+
+
+def test_progress_never_passes_the_call_ceiling(stub_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(worker_process, "MAX_CALL_S", 1.0)
+    worker = WorkerProcess(stub_dir, "main.py")
+    with pytest.raises(WorkerTimeout):
+        worker.call("batches", {"done": [1, 2, 3, 4, 5]}, 1.0)
