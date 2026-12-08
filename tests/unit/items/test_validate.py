@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from organon.errors import ErrorCode, Invalid
 from organon.items import bank
 from organon.items.validate import ItemIn, validate_items
 from organon.paths import service
@@ -136,3 +137,10 @@ def test_choice_answer_names_existing_option(conn: sqlite3.Connection) -> None:
     assert _failures(conn, _item(type="choice@1", body=body, answer={"correct": [1]})) == []
     item = _item(type="choice@1", body=body, answer={"correct": [0, 2]})
     assert _failures(conn, item) == [("items[0].answer.correct[1]", "schema_violation")]
+
+
+@pytest.mark.parametrize("cursor", ["²", "9" * 30, str(2**63)])
+def test_bad_page_cursor_is_a_typed_error(cursor: str) -> None:
+    with pytest.raises(Invalid) as rejected:
+        bank._after(cursor)
+    assert rejected.value.code == ErrorCode.INVALID_CURSOR

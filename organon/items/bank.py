@@ -22,6 +22,7 @@ DEFAULT_LIMIT = 50
 MAX_LIMIT = 500
 MAX_NARRATION_CHARS = 20_000
 MAX_REASON = 500
+SQLITE_MAX_INTEGER = 2**63 - 1
 
 
 class ItemOrigin(StrEnum):
@@ -197,7 +198,8 @@ def add_items(conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home:
 def _after(cursor: str | None) -> int:
     if cursor is None:
         return 0
-    if not cursor.isdigit():
+    digits = cursor.isascii() and cursor.isdigit() and len(cursor) <= len(str(SQLITE_MAX_INTEGER))
+    if not digits or int(cursor) > SQLITE_MAX_INTEGER:
         raise Invalid(ErrorCode.INVALID_CURSOR, "cursor is not a value from a previous answer", "cursor")
     return int(cursor)
 
