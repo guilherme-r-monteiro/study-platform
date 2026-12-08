@@ -58,7 +58,7 @@ Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setu
 
 ### 3.1 Run the verification on GitHub Actions
 
-The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 60 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control. Do not run it on a no-service computer.
+The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 120 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control. Do not run it on a no-service computer.
 
 Start the run, wait for it and download the evidence:
 
