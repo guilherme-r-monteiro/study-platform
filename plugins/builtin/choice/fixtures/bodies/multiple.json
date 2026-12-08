@@ -1,0 +1,9 @@
+{
+  "prompt": "Which numbers are prime?",
+  "options": [
+    "2",
+    "3",
+    "4"
+  ],
+  "multiple": true
+}

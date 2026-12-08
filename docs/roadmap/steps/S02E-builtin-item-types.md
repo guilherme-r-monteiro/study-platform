@@ -162,7 +162,7 @@ Scenario: VAL_DEV_S02E_3 The flashcard asks for recall before it shows the answe
 ```
 
 ```bash
-run_val.sh VAL_DEV_S02E_3 -- "browse.py --val VAL_DEV_S02E_3 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/flashcard&fixture=$WORK/fx/fc-body.json&mode=frame&answer=%7B%22back%22%3A%22En%20un%20lugar%20de%20la%20Mancha%22%7D\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:front' --do 'eval:document.querySelector(\"[data-testid=harness-output]\").textContent.includes(\"Mancha\")=false' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'check:no-external' --do 'check:console-clean'"
+run_val.sh VAL_DEV_S02E_3 -- "browse.py --val VAL_DEV_S02E_3 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/flashcard&fixture=$WORK/fx/fc-body.json&mode=frame&answer=%7B%22back%22%3A%22En%20un%20lugar%20de%20la%20Mancha%22%7D\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:front' --do 'eval:document.querySelector(\"[data-testid=harness-output]\").textContent.includes(\"Mancha\")=false' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:no-external' --do 'check:console-clean' --do 'check:axe'"
 run_val.sh VAL_DEV_S02E_3.2 -- python - <<'PY'
 import os
 from playwright.sync_api import sync_playwright
@@ -200,7 +200,7 @@ Scenario: VAL_DEV_S02E_4 Choice and typed-answer send valid inputs and show feed
 ```
 
 ```bash
-run_val.sh VAL_DEV_S02E_4.1 -- "browse.py --val VAL_DEV_S02E_4 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/choice&fixture=$WORK/fx/ch-body.json&mode=feedback\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:choice' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'check:console-clean'"
+run_val.sh VAL_DEV_S02E_4.1 -- "browse.py --val VAL_DEV_S02E_4 --do \"goto:/_test/harness?dir=$PWD/plugins/builtin/choice&fixture=$WORK/fx/ch-body.json&mode=feedback\" --do 'expect-text:[data-testid=harness-status]=ready' --do 'shot:choice' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe'"
 run_val.sh VAL_DEV_S02E_4.2 -- python - <<'PY'
 import json, os
 from playwright.sync_api import sync_playwright

@@ -7,9 +7,12 @@ from fastapi.testclient import TestClient
 from organon.api.app import create_app
 from organon.kit.manifest import PluginKind
 from organon.kit.new import new_plugin
+from organon.plugins.core import CORE_ITEM_TYPES
 from organon.settings import Settings
 
 TAILSCALE = {"Tailscale-User-Login": "someone@example.org"}
+CORE_ENABLED = [{"plugin_id": plugin_id, "major": 1} for plugin_id in CORE_ITEM_TYPES]
+CORE_TYPES = [f"{plugin_id}@1" for plugin_id in CORE_ITEM_TYPES]
 
 
 @pytest.fixture
@@ -46,6 +49,11 @@ def _enable(client: TestClient, subject_id: str, plugin_id: str, path_id: str = 
     return _call(client, "enable_plugin", {"subject_id": subject_id, "path_id": path_id, "plugin_id": plugin_id, "major": 1})
 
 
+def _types(client: TestClient, subject_id: str, path_id: str) -> list[str]:
+    catalog = _call(client, "get_item_types", {"subject_id": subject_id, "path_id": path_id})[1]["item_types"]
+    return [item["type"] for item in catalog]
+
+
 def _confirm(plugin_id: str, decision: str = "confirm") -> dict:
     return {"plugin_id": plugin_id, "version": "1.0.0", "decision": decision}
 
@@ -56,8 +64,8 @@ def test_enable_before_confirm_is_409(client: TestClient, tmp_path: Path, origin
     status, body = _enable(client, subject_id, "reader")
     assert (status, body["errors"][0]["code"]) == (409, "plugin_not_confirmed")
     assert _call(client, "confirm_plugin", _confirm("reader"), origin) == (200, {"state": "confirmed"})
-    assert _enable(client, subject_id, "reader") == (200, {"enabled": [{"plugin_id": "reader", "major": 1}]})
-    assert _enable(client, subject_id, "reader") == (200, {"enabled": [{"plugin_id": "reader", "major": 1}]})
+    assert _enable(client, subject_id, "reader") == (200, {"enabled": [*CORE_ENABLED, {"plugin_id": "reader", "major": 1}]})
+    assert _enable(client, subject_id, "reader") == (200, {"enabled": [*CORE_ENABLED, {"plugin_id": "reader", "major": 1}]})
     status, body = _call(client, "confirm_plugin", _confirm("reader"), origin)
     assert (status, body["errors"][0]["code"]) == (409, "version_conflict")
     listed = _call(client, "list_plugins", {"subject_id": subject_id})[1]["plugins"]
@@ -110,15 +118,15 @@ def test_item_type_enabled_for_one_path_only(client: TestClient, tmp_path: Path)
     assert (installed["state"], installed["server_parts"]) == ("confirmed", [])
     _enable(client, subject_id, "quiz")
     catalog = _call(client, "get_item_types", {"subject_id": subject_id, "path_id": "path-a"})[1]["item_types"]
-    assert [item["type"] for item in catalog] == ["quiz@1"]
-    assert catalog[0]["view_url"] == "/plugins/quiz/1.0.0/frame/index.html"
-    assert catalog[0]["grade"] == {"recipe": "exact"}
-    assert catalog[0]["thresholds"] == {"fail_below": 0.5, "pass_at": 1.0}
-    assert catalog[0]["schemas"]["input"]["type"] == "object"
-    assert _call(client, "get_item_types", {"subject_id": subject_id, "path_id": "path-b"})[1] == {"item_types": []}
+    assert [item["type"] for item in catalog] == [*CORE_TYPES, "quiz@1"]
+    assert catalog[-1]["view_url"] == "/plugins/quiz/1.0.0/frame/index.html"
+    assert catalog[-1]["grade"] == {"recipe": "exact"}
+    assert catalog[-1]["thresholds"] == {"fail_below": 0.5, "pass_at": 1.0}
+    assert catalog[-1]["schemas"]["input"]["type"] == "object"
+    assert _types(client, subject_id, "path-b") == CORE_TYPES
     disabled = _call(client, "disable_plugin", {"subject_id": subject_id, "path_id": "path-a", "plugin_id": "quiz", "major": 1})
-    assert disabled == (200, {"enabled": []})
-    assert _call(client, "get_item_types", {"subject_id": subject_id, "path_id": "path-a"})[1] == {"item_types": []}
+    assert disabled == (200, {"enabled": CORE_ENABLED})
+    assert _types(client, subject_id, "path-a") == CORE_TYPES
 
 
 def test_duplicate_path_row_is_409(client: TestClient) -> None:

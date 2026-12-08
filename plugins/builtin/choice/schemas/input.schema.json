@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Input of a choice item",
+  "type": "object",
+  "required": [
+    "selected"
+  ],
+  "properties": {
+    "selected": {
+      "type": "array",
+      "minItems": 0,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,15 @@
+{
+  "body": {
+    "prompt": "Complete: En un lugar de la ..."
+  },
+  "answer": {
+    "accepted": [
+      "Mancha"
+    ]
+  },
+  "input": {
+    "text": "Sierra"
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "Accepted answer: Mancha"
+}

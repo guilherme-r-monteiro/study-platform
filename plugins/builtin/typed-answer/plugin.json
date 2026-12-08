@@ -1,0 +1,33 @@
+{
+  "id": "typed-answer",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Typed answer",
+  "description": "Shows a prompt and takes one typed answer. Case, spaces and accents do not count.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "text",
+      "params": {
+        "ignore_accents": true
+      }
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false
+  }
+}

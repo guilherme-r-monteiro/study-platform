@@ -1,0 +1,12 @@
+{
+  "body": {
+    "front": "¿Dónde vivía el hidalgo?"
+  },
+  "answer": {
+    "back": "En un lugar de la Mancha"
+  },
+  "input": {
+    "rating": 1
+  },
+  "expected_score": 0.0
+}
