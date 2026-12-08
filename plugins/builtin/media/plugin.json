@@ -1,0 +1,25 @@
+{
+  "id": "media",
+  "version": "1.0.0",
+  "kind": "ingestor",
+  "contract": "ingestor@1",
+  "title": "Audio and video",
+  "description": "Transcribes audio and the audio track of video on this computer. Chapters, topic changes or time ranges give units; passages have time locators.",
+  "license": "Apache-2.0",
+  "worker": "worker/ingest.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": ["whisper-model"]
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "file_types": {
+      "extensions": [".mp3", ".m4a", ".aac", ".wav", ".ogg", ".opus", ".flac", ".mp4", ".mkv", ".webm", ".mov"],
+      "media_types": [
+        "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/opus", "audio/flac",
+        "video/mp4", "video/webm", "video/quicktime", "video/x-matroska"
+      ]
+    }
+  }
+}

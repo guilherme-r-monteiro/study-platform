@@ -47,6 +47,8 @@ class ErrorCode(StrEnum):
     ORIGIN_NOT_ALLOWED = "origin_not_allowed"
     UNKNOWN_PLUGIN_FILE = "unknown_plugin_file"
     UNKNOWN_PLUGIN_FOLDER = "unknown_plugin_folder"
+    MEDIA_DOWNLOAD_FAILED = "media_download_failed"
+    MODEL_CHECK_FAILED = "model_check_failed"
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,12 @@ class Forbidden(OrganonError):
 class DownloadFailed(OrganonError):
     def __init__(self, message: str) -> None:
         super().__init__(ErrorCode.DOWNLOAD_FAILED, message, None, STATUS_BAD_GATEWAY)
+
+
+class MediaDownloadFailed(Invalid):
+    def __init__(self, message: str) -> None:
+        super().__init__(ErrorCode.MEDIA_DOWNLOAD_FAILED, message)
+        self.status = STATUS_BAD_GATEWAY
 
 
 class PluginCheckFailed(Invalid):

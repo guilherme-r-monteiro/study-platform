@@ -25,6 +25,11 @@ dependencies = [
     "playwright==1.65.3",
     "pint==0.26.2",
     "sympy==1.14.0",
+    "faster-whisper==1.2.1",
+    "av==16.0.1",
+    "yt-dlp==2026.12.6",
+    "fastembed==0.9.1",
+    "mutagen==1.48.1",
 ]
 
 [project.optional-dependencies]

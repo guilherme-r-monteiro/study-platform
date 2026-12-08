@@ -23,7 +23,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       ORGANON_PORT: "8799"
       ORGANON_TEST_MODE: "1"
@@ -95,6 +95,8 @@ jobs:
           fi
 
       - name: Set up the models
+        env:
+          ORGANON_HOME: ${{ runner.temp }}/work/home
         run: |
           if command -v organon > /dev/null; then
             organon setup

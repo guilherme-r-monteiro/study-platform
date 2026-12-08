@@ -103,7 +103,7 @@ Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) wi
 
 ```bash
 run_val.sh VAL_DEV_S04A_0.1 -- "organon setup | tee $EVIDENCE/setup.txt | grep -q 'faster-whisper-small ok'"
-run_val.sh VAL_DEV_S04A_0.2 -- "serve.sh start"
+run_val.sh VAL_DEV_S04A_0.2 -- "serve.sh stop; serve.sh start"
 api() { curl -sf -X POST -H 'content-type: application/json' -d "$2" "http://127.0.0.1:$ORGANON_PORT/api/v1/$1"; }
 export -f api
 python -m http.server 8797 --bind 127.0.0.1 --directory tests/fixtures/corpus > "$EVIDENCE/http.log" 2>&1 & echo $! > "$WORK/http.pid"
