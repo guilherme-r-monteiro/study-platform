@@ -301,15 +301,25 @@ The frame checks use Playwright with a local Chromium. The kit installs both at 
 ```mermaid
 flowchart TB
     req[install_plugin: folder path or archive] --> copy[Copy to the plugin folder: plugins/id/version]
-    copy --> run[Run the offline test tool on the copy]
+    copy --> part{Server part?}
+    part -->|no| run[Run the offline test tool on the copy]
     run --> ok{All checks pass?}
-    ok -->|no| reject[Reject: return each failed check; remove the copy]
     ok -->|yes| reg[Register the plugin version]
+    part -->|yes| static[Run the static package checks]
+    static --> sound{All checks pass?}
+    sound -->|yes| wait[Register as awaiting_confirmation]
+    wait --> confirm[Learner confirms in the web interface]
+    confirm --> late[Run the offline test tool, worker checks included]
+    late --> good{All checks pass?}
+    good -->|yes| reg
+    ok -->|no| reject[Reject: return each failed check; remove the copy]
+    sound -->|no| reject
+    good -->|no| reject
     reg --> enable[enable_plugin: path id, plugin id, major version]
     enable --> cat[Catalog of the path lists the plugin]
 ```
 
-1. `install_plugin` copies the plugin, runs the same checks as the kit, and registers the version only if every check passes (`SYS_STUDY_PluginInstall`). A plugin with a server part is registered as `awaiting_confirmation`; the learner confirms it in the web interface before `enable_plugin` accepts it ([decision 0016](../decisions/0016-plugin-isolation.md)).
+1. `install_plugin` copies the plugin. For a plugin without a server part, it runs the same checks as the kit and registers the version only if every check passes (`SYS_STUDY_PluginInstall`). For a plugin with a server part, it runs only the static package checks and registers the version as `awaiting_confirmation`. The worker checks run after the learner confirms the plugin in the web interface. `enable_plugin` accepts it only after these checks pass ([decision 0016](../decisions/0016-plugin-isolation.md)).
 2. An installed plugin is enabled for no path. `enable_plugin` enables it for the one path that the agent names.
 3. `get_item_types` returns the item types enabled for a path, each with its schemas, its needs and its recipe (`SYS_STUDY_ItemTypeCatalog`).
 4. `add_items` rejects an item whose type is not enabled for its path, or whose body or answer breaks a schema.

@@ -46,6 +46,12 @@ function showFailure(plugin, errors, actions, message) {
   actions.querySelectorAll("button").forEach((button) => (button.disabled = false));
 }
 
+function pluginId(plugin) {
+  const line = element("p", "num", `Plugin id: ${plugin.plugin_id}`);
+  line.dataset.testid = `plugin-id-${plugin.plugin_id}-${plugin.version}`;
+  return line;
+}
+
 function serverParts(plugin) {
   const rows = plugin.server_parts.map((part) => element("li", "", element("div", "list-main", element("b", "", part))));
   return element("div", "stack-sm", element("h3", "", "Server parts"), element("ul", "list", ...rows));
@@ -96,6 +102,7 @@ function card(plugin) {
   const body = element(
     "div",
     "card-body stack",
+    pluginId(plugin),
     notice("warn", WARNING),
     serverParts(plugin),
     element("p", "num", `Checks passed: ${plugin.passed_checks}`),
