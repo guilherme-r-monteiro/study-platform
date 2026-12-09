@@ -42,6 +42,7 @@ The runner also takes `run` and sends `result`:
 | Direction | Message | Content |
 |---|---|---|
 | Host to frame | `run` | `files` (name to text), `entry`, `tests` (`name`, `code`, `hidden`), `limits` (`time_ms`, `memory_mb`, `output_kb`) |
+| Frame to host | `loading` | Optional. The frame got `run` before it can run code. The host adds 60 s, once, to its wait for `result` |
 | Frame to host | `result` | The `id` of the run; per test `name`, `passed`, `message`; `stdout`, `stderr`, `timed_out`, `memory_exceeded` |
 
 ## Rules

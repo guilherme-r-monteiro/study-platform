@@ -18,6 +18,10 @@ export function ready(contractName) {
   send("ready");
 }
 
+export function loading() {
+  send("loading");
+}
+
 export function onInit(fn) {
   on("init", fn);
 }

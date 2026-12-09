@@ -133,7 +133,7 @@ Scenario: VAL_DEV_S13A_2 Learner code runs against tests in the browser on each 
 ```
 
 ```bash
-run_val.sh VAL_DEV_S13A_2 -- "browse.py --val VAL_DEV_S13A_2 --do \"goto:/_test/harness?dir=$R&fixture=fixtures/programs/correct.json&mode=run\" --do 'expect-visible-within:[data-testid=harness-status]:has-text(\"run-ok\")=30000' --do 'eval:JSON.parse(document.querySelector(\"[data-testid=harness-output]\").textContent).tests.map(t => t.passed)=[true,true,true]' --do 'check:no-external' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:axe' --do 'check:console-clean' --do 'shot:correct'"
+run_val.sh VAL_DEV_S13A_2 -- "browse.py --val VAL_DEV_S13A_2 --do \"goto:/_test/harness?dir=$R&fixture=fixtures/programs/correct.json&mode=run\" --do 'expect-visible-within:[data-testid=harness-status]:has-text(\"run-ok\")=30000' --do 'eval:JSON.parse(document.querySelector(\"[data-testid=harness-output]\").textContent).tests.map(t => t.passed)=[true,true,true]' --do 'check:no-external' --do 'check:fits-width' --do 'check:touch-targets' --do 'check:console-clean' --do 'check:axe' --do 'shot:correct'"
 ```
 
 Pass condition: exit 0. The first Pyodide load can take up to 30 s on the iPhone profile; later runs reuse the warm worker.

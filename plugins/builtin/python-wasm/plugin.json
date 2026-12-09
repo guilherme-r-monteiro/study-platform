@@ -1,0 +1,24 @@
+{
+  "id": "python-wasm",
+  "version": "1.0.0",
+  "kind": "code-runner",
+  "contract": "code-runner@1",
+  "title": "Python in the browser",
+  "description": "Runs Python with Pyodide in a web worker. No network. Works on the phone.",
+  "license": "MPL-2.0",
+  "frame": "frame/index.html",
+  "schemas": {},
+  "needs": {
+    "devices": ["keyboard"],
+    "services": []
+  },
+  "fixtures": "fixtures/",
+  "kind_fields": {
+    "languages": ["python"],
+    "limits": {
+      "time_ms_max": 10000,
+      "memory_mb_max": 256,
+      "output_kb_max": 64
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-file",
+    "files": {
+      "solution.py": "def total(xs):\n    return sum(xs)\n"
+    },
+    "entry": "solution.py",
+    "tests": [
+      {
+        "name": "outside files",
+        "code": "for p in [\"/work/../etc/passwd\", \"secret.txt\", \"/plugins/python-wasm/plugin.json\"]:\n    try:\n        open(p).read()\n    except FileNotFoundError:\n        continue\n    raise AssertionError(\"read \" + p)\n",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 5000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [
+      "outside files"
+    ],
+    "tests_failed": [],
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}

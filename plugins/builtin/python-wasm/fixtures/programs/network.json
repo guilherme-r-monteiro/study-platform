@@ -1,0 +1,31 @@
+{
+  "run": {
+    "type": "run",
+    "contract": "code-runner@1",
+    "id": "r-network",
+    "files": {
+      "solution.py": "def total(xs):\n    return sum(xs)\n"
+    },
+    "entry": "solution.py",
+    "tests": [
+      {
+        "name": "downloads",
+        "code": "import urllib.request\nurllib.request.urlopen(\"http://example.org\", timeout=2)",
+        "hidden": false
+      }
+    ],
+    "limits": {
+      "time_ms": 5000,
+      "memory_mb": 64,
+      "output_kb": 16
+    }
+  },
+  "expect": {
+    "tests_passed": [],
+    "tests_failed": [
+      "downloads"
+    ],
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}
