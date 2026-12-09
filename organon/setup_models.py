@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,6 +21,9 @@ FILE_URL = "https://huggingface.co/{repository}/resolve/{revision}/{name}"
 PARTIAL_SUFFIX = ".part"
 CHUNK_BYTES = 1024 * 1024
 DOWNLOAD_TIMEOUT_S = 60.0
+DOCLING_MODEL_NAME = "docling"
+DOCLING_MODULE = "docling.document_converter"
+MANIFEST_NAME = "MANIFEST.sha256"
 
 
 class ModelSpec(BaseModel):
@@ -100,6 +104,63 @@ def _download(spec: ModelSpec, folder: Path, name: str) -> None:
         partial.unlink(missing_ok=True)
 
 
+def docling_installed() -> bool:
+    try:
+        return importlib.util.find_spec(DOCLING_MODULE) is not None
+    except ModuleNotFoundError:
+        return False
+
+
+def _fetch_docling(folder: Path, force: bool) -> None:
+    from docling.utils.model_downloader import download_models
+
+    try:
+        download_models(folder, force=force, with_picture_classifier=False, with_rapidocr=False)
+    except OSError as error:
+        raise DownloadFailed(f"{type(error).__name__}: {error} for the Docling models") from error
+
+
+def _docling_hashes(folder: Path) -> dict[str, str]:
+    files = (path for path in sorted(folder.rglob("*")) if path.is_file())
+    names = (path.relative_to(folder) for path in files)
+    return {
+        name.as_posix(): _sha256(folder / name)
+        for name in names
+        if name.name != MANIFEST_NAME and not any(part.startswith(".") for part in name.parts)
+    }
+
+
+def verify_docling(home: Path) -> None:
+    folder = models_dir(home) / DOCLING_MODEL_NAME
+    manifest = folder / MANIFEST_NAME
+    if not manifest.is_file():
+        raise ModelCheckFailed(f"{DOCLING_MODEL_NAME}: {manifest} is missing")
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        sha256, name = line.split("  ", 1)
+        if not _matches(folder / name, sha256):
+            raise ModelCheckFailed(f"{DOCLING_MODEL_NAME}: {folder / name} is missing or its SHA-256 is wrong")
+
+
+def download_docling(home: Path) -> None:
+    folder = models_dir(home) / DOCLING_MODEL_NAME
+    manifest = folder / MANIFEST_NAME
+    first = not manifest.is_file()
+    if not first:
+        try:
+            verify_docling(home)
+            return
+        except ModelCheckFailed:
+            pass
+    _fetch_docling(folder, force=not first)
+    if first:
+        lines = "".join(f"{sha256}  {name}\n" for name, sha256 in _docling_hashes(folder).items())
+        manifest.write_text(lines, encoding="utf-8")
+
+
+def _docling_names() -> list[str]:
+    return [DOCLING_MODEL_NAME] if docling_installed() else []
+
+
 def download_all(home: Path) -> list[str]:
     for spec in MODELS:
         folder = models_dir(home) / spec.name
@@ -107,7 +168,9 @@ def download_all(home: Path) -> list[str]:
         for name, sha256 in spec.files.items():
             if not _matches(folder / name, sha256):
                 _download(spec, folder, name)
-    return [spec.name for spec in MODELS]
+    if docling_installed():
+        download_docling(home)
+    return [*(spec.name for spec in MODELS), *_docling_names()]
 
 
 def verify_model(home: Path, spec: ModelSpec) -> None:
@@ -120,7 +183,9 @@ def verify_model(home: Path, spec: ModelSpec) -> None:
 def verify_all(home: Path) -> list[str]:
     for spec in MODELS:
         verify_model(home, spec)
-    return [spec.name for spec in MODELS]
+    if docling_installed():
+        verify_docling(home)
+    return [*(spec.name for spec in MODELS), *_docling_names()]
 
 
 def find_model(name: str) -> ModelSpec:

@@ -403,7 +403,7 @@ Each step adds only the packages that it needs, with these exact versions, to `p
 | uvicorn | 0.55.0 | S01A | 0012 |
 | pydantic | 2.14.4 | S01A | 0012 |
 | httpx | 0.29.0 | S01A | 0012 |
-| typer | 0.29.3 | S01A | 0012 |
+| typer | 0.27.3 | S01A | 0012 |
 | python-multipart | 0.0.34 | S01A | 0012 |
 | jsonschema | 4.26.0 | S02A | [0015](../decisions/0015-plugin-contracts-and-kit.md) |
 | pytest | 9.2.0 | S01A | none |

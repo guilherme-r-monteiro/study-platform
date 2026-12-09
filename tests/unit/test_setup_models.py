@@ -26,6 +26,7 @@ def downloads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(setup_models, "MODELS", [SPEC])
     monkeypatch.setattr(setup_models, "_fetch", fetch)
+    monkeypatch.setattr(setup_models, "docling_installed", lambda: False)
     return asked
 
 
@@ -47,3 +48,26 @@ def test_whisper_service_follows_the_model(home: Path, downloads: list[str]) -> 
     assert "whisper-model" not in available_services()
     download_all(home)
     assert "whisper-model" in available_services()
+
+
+def test_docling_manifest_is_written_once_and_checked(
+    home: Path, downloads: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched: list[bool] = []
+
+    def fetch(folder: Path, force: bool) -> None:
+        fetched.append(force)
+        (folder / "repo" / ".cache").mkdir(parents=True, exist_ok=True)
+        (folder / "repo" / ".cache" / "lock").write_text(str(len(fetched)))
+        (folder / "repo" / "weights").write_bytes(b"docling")
+
+    monkeypatch.setattr(setup_models, "docling_installed", lambda: True)
+    monkeypatch.setattr(setup_models, "_fetch_docling", fetch)
+    assert download_all(home) == download_all(home) == verify_all(home) == [SPEC.name, "docling"]
+    assert fetched == [False]
+    (home / "models" / "docling" / "repo" / "weights").write_bytes(b"changed")
+    with pytest.raises(ModelCheckFailed):
+        verify_all(home)
+    download_all(home)
+    assert fetched == [False, True]
+    assert verify_all(home) == [SPEC.name, "docling"]

@@ -61,6 +61,7 @@ class ErrorCode(StrEnum):
     RERANKER_NOT_INSTALLED = "reranker_not_installed"
     MODEL_NOT_INSTALLED = "model_not_installed"
     UNREADABLE_FILE = "unreadable_file"
+    EXTRA_NOT_INSTALLED = "extra_not_installed"
 
 
 @dataclass(frozen=True)
