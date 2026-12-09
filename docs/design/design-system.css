@@ -1984,6 +1984,7 @@ a {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transition: visibility 0s linear calc(var(--dur-long) / 2);
 }
 
 .flip-front {
@@ -1992,10 +1993,19 @@ a {
 
 .flip-back {
   transform: rotateY(180deg) translateZ(1px);
+  visibility: hidden;
 }
 
 .flip-toggle:checked + .flip-inner {
   transform: rotateY(180deg);
+}
+
+.flip-toggle:checked + .flip-inner .flip-front {
+  visibility: hidden;
+}
+
+.flip-toggle:checked + .flip-inner .flip-back {
+  visibility: visible;
 }
 
 .flip-toggle:focus-visible + .flip-inner .flip-show {

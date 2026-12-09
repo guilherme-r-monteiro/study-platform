@@ -35,8 +35,8 @@ function nextFromServer(result, queue) {
 
 async function load(main, stage) {
   try {
-    const { subject_id: subjectId } = await activeContext();
-    if (!subjectId) {
+    const { subject_id: subjectId, path_id: pathId } = await activeContext();
+    if (!subjectId || !pathId) {
       renderEmptySection(main, "today", TITLE);
       return;
     }

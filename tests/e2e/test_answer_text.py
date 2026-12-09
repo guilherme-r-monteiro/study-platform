@@ -3,9 +3,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Browser, Page
 
-MODULE = Path(__file__).resolve().parents[3] / "organon" / "web" / "static" / "js" / "lib" / "answer-text.js"
+MODULE = Path(__file__).resolve().parents[2] / "organon" / "web" / "static" / "js" / "lib" / "answer-text.js"
 CASES_SCRIPT = """
 async (url) => {
   const { answerText } = await import(url);
@@ -23,11 +23,10 @@ async (url) => {
 
 
 @pytest.fixture(scope="module")
-def page() -> Iterator[Page]:
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        yield browser.new_page()
-        browser.close()
+def page(browser: Browser) -> Iterator[Page]:
+    context = browser.new_context()
+    yield context.new_page()
+    context.close()
 
 
 def test_cases(page: Page) -> None:

@@ -266,10 +266,10 @@ function createRun(view, sessionItem, options) {
 
 export async function showItem(container, sessionItem, { subjectId, sessionId, onDone, progress, upcoming } = {}) {
   const entry = takePrepared(container, sessionItem) ?? prepare(container, sessionItem);
+  entry.view.hidden = false;
   clearShown(container, entry.view);
   dropStalePreloads(container, upcoming);
   entry.view.prepend(...header(sessionItem, progress));
-  entry.view.hidden = false;
   const run = createRun(entry.view, sessionItem, { subjectId, sessionId, onDone });
   if (upcoming) {
     preloadItem(container, upcoming);
