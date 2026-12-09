@@ -288,6 +288,18 @@ def test_list_sources_pages(client: TestClient, subject_id: str, tmp_path: Path)
     assert second["next_cursor"] is None
 
 
+@pytest.mark.parametrize("cursor", ["x", "-1", "²", "١", "9" * 30, "9" * 5000, str(2**63)])
+def test_list_sources_rejects_a_bad_cursor(client: TestClient, subject_id: str, cursor: str) -> None:
+    response = client.post("/api/v1/list_sources", json={"subject_id": subject_id, "cursor": cursor})
+    assert response.status_code == 422
+    assert [(e["field"], e["code"]) for e in response.json()["errors"]] == [("cursor", "invalid_cursor")]
+
+
+def test_list_sources_accepts_the_largest_sqlite_cursor(client: TestClient, subject_id: str) -> None:
+    body = {"subject_id": subject_id, "cursor": str(2**63 - 1)}
+    assert client.post("/api/v1/list_sources", json=body).json()["sources"] == []
+
+
 def test_source_table_enforces_the_type_check(test_settings: Settings, client: TestClient, subject_id: str) -> None:
     conn = open_subject(test_settings.home, subject_id)
     try:
