@@ -1,9 +1,8 @@
-import { call } from "../api.js";
-import { playSession } from "../item-view.js";
+import { todaySession } from "../lib/today-session.js";
 import { renderEmptySection } from "../router.js";
-import { activeContext, deviceKind } from "../state.js";
 
 const TITLE = "Today";
+const ITEM_VIEW_MODULE = "../item-view.js";
 const LOAD_FAILED = "Today's session did not load.";
 const READ_HASH = "#/read/";
 const UNITS_LABEL = "Units of this session";
@@ -34,13 +33,14 @@ function nextFromServer(result, queue) {
 }
 
 async function load(main, stage) {
+  const itemView = import(ITEM_VIEW_MODULE);
   try {
-    const { subject_id: subjectId, path_id: pathId } = await activeContext();
-    if (!subjectId || !pathId) {
+    const { subjectId, session } = await todaySession();
+    if (!session) {
       renderEmptySection(main, "today", TITLE);
       return;
     }
-    const session = await call("get_today", { subject_id: subjectId, device: deviceKind() });
+    const { playSession } = await itemView;
     playSession(stage, { subjectId, sessionId: session.session_id, items: session.items, pickNext: nextFromServer });
     if (session.items.length > 0) {
       main.append(readLinks(session.items));

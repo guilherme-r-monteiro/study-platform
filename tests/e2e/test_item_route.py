@@ -18,7 +18,7 @@ def test_test_context_grades_and_stores(phone_page: Page, study_items: Study, tm
     wait_ready(phone_page)
     expect(phone_page.get_by_test_id("item-prompt")).to_contain_text("¿Cuándo vivía el hidalgo?")
     frame = current_frame(phone_page)
-    frame.get_by_role("radio", name=RIGHT_OPTION).click()
+    frame.get_by_role("radio", name=RIGHT_OPTION, exact=True).click()
     frame.get_by_role("button", name="Check").click()
 
     expect(phone_page.get_by_test_id("feedback")).to_be_visible()

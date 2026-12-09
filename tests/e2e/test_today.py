@@ -54,7 +54,7 @@ def test_choice_wrong_shows_grader_feedback(computer_page: Page, study: Study) -
     expect(current_view(computer_page)).to_have_attribute("data-item-id", study.seeded.item_ids[2])
 
     frame = current_frame(computer_page)
-    frame.get_by_role("radio", name=WRONG_OPTION).click()
+    frame.get_by_role("radio", name=WRONG_OPTION, exact=True).click()
     frame.get_by_role("button", name="Check").click()
 
     expect(computer_page.get_by_test_id("grader-feedback")).to_be_visible()
