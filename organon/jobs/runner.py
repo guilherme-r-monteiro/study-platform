@@ -21,6 +21,7 @@ JOB_ID_PREFIX = "j-"
 JOB_ID_BYTES = 6
 POLL_SECONDS = 0.5
 DONE_PROGRESS = 1.0
+IDLE_TIMEOUT_S = 900.0
 
 LOGGER = logging.getLogger(__name__)
 
@@ -116,10 +117,17 @@ class JobRunner:
             record = self.get(job_id)
         return record
 
-    def run_all_queued(self) -> int:
+    def run_all_queued(self, timeout_s: float = IDLE_TIMEOUT_S) -> int:
         ran = 0
-        for subject_id, job_id in self._queued():
-            ran += self._run(subject_id, job_id)
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            queued = self._queued()
+            for subject_id, job_id in queued:
+                ran += self._run(subject_id, job_id)
+            if not queued and not self._has_state(JobState.RUNNING):
+                break
+            if not queued:
+                time.sleep(POLL_SECONDS)
         return ran
 
     def wake_queued(self) -> None:
@@ -152,6 +160,16 @@ class JobRunner:
 
     def _subject_ids(self) -> list[str]:
         return [entry.subject_id for entry in RegistryFile(self.settings.home).subjects()]
+
+    def _has_state(self, state: JobState) -> bool:
+        for subject_id in self._subject_ids():
+            conn = open_subject(self.settings.home, subject_id)
+            try:
+                if conn.execute("SELECT 1 FROM job WHERE state = ? LIMIT 1", (state,)).fetchone():
+                    return True
+            finally:
+                conn.close()
+        return False
 
     def _queued(self) -> list[tuple[str, str]]:
         found: list[tuple[str, str]] = []

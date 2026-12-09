@@ -58,6 +58,9 @@ class ErrorCode(StrEnum):
     UNKNOWN_SESSION = "unknown_session"
     ITEM_NOT_IN_SESSION = "item_not_in_session"
     ANSWER_AFTER_SUBMIT = "answer_after_submit"
+    RERANKER_NOT_INSTALLED = "reranker_not_installed"
+    MODEL_NOT_INSTALLED = "model_not_installed"
+    UNREADABLE_FILE = "unreadable_file"
 
 
 @dataclass(frozen=True)

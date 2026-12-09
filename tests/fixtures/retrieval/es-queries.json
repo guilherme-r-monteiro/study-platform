@@ -1,0 +1,14 @@
+[
+  {"query": "En un lugar de la Mancha", "expect_contains": "En un lugar de la Mancha"},
+  {"query": "de cuyo nombre no quiero acordarme", "expect_contains": "de cuyo nombre no quiero acordarme"},
+  {"query": "no ha mucho tiempo que vivía un hidalgo", "expect_contains": "no ha mucho tiempo que vivía un hidalgo"},
+  {"query": "vivia un hidalgo", "expect_contains": "vivía un hidalgo"},
+  {"query": "la razon de la sinrazon que a mi razon se hace", "expect_contains": "La razón de la sinrazón"},
+  {"query": "pescado que en Castilla llaman abadejo y en Andalucia bacallao", "expect_contains": "en Andalucía bacallao"},
+  {"query": "the narrator does not want to remember the name of the village", "expect_contains": "de cuyo nombre no quiero acordarme"},
+  {"query": "from reading too much and sleeping too little his brain dried up and he lost his mind", "expect_contains": "se le secó el celebro"},
+  {"query": "el hidalgo limpia las armas viejas y oxidadas que eran de sus antepasados", "expect_contains": "limpiar unas armas que habían sido de sus bisabuelos"},
+  {"query": "he spends four days thinking of a name for his horse", "expect_contains": "al fin le vino a llamar Rocinante"},
+  {"query": "el ventero le pregunta si lleva dinero y le aconseja llevar camisas limpias", "expect_contains": "Preguntóle si traía dineros"},
+  {"query": "he hits the muleteer on the head with his lance", "expect_contains": "dio con ella tan gran golpe al arriero en la cabeza"}
+]

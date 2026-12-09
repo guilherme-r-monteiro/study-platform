@@ -1,13 +1,16 @@
 import json
+from pathlib import Path
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from organon.api.app import create_app
 from organon import cli
 from organon.cli import app
+from organon.corpus.embedding import EMBEDDING_MODEL, RERANKER_MODEL
 from organon.settings import Settings
+from organon.setup_models import ModelFiles
 
 RUNNER = CliRunner()
 
@@ -37,11 +40,20 @@ def test_api_command_unknown_operation(settings: Settings) -> None:
 
 
 def test_setup_names_each_verified_model(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    installed: list[str] = []
+
+    def fake_install(models_folder: Path, model: ModelFiles) -> Path:
+        installed.append(model.name)
+        return models_folder / model.revision
+
     monkeypatch.setattr(cli, "download_all", lambda home: ["speech"])
     monkeypatch.setattr(cli, "verify_all", lambda home: ["speech"])
+    monkeypatch.setattr(cli, "install_model", fake_install)
     result = RUNNER.invoke(app, ["setup"])
     assert result.exit_code == 0
-    assert result.stdout == "speech ok\n"
+    assert result.stdout == f"speech ok\n{EMBEDDING_MODEL} ok\n"
+    assert RUNNER.invoke(app, ["setup", "--reranker"]).exit_code == 0
+    assert installed == [EMBEDDING_MODEL, EMBEDDING_MODEL, RERANKER_MODEL]
 
 
 def test_help_lists_serve() -> None:

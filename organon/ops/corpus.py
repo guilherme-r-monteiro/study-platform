@@ -7,12 +7,12 @@ from contextlib import contextmanager
 from pydantic import BaseModel, Field, JsonValue, field_validator, model_validator
 
 from organon.api.registry import OpContext, operation
-from organon.corpus import edits, outline, reader
-from organon.corpus.edits import ARGS_MODELS, EditOp, EditStructureOut
+from organon.corpus import edits, index, outline, reader
+from organon.corpus.edits import ARGS_MODELS, EditOp, EditStructureOut, MergeArgs
 from organon.corpus.params import save_params
 from organon.corpus.pipeline import INGEST_JOB, IngestJobArgs
 from organon.corpus.report import IngestReport
-from organon.corpus.unit_store import require_source
+from organon.corpus.unit_store import live_unit, require_source
 from organon.errors import ErrorCode, NotFound
 from organon.settings import Settings
 from organon.store.db import open_subject
@@ -149,10 +149,20 @@ def get_context(body: GetContextIn, context: OpContext) -> reader.ContextOut:
         return reader.get_context(conn, body.passage_id, body.before, body.after)
 
 
+def _first_edited_unit(body: EditStructureIn) -> str:
+    if body.op == EditOp.MERGE:
+        return MergeArgs.model_validate(body.args).unit_ids[0]
+    return str(body.args.get("unit_id"))
+
+
 @operation("edit_structure", who={"agent"}, writes=True)
 def edit_structure(body: EditStructureIn, context: OpContext) -> EditStructureOut:
     with subject_db(context.settings, body.subject_id) as conn:
-        return edits.edit_structure(conn, body.op, body.args, body.reason)
+        source_id = live_unit(conn, _first_edited_unit(body))["source_id"]
+        saved = index.saved_vectors(conn, source_id)
+        result = edits.edit_structure(conn, body.op, body.args, body.reason)
+        index.refresh_after_edit(conn, source_id, saved)
+        return result
 
 
 @operation("get_ingest_report", who={"agent"}, writes=False)
