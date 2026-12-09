@@ -16,6 +16,7 @@ from organon.engine.prebuild import (
     build_prepared,
     card_state,
     load_study_params,
+    mark_stale,
 )
 from organon.engine.recorder import (
     Confidence,
@@ -307,14 +308,12 @@ def _today_session(
 ) -> sqlite3.Row:
     day = clock.now().date()
     prepared = _prepared_row(conn, path_id, day, device)
-    if prepared is not None:
-        latest = conn.execute(
+    if prepared is not None and prepared["state"] == PreparedState.STARTED:
+        return conn.execute(
             "SELECT * FROM session WHERE prepared_id = ? ORDER BY rowid DESC LIMIT 1",
             (prepared["id"],),
         ).fetchone()
-        if latest is not None:
-            return latest
-    else:
+    if prepared is None or prepared["state"] == PreparedState.STALE:
         build_prepared(
             conn, path_id, day, device, home, frozenset(available_services())
         )
@@ -490,6 +489,7 @@ def _store_answer(
         conn, body.session_id, item["id"]
     ):
         _schedule(conn, item, graded.rating)
+        mark_stale(conn, item["path_id"])
     input_id = store_input(conn, _record(body, item, info), graded)
     queue, requeued = _advance_queue(conn, body.session_id, item["id"], graded)
     return input_id, queue, requeued
