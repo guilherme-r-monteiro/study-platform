@@ -71,11 +71,11 @@ The text of the correct answer: `answer.back` when it is a string; else the text
 | Item | `#/item/<item_id>` and `#/item/<item_id>?context=test` | `sections/item.js` | `open_item` with the context from the query (`test` or `practice`; default `practice`) and the device kind, then `showItem` for the one item, with the same item view, feedback and source link as Today. Later steps add controls to this view (S09C confidence and flag, S13C file inputs, S14B to S14E) | `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback` |
 
 Layout: one column below 600 pixels; each page fits 360 CSS pixels; wide blocks scroll in their box (S07C); touch targets at least 44 × 44 CSS pixels.
-Speed: the shell loads only the module of the open section; the item frame of the first item mounts before any other request of the section; responses are compressed (`GZipMiddleware` of FastAPI, minimum size 500 bytes, added in this step to `organon/api/app.py`).
+Speed: the shell loads only the module of the open section; the item frame of the first item mounts before any other request of the section; responses are compressed (`GZipMiddleware` of FastAPI, minimum size 500 bytes, added in this step to `organon/api/app.py`). The shell does not load the vendor scripts: `renderMarkdown` of `render.js` loads markdown-it at the first render, highlight.js when the Markdown has a code fence, and KaTeX with its auto-render when the Markdown has math (decision of 2026-12-09, a change to S01B and S07C).
 
 ### 3.3 Must not change
 
-The operations and shapes of S07B, `render.js` (S07C), `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the registration of the four sections, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
+The operations and shapes of S07B, `render.js` (S07C) except the vendor loading of §3.2, `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the registration of the four sections and the removal of the vendor scripts, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
 
 ## 4. Frameworks and libraries
 

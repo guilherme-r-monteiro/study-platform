@@ -24,6 +24,16 @@ const WHITESPACE = /\s/;
 const DIGIT = /\d/;
 const LINK_TARGET = /\]\((https?:|mailto:|#|\/)/;
 const WIDE_BLOCK_CLASS = "wide-block";
+const VENDOR_SCRIPTS = {
+  markdown: { src: "/vendor/markdown-it/markdown-it.min.js", global: "markdownit" },
+  highlight: { src: "/vendor/highlight/highlight.min.js", global: "hljs" },
+  katex: { src: "/vendor/katex/katex.min.js", global: "katex" },
+  autoRender: { src: "/vendor/katex/contrib/auto-render.min.js", global: "renderMathInElement" },
+};
+const PARSER_SCRIPTS = ["markdown"];
+const FENCE_SCRIPTS = ["markdown", "highlight"];
+const MATH_SCRIPTS = ["katex", "autoRender"];
+const FENCE_MARK = /`{3,}|~{3,}/;
 const WIDE_KINDS = [
   { selector: "table", label: "Table" },
   { selector: "pre", label: "Code" },
@@ -255,10 +265,46 @@ function mountWhenVisible(container, renderers) {
   blocks.forEach((block) => observer.observe(block));
 }
 
-export function renderMarkdown(container, markdown, { fenceRenderers = {}, renderers = {} } = {}) {
-  container.classList.add("rich-text");
-  container.innerHTML = createParser({ fenceRenderers, renderers }).render(markdown);
+let vendorLoads = {};
+
+function loadScript(name) {
+  const { src } = VENDOR_SCRIPTS[name];
+  if (!vendorLoads[name]) {
+    const loading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = false;
+      script.addEventListener("load", resolve);
+      script.addEventListener("error", () => reject(new Error(`${src} did not load`)));
+      document.head.append(script);
+    });
+    vendorLoads = { ...vendorLoads, [name]: loading };
+  }
+  return vendorLoads[name];
+}
+
+function whenLoaded(names) {
+  const missing = names.filter((name) => !window[VENDOR_SCRIPTS[name].global]);
+  return missing.length === 0 ? null : Promise.all(missing.map(loadScript));
+}
+
+function afterLoad(loading, step) {
+  return loading ? loading.then(step) : step();
+}
+
+function finishRender(container, renderers) {
   renderMath(container);
   wrapWideBlocks(container);
   mountWhenVisible(container, renderers);
+}
+
+export function renderMarkdown(container, markdown, { fenceRenderers = {}, renderers = {} } = {}) {
+  container.classList.add("rich-text");
+  const parserScripts = FENCE_MARK.test(markdown) ? FENCE_SCRIPTS : PARSER_SCRIPTS;
+  const rendering = afterLoad(whenLoaded(parserScripts), () => {
+    container.innerHTML = createParser({ fenceRenderers, renderers }).render(markdown);
+    const mathScripts = container.querySelector(`.${MATH_CLASS}`) ? MATH_SCRIPTS : [];
+    return afterLoad(whenLoaded(mathScripts), () => finishRender(container, renderers));
+  });
+  return Promise.resolve(rendering);
 }

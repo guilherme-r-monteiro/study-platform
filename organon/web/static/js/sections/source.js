@@ -73,8 +73,7 @@ function originCard(source) {
 
 function textCard(unit, citations) {
   const text = tagged(element("div", ""), "source-unit-text");
-  renderMarkdown(text, unit.text);
-  markQuotes(text, citations.map((citation) => citation.quote));
+  renderMarkdown(text, unit.text).then(() => markQuotes(text, citations.map((citation) => citation.quote)));
   return element("article", "card card-body", text);
 }
 
