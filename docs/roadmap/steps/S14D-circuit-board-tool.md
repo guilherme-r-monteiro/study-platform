@@ -184,7 +184,7 @@ cat > "$WORK/s14d-install.json" <<JSON
 ]}
 JSON
 run_val.sh VAL_DEV_S14D_2.1 -- "apiseq.py $WORK/s14d-install.json --vars $EVIDENCE/vars.json"
-run_val.sh VAL_DEV_S14D_2.2 -- "browse.py --val VAL_DEV_S14D_2 --profiles desktop --do 'goto:/#/paths/plugins' --do 'expect-text:[data-testid=plugin-card-circuit-board-1.0.0]=worker/checks.py' --do check:axe --do shot:before --do 'click:[data-testid=confirm-circuit-board-1.0.0]' --do 'expect-text:[data-testid=plugin-card-circuit-board-1.0.0]=confirmed' --do shot:after"
+run_val.sh VAL_DEV_S14D_2.2 -- "browse.py --val VAL_DEV_S14D_2 --profiles desktop --do 'goto:/#/paths/plugins' --do 'expect-text:[data-testid=\"plugin-card-circuit-board-1.0.0\"]=worker/checks.py' --do check:axe --do shot:before --do 'click:[data-testid=\"confirm-circuit-board-1.0.0\"]' --do 'expect-text:[data-testid=\"plugin-card-circuit-board-1.0.0\"]=confirmed' --do shot:after"
 cat > "$WORK/s14d-enable.json" <<'JSON'
 {"steps": [
   {"op": "enable_plugin", "body": {"subject_id": "${subject}", "path_id": "p-elec", "plugin_id": "circuit-board", "major": 1}, "expect": ".enabled | map(.plugin_id) | index(\"circuit-board\") != null"},
@@ -238,7 +238,7 @@ Scenario: VAL_DEV_S14D_4 The board works in the frame host at desktop size and s
 ```
 
 ```bash
-run_val.sh VAL_DEV_S14D_4.1 -- "browse.py --val VAL_DEV_S14D_4 --profiles desktop --do 'goto:/_test/harness?dir=$PWD/plugin-kit/examples/circuit-board&fixture=fixtures/states/start.json&mode=frame' --do 'frame:iframe' --do 'click:[data-testid=bin-resistor]' --do 'click:[data-testid=pin-b1.a]' --do 'click:[data-testid=pin-r1.a]' --do 'click:[data-testid=pin-r1.b]' --do 'click:[data-testid=pin-d1.a]' --do 'click:[data-testid=pin-d1.b]' --do 'click:[data-testid=pin-b1.b]' --do 'expect-text:[data-testid=led-d1-state]=lit' --do 'click:[data-testid=cb-submit]' --do 'frame:main' --do 'eval:(m => (m.state || m.input).parts.length)(JSON.parse(document.querySelector(\"[data-testid=harness-output]\").textContent))=3' --do check:axe --do check:no-external --do check:console-clean --do shot:wired"
+run_val.sh VAL_DEV_S14D_4.1 -- "browse.py --val VAL_DEV_S14D_4 --profiles desktop --do 'goto:/_test/harness?dir=$PWD/plugin-kit/examples/circuit-board&fixture=fixtures/states/start.json&mode=frame' --do 'frame:iframe' --do 'click:[data-testid=bin-resistor]' --do 'click:[data-testid=\"pin-b1.a\"]' --do 'click:[data-testid=\"pin-r1.a\"]' --do 'click:[data-testid=\"pin-r1.b\"]' --do 'click:[data-testid=\"pin-d1.a\"]' --do 'click:[data-testid=\"pin-d1.b\"]' --do 'click:[data-testid=\"pin-b1.b\"]' --do 'expect-text:[data-testid=led-d1-state]=lit' --do 'click:[data-testid=cb-submit]' --do 'frame:main' --do 'expect-text:[data-testid=harness-output]=\"state\"' --do 'eval:(m => (m.state || m.input).parts.length)(JSON.parse(document.querySelector(\"[data-testid=harness-output]\").textContent))=3' --do check:axe --do check:no-external --do check:console-clean --do shot:wired"
 run_val.sh VAL_DEV_S14D_4.2 -- "browse.py --val VAL_DEV_S14D_4 --profiles phone360,pixel7,iphone14 --do 'goto:/_test/harness?dir=$PWD/plugin-kit/examples/circuit-board&fixture=fixtures/states/correct.json&mode=frame' --do check:fits-width --do check:touch-targets --do check:no-external --do check:console-clean --do shot:phone"
 ```
 

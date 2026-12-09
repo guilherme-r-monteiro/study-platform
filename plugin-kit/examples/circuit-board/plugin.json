@@ -1,0 +1,21 @@
+{
+  "id": "circuit-board",
+  "version": "1.0.0",
+  "kind": "tool",
+  "contract": "tool@1",
+  "title": "Circuit board",
+  "description": "Breadboard with batteries, resistors, LEDs, switches and probes. Runs a DC simulation in the browser.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "worker": "worker/checks.py",
+  "schemas": { "state": "schemas/state.schema.json" },
+  "needs": { "devices": ["wide-screen"], "services": [] },
+  "fixtures": "fixtures/",
+  "kind_fields": {
+    "checks": {
+      "probe_in_range": { "params": ["probe", "quantity", "min", "max"] },
+      "led_lit": { "params": ["part"] },
+      "part_count": { "params": ["type", "min", "max"] }
+    }
+  }
+}

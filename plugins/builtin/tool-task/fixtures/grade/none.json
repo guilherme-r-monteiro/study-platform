@@ -1,0 +1,31 @@
+{
+  "body": {
+    "prompt": "Set the counter to 3.",
+    "tool": "template-tool@1",
+    "start_state": {
+      "count": 0
+    }
+  },
+  "answer": {
+    "checks": [
+      {
+        "check": "state_field_range",
+        "path": "count",
+        "min": 1,
+        "max": 5
+      },
+      {
+        "check": "state_field_equals",
+        "path": "count",
+        "value": 3
+      }
+    ]
+  },
+  "input": {
+    "state": {
+      "count": 9
+    }
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "✘ state_field_range failed"
+}

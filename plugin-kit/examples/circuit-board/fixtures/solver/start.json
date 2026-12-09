@@ -1,0 +1,13 @@
+{
+  "state": "start.json",
+  "probes": {
+    "b1": {
+      "volts": 9.0,
+      "amperes": 0.0
+    },
+    "d1": {
+      "volts": 0.0,
+      "amperes": 0.0
+    }
+  }
+}

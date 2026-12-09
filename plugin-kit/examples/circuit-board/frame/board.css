@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  --ink: #1d1d1f;
+  --paper: #ffffff;
+  --board: #f3efe4;
+  --line: #6b6b6b;
+  --wire: #b3261e;
+  --accent: #0b57d0;
+  --lit: #d93025;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #ececf1;
+  --paper: #1e1f22;
+  --board: #2a2b2f;
+  --line: #a0a0a8;
+  --wire: #ff8a80;
+  --accent: #8ab4f8;
+  --lit: #ff6e5e;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+button,
+input {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
+.tool {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bin,
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hint,
+.problem {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.problem:empty {
+  display: none;
+}
+
+.board-box {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.board {
+  position: relative;
+  width: 900px;
+  min-height: 340px;
+  background: var(--board);
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wires line {
+  stroke: var(--wire);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.part {
+  position: absolute;
+  width: 160px;
+  height: 96px;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.part.selected {
+  border-color: var(--accent);
+}
+
+.part-body {
+  position: absolute;
+  inset: 4px 4px 48px;
+  width: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+}
+
+.pin {
+  position: absolute;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: inherit;
+  font-size: 0.8rem;
+}
+
+.pin-a {
+  left: 0;
+}
+
+.pin-b {
+  right: 0;
+}
+
+.pin[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.led-state {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 600;
+}
+
+.led-state.lit {
+  color: var(--lit);
+}
+
+.probes {
+  border-collapse: collapse;
+}
+
+.probes th,
+.probes td {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+.probes caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+.submit {
+  justify-self: start;
+  padding: 0 24px;
+}

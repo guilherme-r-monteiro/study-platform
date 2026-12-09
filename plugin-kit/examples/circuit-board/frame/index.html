@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit board</title>
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<main class="tool">
+<div class="bin" role="group" aria-label="Part bin">
+<button type="button" data-testid="bin-resistor" data-type="resistor">Add resistor</button>
+<button type="button" data-testid="bin-led" data-type="led">Add LED</button>
+<button type="button" data-testid="bin-switch" data-type="switch">Add switch</button>
+</div>
+<p class="hint" data-testid="cb-hint" aria-live="polite">Tap two pins to draw a wire.</p>
+<div class="board-box" data-testid="board-box">
+<div class="board" id="board" data-testid="board">
+<svg class="wires" id="wires" aria-hidden="true"></svg>
+</div>
+</div>
+<div class="details">
+<label for="value">Value of <span id="selected-name">no part</span></label>
+<input id="value" data-testid="cb-value" list="value-options" autocomplete="off" disabled>
+<datalist id="value-options"></datalist>
+<p class="problem" data-testid="cb-problem" aria-live="polite"></p>
+</div>
+<table class="probes" data-testid="cb-probes">
+<caption>Probe values</caption>
+<thead><tr><th scope="col">Part</th><th scope="col">Volts</th><th scope="col">Current</th></tr></thead>
+<tbody id="probe-rows"></tbody>
+</table>
+<button type="button" class="submit" data-testid="cb-submit">Submit</button>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

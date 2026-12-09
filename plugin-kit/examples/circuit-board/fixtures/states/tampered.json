@@ -1,0 +1,46 @@
+{
+  "parts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "value": "9 V",
+      "pins": [
+        "b1.a",
+        "b1.b"
+      ],
+      "x": 40,
+      "y": 40
+    },
+    {
+      "id": "d1",
+      "type": "led",
+      "value": "red",
+      "pins": [
+        "d1.a",
+        "d1.b"
+      ],
+      "x": 240,
+      "y": 40
+    }
+  ],
+  "wires": [
+    {
+      "from": "b1.a",
+      "to": "d1.a"
+    },
+    {
+      "from": "d1.b",
+      "to": "b1.b"
+    }
+  ],
+  "probes": {
+    "b1": {
+      "volts": 9.0,
+      "amperes": -0.72
+    },
+    "d1": {
+      "volts": 9.0,
+      "amperes": 0.012
+    }
+  }
+}

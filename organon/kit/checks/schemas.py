@@ -8,6 +8,7 @@ from organon.kit.files import FixtureUnreadable, fixture_files, inside_folder, r
 from organon.kit.manifest import Manifest, PluginKind
 from organon.kit.report import CheckResult, check_result
 
+STATE_SCHEMA = "state"
 FIXTURE_FIELDS: dict[PluginKind, list[tuple[str, str, str | None]]] = {
     PluginKind.ITEM_TYPE: [
         ("bodies/*.json", "body", None),
@@ -84,4 +85,6 @@ def _fixture_problems(path: Path, validator: Draft202012Validator | None, schema
         return schema_problems(validator, data, f"{label} {schema_name}")
     if not isinstance(data, dict) or field not in data:
         return [f"{label}: no field {field}"]
+    if isinstance(data[field], str) and schema_name == STATE_SCHEMA:
+        return []
     return schema_problems(validator, data[field], f"{label} {schema_name}")

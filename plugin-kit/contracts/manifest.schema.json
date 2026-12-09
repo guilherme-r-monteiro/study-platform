@@ -53,7 +53,10 @@
       "minLength": 1
     },
     "frame": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "minLength": 1
     },
     "worker": {
@@ -251,6 +254,35 @@
           "worker"
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "frame": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "frame"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "item-type"
+          },
+          "kind_fields": {
+            "required": [
+              "view"
+            ],
+            "properties": {
+              "view": {
+                "const": "tool"
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -316,6 +348,12 @@
         },
         "self_rated": {
           "type": "boolean"
+        },
+        "view": {
+          "enum": [
+            "frame",
+            "tool"
+          ]
         }
       }
     },

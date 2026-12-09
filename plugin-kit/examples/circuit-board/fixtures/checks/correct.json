@@ -1,0 +1,20 @@
+{
+  "state": "correct.json",
+  "checks": [
+    {
+      "check": "led_lit",
+      "part": "d1"
+    },
+    {
+      "check": "probe_in_range",
+      "probe": "d1",
+      "quantity": "amperes",
+      "min": 0.005,
+      "max": 0.02
+    }
+  ],
+  "expected": [
+    true,
+    true
+  ]
+}

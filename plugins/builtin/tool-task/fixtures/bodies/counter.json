@@ -1,0 +1,7 @@
+{
+  "prompt": "Set the counter to 3.",
+  "tool": "template-tool@1",
+  "start_state": {
+    "count": 0
+  }
+}
