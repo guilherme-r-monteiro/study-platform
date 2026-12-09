@@ -237,7 +237,7 @@ Scenario: VAL_DEV_S07D_6 The Read section shows the unit text with its passages,
 S=$(V s subject); L1=$(V s leaf1)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
 N=$(api get_unit "{\"subject_id\": \"$S\", \"unit_id\": \"$L1\", \"format\": \"passages\"}" | jq '.passages | length')
-run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:read"
+run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]:first-of-type=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:read"
 ```
 
 Pass condition: exit 0 and four screenshots `read-<profile>.png`.
