@@ -1938,7 +1938,7 @@ a {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: visibility 0s linear calc(var(--dur-long) / 2);
+  transition: opacity 0s linear calc(var(--dur-long) / 2);
 }
 
 .flip-front {
@@ -1947,7 +1947,8 @@ a {
 
 .flip-back {
   transform: rotateY(180deg) translateZ(1px);
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .flip-toggle:checked + .flip-inner {
@@ -1955,11 +1956,13 @@ a {
 }
 
 .flip-toggle:checked + .flip-inner .flip-front {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .flip-toggle:checked + .flip-inner .flip-back {
-  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .flip-toggle:focus-visible + .flip-inner .flip-show {

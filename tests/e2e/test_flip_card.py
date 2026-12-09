@@ -30,11 +30,11 @@ PROFILES = {
 FLAT = ".flip-inner, .flip-face { transform: none !important; transition: none !important; }"
 HIDE_FRONT = (
     ".flip-front { visibility: hidden !important; }"
-    " .flip-back { visibility: visible !important; }"
+    " .flip-back { opacity: 1 !important; }"
 )
 HIDE_BACK = (
     ".flip-back { visibility: hidden !important; }"
-    " .flip-front { visibility: visible !important; }"
+    " .flip-front { opacity: 1 !important; }"
 )
 MIRROR_FRONT = ".flip-front { transform: scaleX(-1) !important; }"
 MIRROR_BACK = ".flip-back { transform: scaleX(-1) !important; }"
