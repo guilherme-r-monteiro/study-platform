@@ -164,11 +164,11 @@ Scenario: VAL_DEV_S07D_2 A card review asks for the recall first, then rates, gi
 ```bash
 for prof in desktop phone360 pixel7 iphone14; do
   seed "c-$prof" SEED_SUBJECT SEED_CORPUS SEED_PATH SEED_ITEMS SEED_SESSION
-  run_val.sh "VAL_DEV_S07D_2.$prof" -- "browse.py --val VAL_DEV_S07D_2 --profiles $prof --do goto:/#/today --do 'expect-visible:[data-testid=item-frame][data-ready=true]' --do 'expect-hidden:[data-testid=answer]' --do 'expect-hidden:[data-testid=rate-3]' --do check:fits-width --do check:touch-targets --do check:axe --do shot:prompt --do 'tap:[data-testid=show-answer]' --do 'expect-text:[data-testid=answer]=En un lugar de la Mancha' --do 'expect-count:[data-testid^=rate-]=4' --do check:touch-targets --do shot:answer --do 'tap:[data-testid=rate-3]' --do 'expect-text:[data-testid=correct-answer]=En un lugar de la Mancha' --do 'expect-visible:[data-testid=source-link]' --do \"eval:document.querySelector('[data-testid=source-link]').getAttribute('href').startsWith('#/source/')=true\" --do shot:feedback --do 'tap:[data-testid=next]' --do 'tap:[data-testid=show-answer]' --do 'tap:[data-testid=rate-1]' --do 'expect-visible:[data-testid=requeued]' --do check:fits-width --do check:axe --do check:no-external --do check:console-clean --do shot:requeued"
+  run_val.sh "VAL_DEV_S07D_2.$prof" -- "browse.py --val VAL_DEV_S07D_2 --profiles $prof --do goto:/#/today --do 'expect-visible:[data-testid=item-frame][data-ready=true]' --do 'expect-hidden:[data-testid=answer]' --do 'expect-hidden:[data-testid=rate-3]' --do check:fits-width --do check:touch-targets --do shot:prompt --do 'tap:[data-testid=show-answer]' --do 'expect-text:[data-testid=answer]=En un lugar de la Mancha' --do 'expect-count:[data-testid^=rate-]=4' --do check:touch-targets --do shot:answer --do 'tap:[data-testid=rate-3]' --do 'expect-text:[data-testid=correct-answer]=En un lugar de la Mancha' --do 'expect-visible:[data-testid=source-link]' --do \"eval:document.querySelector('[data-testid=source-link]').getAttribute('href').startsWith('#/source/')=true\" --do shot:feedback --do 'tap:[data-testid=next]' --do 'tap:[data-testid=show-answer]' --do 'tap:[data-testid=rate-1]' --do 'expect-visible:[data-testid=requeued]' --do check:fits-width --do check:no-external --do check:console-clean --do check:axe --do shot:requeued"
 done
 ```
 
-Pass condition: the four commands exit 0, and `$EVIDENCE/VAL_DEV_S07D_2/` has `prompt-`, `answer-`, `feedback-` and `requeued-` screenshots for each of the four profiles (16 files).
+Pass condition: the four commands exit 0, and `$EVIDENCE/VAL_DEV_S07D_2/` has `prompt-`, `answer-`, `feedback-` and `requeued-` screenshots for each of the four profiles (16 files). `check:console-clean` runs before `check:axe`: axe-core 4.14 posts to the sandboxed item frames with the page origin as the target, and WebKit records each such message as a console error.
 
 ```gherkin
 Scenario: VAL_DEV_S07D_3 The ratings of the browser are stored with their grades
@@ -285,11 +285,11 @@ Scenario: VAL_DEV_S07D_9 The item route opens one item as a test, grades it and 
 ```bash
 S=$(V s subject); I3=$(V s item3)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
-run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:item-route"
+run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:no-external --do check:console-clean --do check:axe --do shot:item-route"
 run_val.sh VAL_DEV_S07D_9.2 -- "test \"\$(sql $S \"select count(*) from input where item_id = '$I3' and context = 'test'\")\" = '[[4]]'"
 ```
 
-Pass condition: each command exits 0, with four screenshots `item-route-<profile>.png`. Command 2 proves one stored `test` input per profile (four profiles).
+Pass condition: each command exits 0, with four screenshots `item-route-<profile>.png`. `check:console-clean` runs before `check:axe` for the reason that VAL_DEV_S07D_2 gives. Command 2 proves one stored `test` input per profile (four profiles).
 
 ```gherkin
 Scenario: VAL_DEV_S07D_10 The review card shows its front first and no face is mirrored
