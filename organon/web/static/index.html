@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Organon</title>
+<script>
+window.organonEarlyActive = ["", "#", "#/", "#/today"].includes(location.hash) ? fetch("/api/v1/get_active", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }) : null;
+window.organonEarlyActive?.catch(() => undefined);
+</script>
 <script type="module" async src="js/today-start.js"></script>
 <link rel="modulepreload" href="js/lib/today-session.js">
 <link rel="modulepreload" href="js/api.js">

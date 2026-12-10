@@ -1,12 +1,20 @@
-import { call } from "../api.js";
+import { call, readCall } from "../api.js";
 import { activeContext, deviceKind } from "../state.js";
 
 const TODAY_HASHES = ["", "#", "#/", "#/today"];
 
+const EARLY_ACTIVE = "organonEarlyActive";
+
 let early = null;
 
+function activeAtStart() {
+  const sending = window[EARLY_ACTIVE];
+  window[EARLY_ACTIVE] = null;
+  return sending ? readCall(sending) : activeContext();
+}
+
 async function loadSession() {
-  const active = await activeContext();
+  const active = await activeAtStart();
   if (!active.subject_id || !active.path_id) {
     return { subjectId: null, session: null };
   }

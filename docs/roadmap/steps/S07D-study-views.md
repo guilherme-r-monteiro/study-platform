@@ -75,7 +75,7 @@ Speed: the shell loads only the module of the open section; the item frame of th
 
 ### 3.3 Must not change
 
-The operations and shapes of S07B, `render.js` (S07C) except the vendor loading of §3.2, `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the lazy registration of the sections, the preloads of the Today chain and the removal of the vendor scripts, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
+The operations and shapes of S07B, `render.js` (S07C) except the vendor loading of §3.2, `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the lazy registration of the sections, the preloads and the early `get_active` call of the Today chain and the removal of the vendor scripts, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
 
 ## 4. Frameworks and libraries
 
@@ -237,11 +237,11 @@ Scenario: VAL_DEV_S07D_6 The Read section shows the unit text with its passages,
 S=$(V s subject); L1=$(V s leaf1)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
 N=$(api get_unit "{\"subject_id\": \"$S\", \"unit_id\": \"$L1\", \"format\": \"passages\"}" | jq '.passages | length')
-L3=$(api get_outline "{\"subject_id\": \"$S\"}" | jq -r '[.. | objects | select(.is_leaf == true)][2].unit_id')
-run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]:first-of-type=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do goto:/?unit=3#/read/$L3 --do 'expect-visible:[data-testid=read-title]' --do 'expect-visible:[data-testid=passage]:first-of-type' --do shot:read"
+LS=$(for U in $(api get_outline "{\"subject_id\": \"$S\"}" | jq -r '.. | objects | select(.is_leaf == true) | .unit_id'); do echo "$(api get_unit "{\"subject_id\": \"$S\", \"unit_id\": \"$U\", \"format\": \"passages\"}" | jq '[.passages[].text | length] | add // 0') $U"; done | awk '$1 > 0' | sort -n | head -1 | cut -d' ' -f2)
+run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]:first-of-type=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do goto:/?unit=short#/read/$LS --do 'expect-visible:[data-testid=read-title]' --do 'expect-visible:[data-testid=passage]:first-of-type' --do shot:read"
 ```
 
-Pass condition: exit 0 and four screenshots `read-<profile>.png`. The screenshots show the short unit 1.3, because the full page of leaf1 is taller than the screenshot limit of WebKit (32767 pixels) on iPhone 14.
+Pass condition: exit 0 and four screenshots `read-<profile>.png`. The screenshots show the leaf with the shortest text, because the full page of a long leaf is taller than the screenshot limit of WebKit (32767 pixels) on iPhone 14, or takes WebKit more than the 5 s screenshot timeout.
 
 ```gherkin
 Scenario: VAL_DEV_S07D_7 The Review cards section shows only the cards, one at a time
