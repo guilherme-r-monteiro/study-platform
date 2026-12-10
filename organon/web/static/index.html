@@ -4,14 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Organon</title>
+<script>
+window.organonEarlyActive = ["", "#", "#/", "#/today"].includes(location.hash) ? fetch("/api/v1/get_active", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }) : null;
+window.organonEarlyActive?.catch(() => undefined);
+</script>
+<script type="module" async src="js/today-start.js"></script>
+<link rel="modulepreload" href="js/lib/today-session.js">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/sections/today.js">
+<link rel="modulepreload" href="js/item-view.js" fetchpriority="low">
+<link rel="modulepreload" href="js/frame-host.js" fetchpriority="low">
+<link rel="modulepreload" href="js/render.js" fetchpriority="low">
+<link rel="modulepreload" href="js/lib/answer-text.js" fetchpriority="low">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="vendor/highlight/styles/github.min.css">
-<link rel="stylesheet" href="vendor/highlight/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="css/render.css">
-<link rel="stylesheet" href="css/sections/paths.css">
-<link rel="stylesheet" href="css/sections/source.css">
+<link rel="stylesheet" href="css/sections/paths.css" fetchpriority="low">
+<link rel="stylesheet" href="css/sections/source.css" fetchpriority="low">
+<link rel="stylesheet" href="css/sections/study.css">
 </head>
 <body class="fam-study">
 <div class="shell">
@@ -22,10 +33,6 @@
 <div id="view"></div>
 </div>
 </div>
-<script defer src="vendor/markdown-it/markdown-it.min.js"></script>
-<script defer src="vendor/katex/katex.min.js"></script>
-<script defer src="vendor/katex/contrib/auto-render.min.js"></script>
-<script defer src="vendor/highlight/highlight.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
