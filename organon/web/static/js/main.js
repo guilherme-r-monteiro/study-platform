@@ -1,18 +1,6 @@
 import { startNav } from "./nav.js";
 import { startOfflineBanner } from "./offline.js";
 import { renderEmptySection, start } from "./router.js";
-import * as listen from "./sections/listen.js";
-import * as watch from "./sections/watch.js";
-import * as recall from "./sections/recall.js";
-import * as write from "./sections/write.js";
-import * as practice from "./sections/practice.js";
-import * as progress from "./sections/progress.js";
-import * as history from "./sections/history.js";
-import * as plan from "./sections/plan.js";
-import * as corpus from "./sections/corpus.js";
-import * as source from "./sections/source.js";
-import * as paths from "./sections/paths.js";
-import * as plugins from "./sections/plugins.js";
 
 function lazySection(load, name, title) {
   return (main, params) => {
@@ -28,6 +16,18 @@ const today = { render: lazySection(() => import("./sections/today.js"), "today"
 const read = { render: lazySection(() => import("./sections/read.js"), "read", "Read") };
 const review = { render: lazySection(() => import("./sections/review.js"), "review", "Review cards") };
 const item = { render: lazySection(() => import("./sections/item.js"), "item", "Item") };
+const listen = { render: lazySection(() => import("./sections/listen.js"), "listen", "Listen") };
+const watch = { render: lazySection(() => import("./sections/watch.js"), "watch", "Watch") };
+const recall = { render: lazySection(() => import("./sections/recall.js"), "recall", "Recall") };
+const write = { render: lazySection(() => import("./sections/write.js"), "write", "Write") };
+const practice = { render: lazySection(() => import("./sections/practice.js"), "practice", "Practice") };
+const progress = { render: lazySection(() => import("./sections/progress.js"), "progress", "Progress") };
+const history = { render: lazySection(() => import("./sections/history.js"), "history", "History") };
+const plan = { render: lazySection(() => import("./sections/plan.js"), "plan", "Plan") };
+const corpus = { render: lazySection(() => import("./sections/corpus.js"), "corpus", "Corpus") };
+const source = { render: lazySection(() => import("./sections/source.js"), "source", "Source") };
+const paths = { render: lazySection(() => import("./sections/paths.js"), "paths", "Paths") };
+const plugins = { render: lazySection(() => import("./sections/plugins.js"), "plugins", "Plugins") };
 
 const ROUTES = [
   { pattern: "today", name: "today", render: today.render },
