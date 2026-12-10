@@ -26,8 +26,15 @@ const LINK_TARGET = /\]\((https?:|mailto:|#|\/)/;
 const WIDE_BLOCK_CLASS = "wide-block";
 const VENDOR_SCRIPTS = {
   markdown: { src: "/vendor/markdown-it/markdown-it.min.js", global: "markdownit" },
-  highlight: { src: "/vendor/highlight/highlight.min.js", global: "hljs" },
-  katex: { src: "/vendor/katex/katex.min.js", global: "katex" },
+  highlight: {
+    src: "/vendor/highlight/highlight.min.js",
+    global: "hljs",
+    styles: [
+      { href: "/vendor/highlight/styles/github.min.css", media: "all" },
+      { href: "/vendor/highlight/styles/github-dark.min.css", media: "(prefers-color-scheme: dark)" },
+    ],
+  },
+  katex: { src: "/vendor/katex/katex.min.js", global: "katex", styles: [{ href: "/vendor/katex/katex.min.css", media: "all" }] },
   autoRender: { src: "/vendor/katex/contrib/auto-render.min.js", global: "renderMathInElement" },
 };
 const PARSER_SCRIPTS = ["markdown"];
@@ -267,17 +274,29 @@ function mountWhenVisible(container, renderers) {
 
 let vendorLoads = {};
 
+function appendLoading(node, url) {
+  return new Promise((resolve, reject) => {
+    node.addEventListener("load", resolve);
+    node.addEventListener("error", () => reject(new Error(`${url} did not load`)));
+    document.head.append(node);
+  });
+}
+
+function loadStyle({ href, media }) {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.media = media;
+  return appendLoading(link, href);
+}
+
 function loadScript(name) {
-  const { src } = VENDOR_SCRIPTS[name];
+  const { src, styles = [] } = VENDOR_SCRIPTS[name];
   if (!vendorLoads[name]) {
-    const loading = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = false;
-      script.addEventListener("load", resolve);
-      script.addEventListener("error", () => reject(new Error(`${src} did not load`)));
-      document.head.append(script);
-    });
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = false;
+    const loading = Promise.all([appendLoading(script, src), ...styles.map(loadStyle)]);
     vendorLoads = { ...vendorLoads, [name]: loading };
   }
   return vendorLoads[name];

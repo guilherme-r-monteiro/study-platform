@@ -271,13 +271,13 @@ export async function showItem(container, sessionItem, { subjectId, sessionId, o
   dropStalePreloads(container, upcoming);
   entry.view.prepend(...header(sessionItem, progress));
   const run = createRun(entry.view, sessionItem, { subjectId, sessionId, onDone });
-  if (upcoming) {
-    preloadItem(container, upcoming);
-  }
   try {
     run.start(await entry.ready);
   } catch {
     run.fail();
+  }
+  if (upcoming && entry.view.isConnected) {
+    preloadItem(container, upcoming);
   }
 }
 
