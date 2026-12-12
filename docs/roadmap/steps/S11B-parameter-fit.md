@@ -83,11 +83,67 @@ tests/unit/engine/test_param_fit.py  tests/integration/test_param_fit_job.py
 
 ## 7. VALs
 
-Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S11B`, `serve.sh start`, then SEED_SUBJECT, SEED_CORPUS, SEED_PATH, SEED_ITEMS, SEED_SESSION and the helper `$WORK/post.sh` of [S09A](S09A-inputs-and-flags.md#7-vals).
+Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S11B`. The verification script of the step runs each `bash` block of this section in order, in one shell, so the next block does the rest of the setup: it stops any server that an earlier step left running, starts the server, writes the helper `$WORK/post.sh` (the same as in [S09A](S09A-inputs-and-flags.md#7-vals)) and the seeds of [protocol §7.3](../verification-protocol.md#73-seeds), and runs SEED_SUBJECT, SEED_CORPUS, SEED_PATH, SEED_ITEMS and SEED_SESSION.
 
-Seed `SEED_REVIEWS_1000` (minimum S11B; after SEED_SESSION). It adds 50 flashcards and answers each one every second day for 40 days: 1,000 reviews. Save as `$WORK/seed_reviews.py` and run `python $WORK/seed_reviews.py`:
+```bash
+serve.sh stop
+serve.sh start
+cat > "$WORK/post.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+code=$(curl -s -o /tmp/post.$$ -w '%{http_code}' -X POST -H 'content-type: application/json' -d "$2" "http://127.0.0.1:$ORGANON_PORT/api/v1/$1")
+cat /tmp/post.$$; rm -f /tmp/post.$$
+test "$code" = 200
+SH
+chmod +x "$WORK/post.sh"
+cat > "$WORK/SEED_SUBJECT.json" <<'JSON'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}
+]}
+JSON
+cat > "$WORK/SEED_CORPUS.json" <<'JSON'
+{"steps": [
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300},
+  {"op": "get_outline", "body": {"subject_id": "${subject}", "source_id": "${source}"}, "expect": "[.. | objects | select(.is_leaf == true)] | length >= 3",
+   "save": {"leaf1": "[.. | objects | select(.is_leaf == true)][0].unit_id", "leaf2": "[.. | objects | select(.is_leaf == true)][1].unit_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "format": "passages"}, "save": {"p2": ".passages[0].passage_id", "q2": ".passages[0].text[0:30]"}}
+]}
+JSON
+cat > "$WORK/SEED_PATH.json" <<'JSON'
+{"steps": [
+  {"op": "put_path", "body": {"subject_id": "${subject}", "document": {
+    "schema_version": 1, "id": "spanish-travel", "title": "Spanish", "goal": "travel",
+    "time_target": {"valid_from": "2026-12-01", "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}},
+    "units": ["${leaf1}", "${leaf2}"]}}, "save": {"path": ".path_id"}},
+  {"op": "set_active_path", "body": {"subject_id": "${subject}", "path_id": "${path}"}}
+]}
+JSON
+cat > "$WORK/SEED_ITEMS.json" <<'JSON'
+{"steps": [
+  {"op": "add_items", "body": {"subject_id": "${subject}", "path_id": "${path}", "items": [
+    {"type": "flashcard@1", "unit_id": "${leaf1}", "body": {"front": "¿Dónde vivía el hidalgo?"}, "answer": {"back": "En un lugar de la Mancha"}, "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "flashcard@1", "unit_id": "${leaf1}", "body": {"front": "¿Qué no quiere recordar el narrador?"}, "answer": {"back": "El nombre del lugar"}, "citations": [{"passage_id": "${p1}", "quote": "de cuyo nombre no quiero acordarme"}]},
+    {"type": "choice@1", "unit_id": "${leaf1}", "body": {"prompt": "¿Cuándo vivía el hidalgo?", "options": ["Hace mucho tiempo", "No hace mucho tiempo", "En el futuro"]}, "answer": {"correct": [1]}, "citations": [{"passage_id": "${p1}", "quote": "no ha mucho tiempo que vivía un hidalgo"}]},
+    {"type": "typed-answer@1", "unit_id": "${leaf1}", "body": {"prompt": "Complete: En un lugar de la ..."}, "answer": {"accepted": ["Mancha"]}, "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "flashcard@1", "unit_id": "${leaf2}", "body": {"front": "Primeras palabras del capítulo 2"}, "answer": {"back": "${q2}"}, "citations": [{"passage_id": "${p2}", "quote": "${q2}"}]}
+  ]}, "save": {"item1": ".item_ids[0]", "item3": ".item_ids[2]", "item4": ".item_ids[3]"}}
+]}
+JSON
+cat > "$WORK/SEED_SESSION.json" <<'JSON'
+{"steps": [
+  {"op": "_test/clock", "body": {"now": "2026-12-07T08:00:00-03:00"}},
+  {"op": "_test/prebuild", "body": {"subject_id": "${subject}", "path_id": "${path}"}, "expect": ".prepared_ids | length == 2"}
+]}
+JSON
+for s in SEED_SUBJECT SEED_CORPUS SEED_PATH SEED_ITEMS SEED_SESSION; do apiseq.py "$WORK/$s.json" --vars "$EVIDENCE/vars.json"; done
+```
 
-```python
+Seed `SEED_REVIEWS_1000` (minimum S11B; after SEED_SESSION). It adds 50 flashcards and answers each one every second day for 40 days, in the context `test`: 1,000 reviews. The context `review` takes only the items of the session of the day, and a session holds at most 20 new items, so 1,000 answers need the context `test`; the fit counts both contexts. The block saves the script as `$WORK/seed_reviews.py`; the VALs run it with `python $WORK/seed_reviews.py`:
+
+```bash
+cat > "$WORK/seed_reviews.py" <<'PY'
 import datetime, json, os, httpx
 v = json.load(open(os.environ["EVIDENCE"] + "/vars.json"))
 base = f"http://127.0.0.1:{os.environ['ORGANON_PORT']}/api/v1/"
@@ -106,9 +162,10 @@ with httpx.Client(timeout=60) as c:
         sid = post("get_today", {"subject_id": S, "device": "computer"})["session_id"]
         for k, item in enumerate(items):
             rating = 1 if (k + d) % 7 == 0 else 3
-            post("submit_input", {"subject_id": S, "session_id": sid, "item_id": item, "context": "review", "content": {"rating": rating},
+            post("submit_input", {"subject_id": S, "session_id": sid, "item_id": item, "context": "test", "content": {"rating": rating},
                                   "started_at": f"{day.isoformat()}T09:{k // 60:02d}:{k % 60:02d}-03:00", "seconds": 5})
 print("ok")
+PY
 ```
 
 ```gherkin
@@ -155,7 +212,7 @@ Scenario: VAL_DEV_S11B_3 With the optimizer extra, the fit runs on 1,000 reviews
 
 ```bash
 serve.sh stop
-run_val.sh VAL_DEV_S11B_3.1 -- "python3.12 -m venv $WORK/venv-opt && $WORK/venv-opt/bin/pip install --quiet -e \"$WORK/repo[dev,optimizer]\" && $WORK/venv-opt/bin/python -c 'import torch'"
+run_val.sh VAL_DEV_S11B_3.1 -- "python3.12 -m venv $WORK/venv-opt && $WORK/venv-opt/bin/pip install --quiet -e \"$(git rev-parse --show-toplevel)[dev,optimizer]\" && $WORK/venv-opt/bin/python -c 'import torch'"
 run_val.sh VAL_DEV_S11B_3.2 -- "SERVE_CMD=\"$WORK/venv-opt/bin/organon serve --port $ORGANON_PORT\" serve.sh start"
 run_val.sh VAL_DEV_S11B_3.3 -- "S=\$(jq -r .subject $EVIDENCE/vars.json); J=\$($WORK/post.sh fit_parameters \"{\\\"subject_id\\\": \\\"\$S\\\"}\" | jq -r .job_id); $WORK/post.sh _test/run_jobs '{}' > /dev/null && $WORK/post.sh get_job \"{\\\"job_id\\\": \\\"\$J\\\"}\" | jq -e '.state == \"done\" and .result.source == \"fitted\"'"
 run_val.sh VAL_DEV_S11B_3.4 -- "S=\$(jq -r .subject $EVIDENCE/vars.json); $WORK/post.sh get_fsrs_params \"{\\\"subject_id\\\": \\\"\$S\\\"}\" > $EVIDENCE/params_fit.json && jq -e '.source == \"fitted\" and .note == null and .review_count >= 1000 and (.params | length == 21) and .fitted_at != null' $EVIDENCE/params_fit.json && jq -e --slurpfile d $EVIDENCE/params_default.json '.params != \$d[0].params' $EVIDENCE/params_fit.json"

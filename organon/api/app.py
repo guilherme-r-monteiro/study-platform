@@ -25,6 +25,7 @@ from organon.corpus.intake import ADD_SOURCE_JOB, add_source_job
 from organon.corpus.pipeline import INGEST_JOB, ingest_job
 from organon.engine.prebuild import PREBUILD_JOB, PrebuildTimer, prebuild_job
 from organon.errors import ErrorCode, Forbidden, NotFound
+from organon.jobs.param_jobs import FIT_PARAMS_JOB, ParamFitTimer, fit_params_job
 from organon.jobs.runner import JobRunner
 from organon.plugins.builtin import register_builtins
 from organon.plugins.index_file import REPOSITORY_ROOT, PluginIndex
@@ -74,6 +75,8 @@ def create_app(settings: Settings) -> FastAPI:
     runner.register(PREBUILD_JOB, partial(prebuild_job, settings))
     prebuild_timer = PrebuildTimer(settings, runner)
     runner.register(INDEX_JOB, partial(index_job, settings))
+    runner.register(FIT_PARAMS_JOB, fit_params_job)
+    param_fit_timer = ParamFitTimer(settings, runner)
     context = OpContext(settings=settings, runner=runner)
 
     @asynccontextmanager
@@ -81,9 +84,11 @@ def create_app(settings: Settings) -> FastAPI:
         register_builtins(PluginIndex(settings.home), REPOSITORY_ROOT)
         runner.start()
         prebuild_timer.start()
+        param_fit_timer.start()
         try:
             yield
         finally:
+            param_fit_timer.stop()
             prebuild_timer.stop()
             runner.stop()
             close_pool(settings.home)

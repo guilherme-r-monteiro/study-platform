@@ -11,7 +11,7 @@ from typing import Any
 from pydantic import BaseModel, JsonValue
 
 from organon import clock
-from organon.engine import scheduler
+from organon.engine import params, scheduler
 from organon.engine.session_builder import (
     Candidate,
     Device,
@@ -106,7 +106,11 @@ def _candidate_rows(conn: sqlite3.Connection, path_id: str) -> list[sqlite3.Row]
 
 
 def _candidate(
-    row: sqlite3.Row, info: ItemTypeInfo, started: set[str], at: datetime
+    row: sqlite3.Row,
+    info: ItemTypeInfo,
+    started: set[str],
+    at: datetime,
+    parameters: list[float],
 ) -> Candidate:
     state = card_state(row) if row["scheduled"] else None
     return Candidate(
@@ -116,7 +120,7 @@ def _candidate(
         created_at=datetime.fromisoformat(row["created_at"]),
         is_new=state is None,
         due=state.due if state else None,
-        retrievability=scheduler.retrievability(state, at) if state else None,
+        retrievability=scheduler.retrievability(state, at, parameters) if state else None,
         needs_devices=frozenset(info.needs.devices),
         needs_services=frozenset(info.needs.services),
         unit_started=row["unit_id"] in started,
@@ -129,8 +133,9 @@ def load_candidates(
     types = {info.type: info for info in item_types_for_path(conn, path_id, home)}
     rows = _candidate_rows(conn, path_id)
     started = {row["unit_id"] for row in rows if row["scheduled"]}
+    parameters, _ = params.current_parameters(conn)
     return [
-        _candidate(row, types[f"{row['type_id']}@{row['type_major']}"], started, at)
+        _candidate(row, types[f"{row['type_id']}@{row['type_major']}"], started, at, parameters)
         for row in rows
         if f"{row['type_id']}@{row['type_major']}" in types
     ]

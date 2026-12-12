@@ -11,6 +11,7 @@ from organon import clock
 from organon.api.registry import OpContext, operation
 from organon.engine import scheduler
 from organon.engine.grade_service import GradableItem, GradedInput, grade_input
+from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
     PreparedState,
     build_prepared,
@@ -426,6 +427,7 @@ def _schedule(
         clock.now(),
         path["desired_retention"],
         deadline,
+        current_parameters(conn)[0],
     )
     conn.execute(
         "INSERT INTO item_schedule (item_id, fsrs_json, due, stability, difficulty, reps, lapses, last_review)"
