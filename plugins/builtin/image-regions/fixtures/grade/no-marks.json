@@ -1,0 +1,51 @@
+{
+  "body": {
+    "prompt": "Marque las cajas",
+    "labels": [
+      "A",
+      "B",
+      "C"
+    ],
+    "image": {
+      "source_id": "src-drawing",
+      "file": "raw/drawing.png",
+      "alt": "Tres cajas y dos flechas"
+    }
+  },
+  "answer": {
+    "regions": [
+      {
+        "label": "A",
+        "box": [
+          0.05,
+          0.375,
+          0.267,
+          0.625
+        ]
+      },
+      {
+        "label": "B",
+        "box": [
+          0.392,
+          0.375,
+          0.608,
+          0.625
+        ]
+      },
+      {
+        "label": "C",
+        "box": [
+          0.733,
+          0.375,
+          0.95,
+          0.625
+        ]
+      }
+    ]
+  },
+  "input": {
+    "marks": []
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "A: wrong"
+}

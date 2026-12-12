@@ -1,0 +1,18 @@
+{
+  "prompt": "Ordene la frase",
+  "indent": true,
+  "lines": [
+    {
+      "line_id": "a",
+      "text": "de la Mancha"
+    },
+    {
+      "line_id": "b",
+      "text": "En un lugar"
+    },
+    {
+      "line_id": "x",
+      "text": "de la Castilla"
+    }
+  ]
+}

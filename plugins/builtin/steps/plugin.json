@@ -1,0 +1,30 @@
+{
+  "id": "steps",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Steps",
+  "description": "Shows a prompt and 1 to 12 ordered steps. Each step has its own input and its own grade. With fading, a step solution is hidden after the learner solved the step correctly enough times.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "steps-item"
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false
+  }
+}

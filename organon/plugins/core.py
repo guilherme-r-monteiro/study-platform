@@ -5,7 +5,18 @@ from pydantic import BaseModel
 from organon import clock
 from organon.errors import ErrorCode, NotFound
 
-CORE_ITEM_TYPES: tuple[str, ...] = ("flashcard", "choice", "typed-answer", "numeric", "symbolic", "tool-task")
+CORE_ITEM_TYPES: tuple[str, ...] = (
+    "flashcard",
+    "choice",
+    "typed-answer",
+    "numeric",
+    "symbolic",
+    "tool-task",
+    "steps",
+    "parsons",
+    "image-regions",
+    "timed-drill",
+)
 CORE_MAJOR = 1
 
 

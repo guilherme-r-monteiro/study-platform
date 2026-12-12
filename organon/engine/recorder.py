@@ -91,7 +91,7 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             graded.grader,
             result.score,
             graded.rating,
-            _json([step.model_dump() for step in result.steps] if result.steps is not None else None),
+            _json([step.model_dump(exclude_none=True) for step in result.steps] if result.steps is not None else None),
             _json([level.model_dump() for level in result.criteria] if result.criteria is not None else None),
             result.feedback,
             clock.now().isoformat(),

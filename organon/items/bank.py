@@ -189,9 +189,11 @@ def _insert_item(conn: sqlite3.Connection, path_id: str, item: ItemIn) -> str:
     return item_id
 
 
-def add_items(conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home: Path | None = None) -> AddedItems:
+def add_items(
+    conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home: Path | None = None, files_root: Path | None = None
+) -> AddedItems:
     conn.execute("BEGIN IMMEDIATE")
-    if failed := validate_items(conn, path_id, items, home):
+    if failed := validate_items(conn, path_id, items, home, files_root):
         raise ItemsRejected(failed)
     added = AddedItems(item_ids=[_insert_item(conn, path_id, item) for item in items])
     queue_prebuild(conn, path_id)
@@ -283,13 +285,13 @@ def _keep_version(conn: sqlite3.Connection, current: ItemDetail, reason: str) ->
 
 
 def update_item(
-    conn: sqlite3.Connection, item_id: str, change: ItemChange, home: Path | None = None
+    conn: sqlite3.Connection, item_id: str, change: ItemChange, home: Path | None = None, files_root: Path | None = None
 ) -> UpdatedItem:
     conn.execute("BEGIN IMMEDIATE")
     current = get_item(conn, item_id)
     item = _changed_item(current, change)
     types = enabled_types(conn, current.path_id, home)
-    if failed := check_item(conn, current.path_id, item, types, ""):
+    if failed := check_item(conn, current.path_id, item, types, "", files_root):
         raise ItemsRejected(failed)
     _keep_version(conn, current, change.reason)
     version = current.version + 1

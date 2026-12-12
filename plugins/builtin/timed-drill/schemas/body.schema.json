@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Body of a timed drill item",
+  "type": "object",
+  "required": ["prompt", "categories", "stimuli", "time_limit_ms"],
+  "properties": {
+    "prompt": {"type": "string", "minLength": 1},
+    "categories": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "stimuli": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["stimulus_id", "text"],
+        "properties": {
+          "stimulus_id": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "time_limit_ms": {"type": "integer", "minimum": 500, "maximum": 30000}
+  },
+  "additionalProperties": false
+}

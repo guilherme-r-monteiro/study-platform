@@ -1,0 +1,49 @@
+{
+  "body": {
+    "prompt": "Ordene la frase",
+    "indent": true,
+    "lines": [
+      {
+        "line_id": "a",
+        "text": "de la Mancha"
+      },
+      {
+        "line_id": "b",
+        "text": "En un lugar"
+      },
+      {
+        "line_id": "x",
+        "text": "de la Castilla"
+      }
+    ]
+  },
+  "answer": {
+    "order": [
+      {
+        "line_id": "b",
+        "indent": 0
+      },
+      {
+        "line_id": "a",
+        "indent": 1
+      }
+    ],
+    "distractors": [
+      "x"
+    ]
+  },
+  "input": {
+    "order": [
+      {
+        "line_id": "b",
+        "indent": 0
+      },
+      {
+        "line_id": "a",
+        "indent": 0
+      }
+    ]
+  },
+  "expected_score": 0.5,
+  "expected_feedback": "1 of 2 lines in place."
+}

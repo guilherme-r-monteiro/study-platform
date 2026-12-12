@@ -1,0 +1,258 @@
+[
+  {
+    "params": {},
+    "body": {
+      "prompt": "Marque las cajas",
+      "labels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "image": {
+        "source_id": "src-drawing",
+        "file": "raw/drawing.png",
+        "alt": "Tres cajas y dos flechas"
+      }
+    },
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0.05,
+            0.375,
+            0.267,
+            0.625
+          ]
+        },
+        {
+          "label": "B",
+          "box": [
+            0.392,
+            0.375,
+            0.608,
+            0.625
+          ]
+        },
+        {
+          "label": "C",
+          "box": [
+            0.733,
+            0.375,
+            0.95,
+            0.625
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "A",
+          "x": 0.15,
+          "y": 0.5
+        },
+        {
+          "label": "A",
+          "x": 0.15,
+          "y": 0.5
+        },
+        {
+          "label": "B",
+          "x": 0.5,
+          "y": 0.5
+        }
+      ]
+    },
+    "score": 0.667,
+    "feedback_contains": "C: wrong"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Marque las cajas",
+      "labels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "image": {
+        "source_id": "src-drawing",
+        "file": "raw/drawing.png",
+        "alt": "Tres cajas y dos flechas"
+      }
+    },
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0.05,
+            0.375,
+            0.267,
+            0.625
+          ]
+        },
+        {
+          "label": "B",
+          "box": [
+            0.392,
+            0.375,
+            0.608,
+            0.625
+          ]
+        },
+        {
+          "label": "C",
+          "box": [
+            0.733,
+            0.375,
+            0.95,
+            0.625
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": []
+    },
+    "score": 0.0,
+    "feedback_contains": "A: wrong"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Marque las cajas",
+      "labels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "image": {
+        "source_id": "src-drawing",
+        "file": "raw/drawing.png",
+        "alt": "Tres cajas y dos flechas"
+      }
+    },
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0.05,
+            0.375,
+            0.267,
+            0.625
+          ]
+        },
+        {
+          "label": "B",
+          "box": [
+            0.392,
+            0.375,
+            0.608,
+            0.625
+          ]
+        },
+        {
+          "label": "C",
+          "box": [
+            0.733,
+            0.375,
+            0.95,
+            0.625
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "A",
+          "x": 0.15,
+          "y": 0.5
+        },
+        {
+          "label": "B",
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "label": "C",
+          "x": 0.5,
+          "y": 0.9
+        }
+      ]
+    },
+    "score": 0.667,
+    "feedback_contains": "C: wrong"
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Marque las cajas",
+      "labels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "image": {
+        "source_id": "src-drawing",
+        "file": "raw/drawing.png",
+        "alt": "Tres cajas y dos flechas"
+      }
+    },
+    "answer": {
+      "regions": [
+        {
+          "label": "A",
+          "box": [
+            0.05,
+            0.375,
+            0.267,
+            0.625
+          ]
+        },
+        {
+          "label": "B",
+          "box": [
+            0.392,
+            0.375,
+            0.608,
+            0.625
+          ]
+        },
+        {
+          "label": "C",
+          "box": [
+            0.733,
+            0.375,
+            0.95,
+            0.625
+          ]
+        }
+      ]
+    },
+    "given": {
+      "marks": [
+        {
+          "label": "A",
+          "x": 0.15,
+          "y": 0.5
+        },
+        {
+          "label": "B",
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "label": "C",
+          "x": 0.85,
+          "y": 0.5
+        }
+      ]
+    },
+    "score": 1.0,
+    "feedback_contains": "A: correct"
+  }
+]

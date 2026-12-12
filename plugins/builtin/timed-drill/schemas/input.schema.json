@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Input of a timed drill item",
+  "type": "object",
+  "required": ["responses"],
+  "properties": {
+    "responses": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["stimulus_id", "category", "response_ms"],
+        "properties": {
+          "stimulus_id": {"type": "string", "minLength": 1},
+          "category": {"type": ["string", "null"]},
+          "response_ms": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, BaseModel, Field, JsonValue
 from organon import clock
 from organon.api.registry import OpContext, operation
 from organon.engine import scheduler
+from organon.engine.fading import stored_step_scores
 from organon.engine.grade_service import GradableItem, GradedInput, grade_input
 from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
@@ -28,7 +29,13 @@ from organon.engine.recorder import (
     store_input,
     validate_confidence,
 )
-from organon.engine.session_builder import UNIT_RECALL_MINUTES, UNIT_RECALL_TASK_KIND, Device
+from organon.engine.session_builder import (
+    STEPS_TYPE,
+    UNIT_RECALL_MINUTES,
+    UNIT_RECALL_TASK_KIND,
+    Device,
+    with_hidden_solutions,
+)
 from organon.engine.unit_recall import due_units
 from organon.engine.session_queue import QueueEntry, apply_answer
 from organon.errors import Conflict, ErrorCode, Invalid, NotFound
@@ -199,11 +206,20 @@ def _type_of(types: dict[str, ItemTypeInfo], item: sqlite3.Row) -> ItemTypeInfo:
     return info
 
 
-def _session_item(item: sqlite3.Row, info: ItemTypeInfo, context: str) -> SessionItem:
+def _session_body(conn: sqlite3.Connection, item: sqlite3.Row) -> dict[str, JsonValue]:
+    body = json.loads(item["body_json"])
+    if _type_name(item) != STEPS_TYPE:
+        return body
+    return with_hidden_solutions(STEPS_TYPE, body, stored_step_scores(conn, item["id"]))
+
+
+def _session_item(
+    conn: sqlite3.Connection, item: sqlite3.Row, info: ItemTypeInfo, context: str
+) -> SessionItem:
     return SessionItem(
         item_id=item["id"],
         type=_type_name(item),
-        body=json.loads(item["body_json"]),
+        body=_session_body(conn, item),
         view_url=info.view_url,
         media=[],
         context=context,
@@ -225,7 +241,10 @@ def _queue_items(
     items = {row["id"]: row for row in rows}
     return [
         _session_item(
-            items[entry.item_id], types[_type_name(items[entry.item_id])], entry.context
+            conn,
+            items[entry.item_id],
+            types[_type_name(items[entry.item_id])],
+            entry.context,
         )
         for entry in queue
         if entry.item_id in items and _type_name(items[entry.item_id]) in types
@@ -401,7 +420,7 @@ def open_item(body: OpenItemInput, context: OpContext) -> OpenItemOut:
         )
         session = _insert_session(conn, item["path_id"], None, body.device, [entry])
         return OpenItemOut(
-            session_id=session["id"], item=_session_item(item, info, body.context)
+            session_id=session["id"], item=_session_item(conn, item, info, body.context)
         )
 
 
