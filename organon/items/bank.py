@@ -99,6 +99,7 @@ class ItemDetail(BaseModel):
     answer: dict[str, JsonValue]
     rubric: dict[str, JsonValue] | None
     media: list[JsonValue]
+    template: dict[str, JsonValue] | None
     citations: list[ItemCitation]
 
 
@@ -169,7 +170,8 @@ def _insert_item(conn: sqlite3.Connection, path_id: str, item: ItemIn) -> str:
     type_id, _, major = item.type.partition("@")
     conn.execute(
         "INSERT INTO item (id, path_id, unit_id, type_id, type_major, body_json, answer_json, rubric_json,"
-        " media_json, origin, version, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+        " media_json, template_json, origin, version, status, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
         (
             item_id,
             path_id,
@@ -180,6 +182,7 @@ def _insert_item(conn: sqlite3.Connection, path_id: str, item: ItemIn) -> str:
             _json(item.answer),
             _optional_json(item.rubric),
             _json(item.media),
+            _optional_json(None if item.template is None else item.template.model_dump()),
             ItemOrigin.AGENT,
             ItemStatus.ACTIVE,
             clock.now().isoformat(),
@@ -263,6 +266,7 @@ def get_item(conn: sqlite3.Connection, item_id: str) -> ItemDetail:
         answer=json.loads(row["answer_json"]),
         rubric=json.loads(row["rubric_json"] or "null"),
         media=json.loads(row["media_json"]),
+        template=json.loads(row["template_json"] or "null"),
         citations=_citations(conn, item_id),
     )
 

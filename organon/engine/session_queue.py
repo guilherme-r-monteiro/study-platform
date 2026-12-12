@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from organon.engine.session_builder import SessionEntry
 
@@ -13,6 +13,7 @@ class QueueEntry(BaseModel):
     context: str
     is_new: bool
     needs: int = 0
+    variant: dict[str, JsonValue] | None = None
 
 
 def from_entries(entries: list[SessionEntry]) -> list[QueueEntry]:

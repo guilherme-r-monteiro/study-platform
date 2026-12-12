@@ -51,6 +51,7 @@ class InputRecord:
     confidence: Confidence | None
     started_at: datetime
     seconds: float
+    variant: dict[str, JsonValue] | None = None
 
 
 def validate_confidence(context: InputContext, confidence: Confidence | None) -> None:
@@ -66,7 +67,7 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
     input_id = INPUT_ID_PREFIX + secrets.token_hex(ID_BYTES)
     conn.execute(
         "INSERT INTO input (id, session_id, item_id, unit_id, kind, context, content_json, variant_json,"
-        " plugin_version, confidence, started_at, seconds) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)",
+        " plugin_version, confidence, started_at, seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             input_id,
             record.session_id,
@@ -75,6 +76,7 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             record.kind,
             record.context,
             _json(record.content),
+            _json(record.variant),
             record.plugin_version,
             record.confidence,
             record.started_at.isoformat(),

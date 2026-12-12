@@ -1,8 +1,9 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from itertools import zip_longest
-from typing import Literal
+from typing import Any, Literal
+
+from organon.engine.interleave import mix_block
 
 from pydantic import JsonValue
 
@@ -53,6 +54,7 @@ class SessionEntry:
     unit_id: str
     context: EntryContext
     is_new: bool
+    variant: dict[str, Any] | None = None
 
 
 def build_session(
@@ -105,12 +107,22 @@ def _member_of(entry: SessionEntry, group: Group) -> str | None:
     return key if key in group.members else None
 
 
+def _block_order(members: list[SessionEntry], group: Group) -> list[SessionEntry]:
+    if group.kind == "skill":
+        return members
+    return sorted(members, key=lambda entry: group.members.index(_member_of(entry, group)))
+
+
+def _block_key(entry: SessionEntry, group: Group) -> str:
+    return entry.unit_id if group.kind == "skill" else _member_of(entry, group) or ""
+
+
 def _interleave(entries: list[SessionEntry], group: Group) -> list[SessionEntry]:
     positions = [index for index, entry in enumerate(entries) if _member_of(entry, group) is not None]
     if not positions:
         return entries
-    by_member = [[entry for entry in entries if _member_of(entry, group) == member] for member in group.members]
-    block = [entry for round_ in zip_longest(*by_member) for entry in round_ if entry is not None]
+    members = [entry for entry in entries if _member_of(entry, group) is not None]
+    block = mix_block(_block_order(members, group), lambda entry: _block_key(entry, group))
     rest = [entry for entry in entries if _member_of(entry, group) is None]
     start = positions[0]
     return rest[:start] + block + rest[start:]

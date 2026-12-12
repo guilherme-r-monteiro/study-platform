@@ -3,6 +3,7 @@ import { attachRunBridge, mountFrame } from "./frame-host.js";
 import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
 import { activeContext } from "./state.js";
+import { renderMedia } from "./render-media.js";
 
 const ITEM_CONTRACT = "item-type@1";
 const CODE_EXERCISE_TYPE = "code-exercise@1";
@@ -185,6 +186,9 @@ function header(sessionItem, progress) {
   const prompt = promptText(sessionItem.body);
   if (prompt) {
     parts.push(rendered("item-prompt prompt", "item-prompt", prompt));
+  }
+  if (sessionItem.media?.length) {
+    parts.push(renderMedia(tagged(element("div", "item-media"), "item-media"), sessionItem.media));
   }
   return parts;
 }

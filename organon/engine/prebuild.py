@@ -3,6 +3,7 @@ import logging
 import secrets
 import sqlite3
 import threading
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -23,6 +24,7 @@ from organon.engine.session_builder import (
 )
 from organon.engine.session_queue import QueueEntry
 from organon.items.flag_filter import not_flagged
+from organon.engine.variant_state import variants_for
 from organon.jobs.runner import JobRunner, ProgressReporter, queue_job
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 from organon.plugins.services import available_services
@@ -178,7 +180,17 @@ def _entry_json(entry: SessionEntry) -> dict[str, JsonValue]:
         "context": entry.context,
         "is_new": entry.is_new,
         "media": [],
+        "variant": entry.variant,
     }
+
+
+def _entries_json(
+    entries: list[SessionEntry], variants: dict[str, dict[str, JsonValue]]
+) -> str:
+    return json.dumps(
+        [_entry_json(replace(entry, variant=variants.get(entry.item_id))) for entry in entries],
+        ensure_ascii=False,
+    )
 
 
 def prepared_entries(row: sqlite3.Row) -> PreparedEntries:
@@ -243,9 +255,10 @@ def build_prepared(
         load_study_params(conn).new_items_per_day,
         services,
     )
-    items_json = json.dumps([_entry_json(entry) for entry in entries], ensure_ascii=False)
     pretest = _pretest(conn, path_id, candidates, device, services)
-    pretest_json = json.dumps([_entry_json(entry) for entry in pretest], ensure_ascii=False)
+    variants = variants_for(conn, [entry.item_id for entry in [*entries, *pretest]])
+    items_json = _entries_json(entries, variants)
+    pretest_json = _entries_json(pretest, variants)
     return _store_prepared(conn, path_id, day, device, items_json, pretest_json)
 
 
