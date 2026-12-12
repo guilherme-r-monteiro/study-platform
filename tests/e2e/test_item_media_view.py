@@ -4,7 +4,7 @@ from typing import Any
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.study_seed import Study, corpus_url, wait_ready  # noqa: F401
+from tests.e2e.study_seed import Study, corpus_url, study_items, wait_ready  # noqa: F401
 from tests.integration.item_seeds import PATH_ID
 from tests.integration.session_seeds import QUOTE_PLACE
 from tests.media_seed import seed_file_source
