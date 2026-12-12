@@ -1,9 +1,11 @@
 import { call } from "./api.js";
-import { mountFrame } from "./frame-host.js";
+import { attachRunBridge, mountFrame } from "./frame-host.js";
 import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
 
 const ITEM_CONTRACT = "item-type@1";
+const CODE_EXERCISE_TYPE = "code-exercise@1";
+const DEFAULT_CODE_LANGUAGE = "python";
 const FRAME_TITLE = "Item";
 const SOURCE_HASH = "#/source/";
 const PERCENT = 100;
@@ -63,7 +65,26 @@ function frameInit(sessionItem) {
   return { body: sessionItem.body, locale: document.documentElement.lang || DEFAULT_LOCALE, theme };
 }
 
+async function codeFrameInit(sessionItem) {
+  const init = frameInit(sessionItem);
+  const probe = element("div", "");
+  await renderMarkdown(probe, init.body.prompt ?? "");
+  return { ...init, body: { ...init.body, prompt_html: probe.innerHTML } };
+}
+
+async function mountCodeFrame(slot, sessionItem) {
+  const init = await codeFrameInit(sessionItem);
+  const mounting = mountFrame(slot, { src: sessionItem.view_url, contract: ITEM_CONTRACT, init, title: FRAME_TITLE });
+  const frame = tagged(slot.querySelector("iframe"), "item-frame");
+  const handle = await mounting;
+  frame.dataset.ready = "true";
+  return handle;
+}
+
 function mountItemFrame(slot, sessionItem) {
+  if (sessionItem.type === CODE_EXERCISE_TYPE) {
+    return mountCodeFrame(slot, sessionItem);
+  }
   const mounting = mountFrame(slot, { src: sessionItem.view_url, contract: ITEM_CONTRACT, init: frameInit(sessionItem), title: FRAME_TITLE });
   const frame = slot.querySelector("iframe");
   tagged(frame, "item-frame");
@@ -254,6 +275,14 @@ function createRun(view, sessionItem, options) {
       if (sessionItem.self_rated) {
         const trigger = button(SHOW_ANSWER, "btn btn-primary btn-lg btn-block", "show-answer", () => showAnswer(trigger));
         controls.append(trigger);
+      } else if (sessionItem.type === CODE_EXERCISE_TYPE) {
+        attachRunBridge(handle, {
+          itemId: sessionItem.item_id,
+          subjectId: options.subjectId,
+          sessionId: options.sessionId,
+          language: sessionItem.body.language ?? DEFAULT_CODE_LANGUAGE,
+          submitInput: submit,
+        });
       } else {
         handle.onSubmit((content) => submit(content));
       }

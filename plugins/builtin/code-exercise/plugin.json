@@ -1,0 +1,33 @@
+{
+  "id": "code-exercise",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Code exercise",
+  "description": "The learner writes code in an editor, runs it against the visible tests in the browser and submits it. The server grades all tests.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [
+      "keyboard"
+    ],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "tests"
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false,
+    "runner_kind": "code-runner"
+  }
+}

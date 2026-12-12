@@ -1,0 +1,28 @@
+{
+  "files": {
+    "solution.py": "def total(xs):\n    return sum(xs)\n"
+  },
+  "result": {
+    "tests": [
+      {
+        "name": "empty list",
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "three numbers",
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "negative numbers",
+        "passed": true,
+        "message": ""
+      }
+    ],
+    "stdout": "",
+    "stderr": "",
+    "timed_out": false,
+    "memory_exceeded": false
+  }
+}

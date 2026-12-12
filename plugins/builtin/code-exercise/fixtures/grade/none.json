@@ -1,0 +1,63 @@
+{
+  "body": {
+    "prompt": "Write `total(xs)` that returns the sum of a list.",
+    "language": "python",
+    "starter_files": {
+      "solution.py": "def total(xs):\n    pass\n"
+    },
+    "entry": "solution.py"
+  },
+  "answer": {
+    "tests": [
+      {
+        "name": "empty list",
+        "code": "assert total([]) == 0",
+        "hidden": false
+      },
+      {
+        "name": "three numbers",
+        "code": "assert total([1, 2, 3]) == 6",
+        "hidden": false
+      },
+      {
+        "name": "negative numbers",
+        "code": "assert total([-1, 1]) == 0",
+        "hidden": true
+      }
+    ],
+    "limits": {
+      "time_ms": 3000,
+      "memory_mb": 128
+    }
+  },
+  "input": {
+    "files": {
+      "solution.py": "def total(xs):\n    return sum(xs)\n"
+    },
+    "result": {
+      "tests": [
+        {
+          "name": "empty list",
+          "passed": false,
+          "message": "AssertionError"
+        },
+        {
+          "name": "three numbers",
+          "passed": false,
+          "message": "AssertionError"
+        },
+        {
+          "name": "negative numbers",
+          "passed": false,
+          "message": "AssertionError"
+        }
+      ],
+      "stdout": "",
+      "stderr": "",
+      "timed_out": false,
+      "memory_exceeded": false
+    }
+  },
+  "expected_score": 0.0,
+  "expected_feedback": "0 of 3 tests passed."
+}

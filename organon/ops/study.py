@@ -32,6 +32,7 @@ from organon.engine.session_builder import Device
 from organon.engine.session_queue import QueueEntry, apply_answer
 from organon.errors import Conflict, ErrorCode, Invalid, NotFound
 from organon.items.flag_filter import not_flagged
+from organon.items.code_exercise import public_answer
 from organon.items.validate import enabled_types
 from organon.plugins.catalog import ItemTypeInfo
 from organon.plugins.host import PluginHost
@@ -531,7 +532,7 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
                 rating=graded.rating,
                 feedback=graded.result.feedback,
             ),
-            correct_answer=gradable.answer,
+            correct_answer=public_answer(_type_name(item), gradable.answer),
             source_link=_source_link(conn, item),
             requeued=requeued,
             next_item=next(

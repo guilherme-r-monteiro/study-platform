@@ -1,3 +1,5 @@
+import { call } from "./api.js";
+
 const SANDBOX = "allow-scripts";
 const READY_TIMEOUT_MS = 3000;
 const STATE_TIMEOUT_MS = 3000;
@@ -23,8 +25,18 @@ const MESSAGE_FIELDS = {
   error: ["code", "message"],
   run: ["files", "entry", "tests", "limits"],
   result: ["tests", "stdout", "stderr", "timed_out", "memory_exceeded"],
+  run_request: ["files", "scope"],
+  run_result: ["tests", "stdout", "stderr", "timed_out", "memory_exceeded"],
 };
-const EVENT_TYPES = ["submit", "activity", "resize", "error"];
+const EVENT_TYPES = ["submit", "activity", "resize", "error", "run_request"];
+const RUNNER_CONTRACT = "code-runner@1";
+const RUNNER_FRAMES = { python: "/plugins/python-wasm/1.0.0/frame/index.html" };
+const RUNNER_TITLE = "Code runner";
+const RUNNER_SLOT_ID = "code-runner-slot";
+const TIME_LIMIT_MESSAGE = "Time limit";
+const RUN_FAILED_MESSAGE = "The run did not finish. Try again.";
+const SCOPE_VISIBLE = "visible";
+const SCOPE_ALL = "all";
 
 export class FrameTimeout extends Error {
   constructor(message) {
@@ -136,6 +148,7 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
       emit("resize", { height, content_height: message.height });
     },
     submit: (message) => emit("submit", message.value),
+    run_request: (message) => emit("run_request", { files: message.files, scope: message.scope, entry: message.entry }),
     activity: (message) => emit("activity", { action: message.action ?? "" }),
     error: (message) => emit("error", { code: message.code, message: message.message }),
   };
@@ -183,10 +196,116 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
       send("run", message);
       return reply;
     },
+    sendRunResult(result) {
+      send("run_result", result);
+    },
+    onRunRequest: listen("run_request"),
     onSubmit: listen("submit"),
     onActivity: listen("activity"),
     onResize: listen("resize"),
     onError: listen("error"),
     destroy,
   };
+}
+
+let runners = new Map();
+
+function runnerSlot() {
+  const existing = document.getElementById(RUNNER_SLOT_ID);
+  if (existing) {
+    return existing;
+  }
+  const slot = document.createElement("div");
+  slot.id = RUNNER_SLOT_ID;
+  slot.hidden = true;
+  document.body.append(slot);
+  return slot;
+}
+
+function runnerFor(language) {
+  const src = RUNNER_FRAMES[language];
+  if (!src) {
+    return Promise.reject(new Error(`no code runner for ${language}`));
+  }
+  if (!runners.has(language)) {
+    const mounting = mountFrame(runnerSlot(), { src, contract: RUNNER_CONTRACT, title: RUNNER_TITLE });
+    runners = new Map([...runners, [language, mounting]]);
+    mounting.catch(() => dropRunner(language));
+  }
+  return runners.get(language);
+}
+
+function dropRunner(language) {
+  const mounting = runners.get(language);
+  runners = new Map([...runners].filter(([key]) => key !== language));
+  mounting?.then((handle) => handle.destroy(), () => undefined);
+}
+
+function failedResult(tests, message) {
+  return {
+    tests: tests.map((test) => ({ name: test.name, passed: false, message })),
+    stdout: "",
+    stderr: "",
+    timed_out: message === TIME_LIMIT_MESSAGE,
+    memory_exceeded: false,
+  };
+}
+
+function runnerResult(reply) {
+  return {
+    tests: reply.tests,
+    stdout: reply.stdout,
+    stderr: reply.stderr,
+    timed_out: reply.timed_out,
+    memory_exceeded: reply.memory_exceeded,
+  };
+}
+
+async function runTests(options, request, scope) {
+  const { tests, limits } = await call("get_item_tests", {
+    subject_id: options.subjectId,
+    item_id: options.itemId,
+    scope,
+    session_id: options.sessionId ?? null,
+  });
+  const runner = await runnerFor(options.language);
+  try {
+    const reply = await runner.run({ files: request.files, entry: request.entry, tests, limits });
+    return { tests, result: runnerResult(reply) };
+  } catch (error) {
+    if (!(error instanceof FrameTimeout)) {
+      throw error;
+    }
+    dropRunner(options.language);
+    return { tests, result: failedResult(tests, TIME_LIMIT_MESSAGE) };
+  }
+}
+
+function visibleResult(result, tests) {
+  const visible = new Set(tests.filter((test) => !test.hidden).map((test) => test.name));
+  return { ...result, tests: result.tests.filter((outcome) => visible.has(outcome.name)) };
+}
+
+function runError() {
+  return { tests: [], stdout: "", stderr: RUN_FAILED_MESSAGE, timed_out: false, memory_exceeded: false };
+}
+
+export function attachRunBridge(itemHandle, options) {
+  itemHandle.onRunRequest(async (request) => {
+    try {
+      const { tests, result } = await runTests(options, request, SCOPE_VISIBLE);
+      itemHandle.sendRunResult(visibleResult(result, tests));
+    } catch {
+      itemHandle.sendRunResult(runError());
+    }
+  });
+  itemHandle.onSubmit(async (value) => {
+    try {
+      const { tests, result } = await runTests(options, value, SCOPE_ALL);
+      itemHandle.sendRunResult(visibleResult(result, tests));
+      await options.submitInput({ files: value.files, result });
+    } catch {
+      itemHandle.sendRunResult(runError());
+    }
+  });
 }

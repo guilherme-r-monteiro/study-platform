@@ -1,0 +1,75 @@
+{
+  "plugin_id": "code-exercise",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "checks": [
+    {
+      "id": "package.manifest_valid",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.contract_supported",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.files_exist",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "package.license_spdx",
+      "group": "package",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "schemas.valid_2020_12",
+      "group": "schemas",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "schemas.fixtures_valid",
+      "group": "schemas",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "grade.fixtures_match",
+      "group": "grade",
+      "status": "passed",
+      "message": "ok"
+    },
+    {
+      "id": "frame.ready_3s",
+      "group": "frame",
+      "status": "failed",
+      "message": "chromium not installed"
+    },
+    {
+      "id": "frame.round_trip",
+      "group": "frame",
+      "status": "failed",
+      "message": "chromium not installed"
+    },
+    {
+      "id": "frame.no_network",
+      "group": "frame",
+      "status": "failed",
+      "message": "chromium not installed"
+    },
+    {
+      "id": "frame.fits_360",
+      "group": "frame",
+      "status": "failed",
+      "message": "chromium not installed"
+    }
+  ],
+  "passed": false
+}

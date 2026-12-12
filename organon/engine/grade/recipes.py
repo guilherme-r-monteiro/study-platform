@@ -29,6 +29,8 @@ from organon.engine.grade.model import (
     StepSpec,
     StepsAnswer,
     StepsGiven,
+    TestOutcome,
+    TestSpec,
     TestsAnswer,
     TestsGiven,
     TextAnswer,
@@ -183,11 +185,19 @@ def _tests(params: JsonObject, body: JsonObject, answer: JsonObject, given: Json
     failed = [spec for spec in expected if stopped or spec.name not in outcomes or not outcomes[spec.name].passed]
     passed = len(expected) - len(failed)
     lines = [f"{passed} of {len(expected)} tests passed."]
-    lines += [f"- {spec.name}: {outcomes[spec.name].message}" if spec.name in outcomes else f"- {spec.name}: not run" for spec in failed if not spec.hidden and not stopped]
+    lines += [_test_line(spec, outcomes.get(spec.name)) for spec in expected if not spec.hidden and not stopped]
     hidden_failed = sum(1 for spec in failed if spec.hidden)
     lines += [f"Hidden tests failed: {hidden_failed}."] if hidden_failed and not stopped else []
     lines += ["The run timed out."] if run.timed_out else ["The run used too much memory."] if run.memory_exceeded else []
+    hidden_total = sum(1 for spec in expected if spec.hidden)
+    lines += [f"Hidden tests: {hidden_total - hidden_failed} of {hidden_total} passed."] if hidden_total else []
     return _result(0.0 if stopped else _ratio(passed, len(expected)), "\n".join(lines))
+
+
+def _test_line(spec: TestSpec, outcome: TestOutcome | None) -> str:
+    if outcome is None:
+        return f"- {spec.name}: not run"
+    return f"- {spec.name}: {outcome.message}" if not outcome.passed else f"- {spec.name}: passed"
 
 
 def _checks(params: JsonObject, body: JsonObject, answer: JsonObject, given: JsonObject) -> GradeResult:

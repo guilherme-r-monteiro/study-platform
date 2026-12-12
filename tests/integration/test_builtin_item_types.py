@@ -9,7 +9,7 @@ from organon.kit.manifest import load_manifest
 from organon.kit.runner import run_checks
 from organon.plugins.files import BUILTIN_PLUGINS_DIR
 
-CORE_IDS = ("flashcard", "choice", "typed-answer", "tool-task")
+CORE_IDS = ("flashcard", "choice", "typed-answer", "tool-task", "code-exercise")
 SEED_ITEMS = [
     ("flashcard", {"front": "¿Dónde vivía el hidalgo?"}, {"back": "En un lugar de la Mancha"}),
     ("flashcard", {"front": "¿Qué no quiere recordar el narrador?"}, {"back": "El nombre del lugar"}),
