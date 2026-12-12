@@ -43,7 +43,7 @@ dev = [
     "matplotlib==3.11.2",
 ]
 docling = ["docling==2.156.0"]
-optimizer = []
+optimizer = ["fsrs[optimizer]==6.3.4"]
 
 [project.scripts]
 organon = "organon.cli:app"
