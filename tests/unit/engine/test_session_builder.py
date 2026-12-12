@@ -60,6 +60,12 @@ def test_new_limit() -> None:
     assert _ids(entries) == [f"n{index:02d}" for index in range(20)]
 
 
+def test_items_created_at_the_same_time_keep_their_insertion_order() -> None:
+    candidates = [_new("z-first"), _new("a-second"), _new("m-third")]
+    entries = build_session(candidates, "computer", [], DAY_END, 20, NO_SERVICES)
+    assert _ids(entries) == ["z-first", "a-second", "m-third"]
+
+
 def test_agent_items_of_started_units_before_new_units() -> None:
     candidates = [_new("fresh", "u0", 0), _new("agent", "u1", 1, unit_started=True), _due("review", 0.5)]
     entries = build_session(candidates, "computer", [], DAY_END, 20, NO_SERVICES)

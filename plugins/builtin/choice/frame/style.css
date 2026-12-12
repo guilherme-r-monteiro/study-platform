@@ -57,7 +57,8 @@ p,
   overflow-wrap: anywhere;
 }
 
-[aria-pressed="true"] {
+[aria-pressed="true"],
+[aria-checked="true"] {
   outline: 3px solid Highlight;
   font-weight: 600;
 }

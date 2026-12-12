@@ -71,8 +71,8 @@ def _due_reviews(candidates: list[Candidate], day_end: datetime) -> list[Candida
     return sorted(due, key=lambda c: (c.retrievability if c.retrievability is not None else 0.0, c.item_id))
 
 
-def _path_order(candidate: Candidate) -> tuple[int, datetime, str]:
-    return candidate.unit_ordinal, candidate.created_at, candidate.item_id
+def _path_order(candidate: Candidate) -> tuple[int, datetime]:
+    return candidate.unit_ordinal, candidate.created_at
 
 
 def _new_items(candidates: list[Candidate], new_limit: int) -> list[Candidate]:

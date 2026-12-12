@@ -4,6 +4,7 @@ from functools import partial
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -35,6 +36,7 @@ from organon.settings import Settings
 API_PREFIX = "/api/v1"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "web" / "static"
 ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+GZIP_MINIMUM_BYTES = 500
 
 
 class Health(BaseModel):
@@ -94,6 +96,7 @@ def create_app(settings: Settings) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.context = context
+    app.add_middleware(GZipMiddleware, minimum_size=GZIP_MINIMUM_BYTES)
     install_error_handlers(app)
     install_origin_guard(app, API_PREFIX)
     install_frame_policy(app)

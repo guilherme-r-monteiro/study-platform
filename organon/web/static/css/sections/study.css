@@ -1,0 +1,74 @@
+.study-stage,
+.item-view,
+.item-controls,
+.answer-panel,
+.feedback,
+.feedback-part,
+.read-text,
+.passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.item-view[hidden] {
+  display: none;
+}
+
+.item-frame-slot {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.session-count {
+  justify-self: start;
+  margin: 0;
+}
+
+.item-prompt {
+  margin: 0;
+}
+
+.rating .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.requeue-note {
+  margin: 0;
+  font-weight: 600;
+}
+
+.read-units {
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+}
+
+.read-heading {
+  overflow-wrap: anywhere;
+}
+
+.passage {
+  gap: var(--s-1);
+}
+
+.passage .locator {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+}
+
+.read-figure {
+  margin: 0;
+}
+
+.read-figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+.read-layout .origin dd {
+  overflow-wrap: anywhere;
+}

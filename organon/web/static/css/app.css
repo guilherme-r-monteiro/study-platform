@@ -1938,14 +1938,31 @@ a {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transition: opacity 0s linear calc(var(--dur-long) / 2);
+}
+
+.flip-front {
+  transform: rotateY(0deg) translateZ(1px);
 }
 
 .flip-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .flip-toggle:checked + .flip-inner {
   transform: rotateY(180deg);
+}
+
+.flip-toggle:checked + .flip-inner .flip-front {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flip-toggle:checked + .flip-inner .flip-back {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .flip-toggle:focus-visible + .flip-inner .flip-show {

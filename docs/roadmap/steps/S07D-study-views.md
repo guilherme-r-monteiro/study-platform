@@ -71,11 +71,11 @@ The text of the correct answer: `answer.back` when it is a string; else the text
 | Item | `#/item/<item_id>` and `#/item/<item_id>?context=test` | `sections/item.js` | `open_item` with the context from the query (`test` or `practice`; default `practice`) and the device kind, then `showItem` for the one item, with the same item view, feedback and source link as Today. Later steps add controls to this view (S09C confidence and flag, S13C file inputs, S14B to S14E) | `SYS_STUDY_ExercisesAndTests`, `SYS_STUDY_AnswerFeedback` |
 
 Layout: one column below 600 pixels; each page fits 360 CSS pixels; wide blocks scroll in their box (S07C); touch targets at least 44 × 44 CSS pixels.
-Speed: the shell loads only the module of the open section; the item frame of the first item mounts before any other request of the section; responses are compressed (`GZipMiddleware` of FastAPI, minimum size 500 bytes, added in this step to `organon/api/app.py`).
+Speed: the shell loads only the module of the open section; the item frame of the first item mounts before any other request of the section; responses are compressed (`GZipMiddleware` of FastAPI, minimum size 500 bytes, added in this step to `organon/api/app.py`). The shell does not load the vendor scripts or their CSS: `renderMarkdown` of `render.js` loads markdown-it at the first render, highlight.js with its CSS when the Markdown has a code fence, and KaTeX with its CSS and auto-render when the Markdown has math. The frame of the next item mounts after the frame of the shown item is ready (decision of 2026-12-09, a change to S01B and S07C).
 
 ### 3.3 Must not change
 
-The operations and shapes of S07B, `render.js` (S07C), `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the registration of the four sections, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
+The operations and shapes of S07B, `render.js` (S07C) except the vendor loading of §3.2, `frame-host.js` (S02C), the views of the core item types (S02E), the shell of S01B except the lazy registration of the sections, the preloads and the early `get_active` call of the Today chain and the removal of the vendor scripts, `pscpp/web/`, `tools/verify/`, `tests/fixtures/corpus/`.
 
 ## 4. Frameworks and libraries
 
@@ -164,11 +164,11 @@ Scenario: VAL_DEV_S07D_2 A card review asks for the recall first, then rates, gi
 ```bash
 for prof in desktop phone360 pixel7 iphone14; do
   seed "c-$prof" SEED_SUBJECT SEED_CORPUS SEED_PATH SEED_ITEMS SEED_SESSION
-  run_val.sh "VAL_DEV_S07D_2.$prof" -- "browse.py --val VAL_DEV_S07D_2 --profiles $prof --do goto:/#/today --do 'expect-visible:[data-testid=item-frame][data-ready=true]' --do 'expect-hidden:[data-testid=answer]' --do 'expect-hidden:[data-testid=rate-3]' --do check:fits-width --do check:touch-targets --do check:axe --do shot:prompt --do 'tap:[data-testid=show-answer]' --do 'expect-text:[data-testid=answer]=En un lugar de la Mancha' --do 'expect-count:[data-testid^=rate-]=4' --do check:touch-targets --do shot:answer --do 'tap:[data-testid=rate-3]' --do 'expect-text:[data-testid=correct-answer]=En un lugar de la Mancha' --do 'expect-visible:[data-testid=source-link]' --do \"eval:document.querySelector('[data-testid=source-link]').getAttribute('href').startsWith('#/source/')=true\" --do shot:feedback --do 'tap:[data-testid=next]' --do 'tap:[data-testid=show-answer]' --do 'tap:[data-testid=rate-1]' --do 'expect-visible:[data-testid=requeued]' --do check:fits-width --do check:axe --do check:no-external --do check:console-clean --do shot:requeued"
+  run_val.sh "VAL_DEV_S07D_2.$prof" -- "browse.py --val VAL_DEV_S07D_2 --profiles $prof --do goto:/#/today --do 'expect-visible:[data-testid=item-frame][data-ready=true]' --do 'expect-hidden:[data-testid=answer]' --do 'expect-hidden:[data-testid=rate-3]' --do check:fits-width --do check:touch-targets --do shot:prompt --do 'tap:[data-testid=show-answer]' --do 'expect-text:[data-testid=answer]=En un lugar de la Mancha' --do 'expect-count:[data-testid^=rate-]=4' --do check:touch-targets --do shot:answer --do 'tap:[data-testid=rate-3]' --do 'expect-text:[data-testid=correct-answer]=En un lugar de la Mancha' --do 'expect-visible:[data-testid=source-link]' --do \"eval:document.querySelector('[data-testid=source-link]').getAttribute('href').startsWith('#/source/')=true\" --do shot:feedback --do 'tap:[data-testid=next]' --do 'tap:[data-testid=show-answer]' --do 'tap:[data-testid=rate-1]' --do 'expect-visible:[data-testid=requeued]' --do check:fits-width --do check:no-external --do check:console-clean --do check:axe --do shot:requeued"
 done
 ```
 
-Pass condition: the four commands exit 0, and `$EVIDENCE/VAL_DEV_S07D_2/` has `prompt-`, `answer-`, `feedback-` and `requeued-` screenshots for each of the four profiles (16 files).
+Pass condition: the four commands exit 0, and `$EVIDENCE/VAL_DEV_S07D_2/` has `prompt-`, `answer-`, `feedback-` and `requeued-` screenshots for each of the four profiles (16 files). `check:console-clean` runs before `check:axe`: axe-core 4.14 posts to the sandboxed item frames with the page origin as the target, and WebKit records each such message as a console error.
 
 ```gherkin
 Scenario: VAL_DEV_S07D_3 The ratings of the browser are stored with their grades
@@ -237,10 +237,11 @@ Scenario: VAL_DEV_S07D_6 The Read section shows the unit text with its passages,
 S=$(V s subject); L1=$(V s leaf1)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
 N=$(api get_unit "{\"subject_id\": \"$S\", \"unit_id\": \"$L1\", \"format\": \"passages\"}" | jq '.passages | length')
-run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:read"
+LS=$(for U in $(api get_outline "{\"subject_id\": \"$S\"}" | jq -r '.. | objects | select(.is_leaf == true) | .unit_id'); do echo "$(api get_unit "{\"subject_id\": \"$S\", \"unit_id\": \"$U\", \"format\": \"passages\"}" | jq '[.passages[].text | length] | add // 0') $U"; done | awk '$1 > 0' | sort -n | head -1 | cut -d' ' -f2)
+run_val.sh VAL_DEV_S07D_6 -- "browse.py --val VAL_DEV_S07D_6 --do goto:/#/read/$L1 --do 'expect-visible:[data-testid=read-title]' --do 'expect-count:[data-testid=passage]=$N' --do 'expect-count:[data-testid=passage-locator]=$N' --do 'expect-text:[data-testid=passage]:first-of-type=En un lugar de la Mancha' --do 'expect-text:[data-testid=read-origin]=es-quijote.md' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do goto:/?unit=short#/read/$LS --do 'expect-visible:[data-testid=read-title]' --do 'expect-visible:[data-testid=passage]:first-of-type' --do shot:read"
 ```
 
-Pass condition: exit 0 and four screenshots `read-<profile>.png`.
+Pass condition: exit 0 and four screenshots `read-<profile>.png`. The screenshots show the leaf with the shortest text, because the full page of a long leaf is taller than the screenshot limit of WebKit (32767 pixels) on iPhone 14, or takes WebKit more than the 5 s screenshot timeout.
 
 ```gherkin
 Scenario: VAL_DEV_S07D_7 The Review cards section shows only the cards, one at a time
@@ -284,11 +285,25 @@ Scenario: VAL_DEV_S07D_9 The item route opens one item as a test, grades it and 
 ```bash
 S=$(V s subject); I3=$(V s item3)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
-run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:item-route"
+run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:no-external --do check:console-clean --do check:axe --do shot:item-route"
 run_val.sh VAL_DEV_S07D_9.2 -- "test \"\$(sql $S \"select count(*) from input where item_id = '$I3' and context = 'test'\")\" = '[[4]]'"
 ```
 
-Pass condition: each command exits 0, with four screenshots `item-route-<profile>.png`. Command 2 proves one stored `test` input per profile (four profiles).
+Pass condition: each command exits 0, with four screenshots `item-route-<profile>.png`. `check:console-clean` runs before `check:axe` for the reason that VAL_DEV_S07D_2 gives. Command 2 proves one stored `test` input per profile (four profiles).
+
+```gherkin
+Scenario: VAL_DEV_S07D_10 The review card shows its front first and no face is mirrored
+  # covers: SYS_STUDY_CardSection, SYS_STUDY_PhoneLayout
+  Given the Review cards screen of the design
+  When the learner opens it on each profile, iPhone 14 included, and taps "Show answer"
+  Then the front with the prompt shows first, the back shows after the tap, and neither face is mirrored
+```
+
+```bash
+run_val.sh VAL_DEV_S07D_10 -- "browse.py --val VAL_DEV_S07D_10 --do goto:file://$PWD/docs/design/screens/review.html --do 'expect-visible:.flip-front .flip-show' --do shot:flip-front --do 'click:.flip-front .flip-show' --do wait-ms:1500 --do shot:flip-back"
+```
+
+Pass condition: exit 0 and eight screenshots `flip-front-<profile>.png` and `flip-back-<profile>.png`, `iphone14` included. In each `flip-front` screenshot the prompt and "Show answer" read left to right; in each `flip-back` screenshot the answer and the rating buttons read left to right. `tests/e2e/test_flip_card.py` (run by VAL_DEV_S07D_8) compares the pixels of each face with a flat copy and with a mirrored copy on the same four profiles.
 
 ## 8. Out of scope
 

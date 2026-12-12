@@ -24,21 +24,29 @@ async function readErrors(response) {
   }
 }
 
-async function send(op, body) {
+async function received(sending) {
   try {
-    return await fetch(`${API_PREFIX}${op}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    return await sending;
   } catch {
     announce(false);
     throw new ApiError(0, OFFLINE_ERRORS);
   }
 }
 
-export async function call(op, body) {
-  const response = await send(op, body);
+function send(op, body) {
+  return fetch(`${API_PREFIX}${op}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function call(op, body) {
+  return readCall(send(op, body));
+}
+
+export async function readCall(sending) {
+  const response = await received(sending);
   announce(true);
   if (response.status !== 200) {
     throw new ApiError(response.status, await readErrors(response));
