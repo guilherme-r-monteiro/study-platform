@@ -10,6 +10,8 @@ CREATE TABLE item_flag (
 
 CREATE INDEX item_flag_item ON item_flag (item_id, handled_at);
 
+ALTER TABLE prepared_session ADD COLUMN pretest_json TEXT NOT NULL DEFAULT '[]';
+
 PRAGMA defer_foreign_keys = ON;
 
 CREATE TEMP TABLE input_saved AS SELECT * FROM input;

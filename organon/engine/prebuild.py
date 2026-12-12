@@ -180,20 +180,21 @@ def _entry_json(entry: SessionEntry) -> dict[str, JsonValue]:
     }
 
 
-def prepared_entries(items_json: str) -> PreparedEntries:
-    stored = json.loads(items_json)
-    if isinstance(stored, list):
-        stored = {"items": stored, "pretest": []}
-    return PreparedEntries.model_validate(stored)
+def prepared_entries(row: sqlite3.Row) -> PreparedEntries:
+    return PreparedEntries(
+        items=[QueueEntry.model_validate(entry) for entry in json.loads(row["items_json"])],
+        pretest=[QueueEntry.model_validate(entry) for entry in json.loads(row["pretest_json"])],
+    )
 
 
 def _store_prepared(
-    conn: sqlite3.Connection, path_id: str, day: date, device: Device, items_json: str
+    conn: sqlite3.Connection, path_id: str, day: date, device: Device, items_json: str, pretest_json: str
 ) -> str:
     conn.execute(
-        "INSERT INTO prepared_session (id, path_id, day, device, built_at, items_json, state)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path_id, day, device) DO UPDATE SET"
-        " built_at = excluded.built_at, items_json = excluded.items_json, state = excluded.state"
+        "INSERT INTO prepared_session (id, path_id, day, device, built_at, items_json, pretest_json, state)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path_id, day, device) DO UPDATE SET"
+        " built_at = excluded.built_at, items_json = excluded.items_json,"
+        " pretest_json = excluded.pretest_json, state = excluded.state"
         " WHERE prepared_session.state <> ?",
         (
             PREPARED_ID_PREFIX + secrets.token_hex(ID_BYTES),
@@ -202,6 +203,7 @@ def _store_prepared(
             device,
             clock.now().isoformat(),
             items_json,
+            pretest_json,
             PreparedState.READY,
             PreparedState.STARTED,
         ),
@@ -240,14 +242,10 @@ def build_prepared(
         load_study_params(conn).new_items_per_day,
         services,
     )
-    items_json = json.dumps(
-        {
-            "items": [_entry_json(entry) for entry in entries],
-            "pretest": [_entry_json(entry) for entry in _pretest(conn, path_id, candidates, device, services)],
-        },
-        ensure_ascii=False,
-    )
-    return _store_prepared(conn, path_id, day, device, items_json)
+    items_json = json.dumps([_entry_json(entry) for entry in entries], ensure_ascii=False)
+    pretest = _pretest(conn, path_id, candidates, device, services)
+    pretest_json = json.dumps([_entry_json(entry) for entry in pretest], ensure_ascii=False)
+    return _store_prepared(conn, path_id, day, device, items_json, pretest_json)
 
 
 def prebuild_days(

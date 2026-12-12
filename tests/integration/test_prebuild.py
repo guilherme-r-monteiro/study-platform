@@ -30,7 +30,7 @@ def test_prepared_sessions_in_path_order(client: TestClient, test_settings: Sett
                  "SELECT device, state, day, items_json FROM prepared_session ORDER BY device")
     assert [row[:3] for row in rows] == [("computer", "ready", "2026-12-07"), ("phone", "ready", "2026-12-07")]
     for row in rows:
-        assert [entry["unit_id"] for entry in json.loads(row[3])["items"]] == [seeded.leaves[0]] * 4 + [seeded.leaves[1]]
+        assert [entry["unit_id"] for entry in json.loads(row[3])] == [seeded.leaves[0]] * 4 + [seeded.leaves[1]]
 
 
 def test_add_items_triggers_prebuild(client: TestClient, test_settings: Settings) -> None:

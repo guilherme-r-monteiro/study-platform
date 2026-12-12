@@ -232,9 +232,9 @@ def _queue_items(
 
 def _pretest_of(conn: sqlite3.Connection, session: sqlite3.Row) -> list[QueueEntry]:
     prepared = conn.execute(
-        "SELECT items_json FROM prepared_session WHERE id = ?", (session["prepared_id"],)
+        "SELECT * FROM prepared_session WHERE id = ?", (session["prepared_id"],)
     ).fetchone()
-    return prepared_entries(prepared["items_json"]).pretest if prepared else []
+    return prepared_entries(prepared).pretest if prepared else []
 
 
 def _session_out(
@@ -298,7 +298,7 @@ def _insert_session(
 def _start_prepared(
     conn: sqlite3.Connection, prepared: sqlite3.Row, device: Device
 ) -> sqlite3.Row:
-    queue = prepared_entries(prepared["items_json"]).items
+    queue = prepared_entries(prepared).items
     conn.execute(
         "UPDATE prepared_session SET state = ? WHERE id = ?",
         (PreparedState.STARTED, prepared["id"]),

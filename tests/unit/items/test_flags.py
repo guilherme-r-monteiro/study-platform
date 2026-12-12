@@ -27,10 +27,10 @@ def _prepared_ids(client: TestClient, settings: Settings, subject_id: str) -> tu
     call(client, "_test/prebuild", {"subject_id": subject_id, "path_id": SEEDED_PATH})
     conn = open_subject(settings.home, subject_id)
     try:
-        row: Any = conn.execute("SELECT items_json FROM prepared_session WHERE device = 'computer'").fetchone()
+        row: Any = conn.execute("SELECT * FROM prepared_session WHERE device = 'computer'").fetchone()
     finally:
         conn.close()
-    entries = prepared_entries(row["items_json"])
+    entries = prepared_entries(row)
     return [e.item_id for e in entries.items], [e.item_id for e in entries.pretest]
 
 
