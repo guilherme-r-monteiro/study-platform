@@ -9,6 +9,7 @@ from organon.api.registry import OpContext
 from organon.engine import params, scheduler
 from organon.engine.param_fit import FitReason
 from organon.jobs import param_jobs
+from organon.jobs.runner import queue_job
 from organon.settings import Settings
 from organon.store.db import open_subject
 from tests.integration.corpus_api import call
@@ -43,7 +44,6 @@ def test_job_submitted_when_due(client: TestClient, test_settings: Settings) -> 
     add_reviews(conn, seeded.item_ids, MIN_REVIEWS)
     job_id = param_jobs.check_subject(test_settings, runner, seeded.subject_id, NOW)
     assert job_id is not None
-    assert param_jobs.check_subject(test_settings, runner, seeded.subject_id, NOW) is None
     assert runner.wait(job_id, timeout_s=30).state == "done"
     store_fit(conn, NOW - timedelta(days=10), list(fsrs.Scheduler().parameters))
     assert param_jobs.check_subject(test_settings, runner, seeded.subject_id, NOW) is None
@@ -51,6 +51,15 @@ def test_job_submitted_when_due(client: TestClient, test_settings: Settings) -> 
     conn.execute("DELETE FROM fsrs_params")
     store_fit(conn, NOW - timedelta(days=40), list(fsrs.Scheduler().parameters))
     assert param_jobs.check_subject(test_settings, runner, seeded.subject_id, NOW) is not None
+
+
+def test_no_second_job_while_one_is_queued(client: TestClient, test_settings: Settings) -> None:
+    seeded = seed_path_items(client)
+    conn = open_subject(test_settings.home, seeded.subject_id)
+    add_reviews(conn, seeded.item_ids, MIN_REVIEWS)
+    queue_job(conn, FIT_PARAMS, {})
+    conn.commit()
+    assert param_jobs.check_subject(test_settings, context_of(client).runner, seeded.subject_id, NOW) is None
 
 
 def test_job_not_submitted_below_the_minimum(client: TestClient, test_settings: Settings) -> None:
