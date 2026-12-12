@@ -86,3 +86,18 @@ def test_limit_comment_sets_profiles_for_the_next_block_only(kit_dir, tmp_path):
     first, second = script.index("VAL_DEV_B_1"), script.index("VAL_DEV_B_2")
     assert script.index("export VAL_PROFILES=iphone14") < first
     assert script.index("unset VAL_PROFILES", script.index("export VAL_PROFILES=iphone14")) < second
+
+
+def test_setup_runs_every_command_but_skips_each_check(kit_dir, kit_env, evidence, tmp_path):
+    folder = make_steps(tmp_path)
+    (folder / "C-mixed.md").write_text(
+        "# C\n\n## 7. VALs\n\n```bash\necho seed > \"$WORK/seed.txt\"\n"
+        "run_val.sh VAL_DEV_C_1 -- \"echo check > $WORK/check.txt\"\n```\n"
+    )
+
+    script = extract(kit_dir, folder, "C", "--setup")
+    subprocess.run(["bash", "-c", script], env=kit_env, check=True)
+
+    assert (tmp_path / "seed.txt").read_text() == "seed\n"
+    assert not (tmp_path / "check.txt").exists()
+    assert not (evidence / "results.jsonl").exists()

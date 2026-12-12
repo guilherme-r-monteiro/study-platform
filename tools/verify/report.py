@@ -103,6 +103,7 @@ def render(evidence: Path) -> str:
 | Field | Value |
 |---|---|
 | Step | {step} |
+| Scope | {os.environ.get('SCOPE', 'full')} |
 | Branch | {os.environ.get('BRANCH', '')} |
 | Commit | {commit} |
 | Date | {datetime.now().astimezone().isoformat(timespec='seconds')} |

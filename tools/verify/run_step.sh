@@ -2,12 +2,14 @@
 set -uo pipefail
 
 usage() {
-  echo "usage: run_step.sh <STEP>" >&2
+  echo "usage: run_step.sh <STEP>, with SCOPE=full (default) or SCOPE=step" >&2
   exit 2
 }
 
 [ "$#" -eq 1 ] || usage
 step=$1
+scope=${SCOPE:-full}
+case $scope in full | step) ;; *) usage ;; esac
 for variable in EVIDENCE WORK; do
   if [ -z "${!variable:-}" ]; then
     echo "run_step.sh: $variable is not set" >&2
@@ -15,7 +17,7 @@ for variable in EVIDENCE WORK; do
   fi
 done
 kit=$(cd "$(dirname "$0")" && pwd)
-export STEP=$step
+export STEP=$step SCOPE=$scope
 mkdir -p "$WORK/vals"
 
 check_protected_files() {
@@ -24,15 +26,20 @@ check_protected_files() {
   "$kit/run_val.sh" VAL_DEV_PROTECTED -- "git diff --quiet origin/main...HEAD -- tools/verify tests/fixtures/corpus"
 }
 
+script_mode() {
+  if [ "$scope" = step ] && [ "$1" != "$step" ]; then echo --setup; else echo --script; fi
+}
+
 run_step_vals() {
-  local id=$1
-  python "$kit/extract_vals.py" "$id" --script > "$WORK/vals/$id.sh" || return 1
+  local id=$1 mode
+  mode=$(script_mode "$id")
+  python "$kit/extract_vals.py" "$id" "$mode" > "$WORK/vals/$id.sh" || return 1
   bash "$WORK/vals/$id.sh"
 }
 
 order=$(python "$kit/extract_vals.py" "$step" --order) || exit 1
 for id in $order; do
-  echo "== VALs of $id"
+  echo "== $(script_mode "$id") of $id ($scope scope)"
   run_step_vals "$id" || echo "run_step.sh: VAL script of $id ended with an error"
 done
 check_protected_files

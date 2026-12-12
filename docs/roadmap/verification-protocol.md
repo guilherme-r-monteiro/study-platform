@@ -10,7 +10,7 @@ The verifier is not the implementer. It can be a low-budget agent. It needs no j
 1. **Trust no claim.** Do not read the notes, the PR text, the commit messages or the test names of the implementer as proof. Only the output of the commands in this protocol and in the step file is proof.
 2. **Start from a clean clone.** Clone the repository into a new empty folder. Check out the head commit of the step branch. Do not reuse a virtual environment, a data home or a browser profile from an earlier run.
 3. **Run every VAL of the step.** Run the VALs of the step file in their order.
-4. **Run the regression set.** Then run every VAL of every step that the new step depends on, directly or through other steps, from their step files on the same commit. Section 6 gives the exception for VALs with a stated limit.
+4. **Run the regression set.** Then run every VAL of every step that the new step depends on, directly or through other steps, from their step files on the same commit. Section 6 gives the exception for VALs with a stated limit. The verifier runs this regression set once per step, before the merge, with `scope=full`; a red regression VAL blocks the merge.
 5. **Record the evidence.** Keep the command output, the exit code and the screenshots of each VAL in the evidence folder (section 4).
 6. **Fail on any red VAL.** One failed VAL fails the step. A VAL that cannot run (a missing tool, a crash of the setup) is a failed VAL, not a skipped VAL.
 7. **Change nothing.** Do not edit the code, the tests or the fixtures to make a VAL pass. Report the failure.
@@ -58,12 +58,21 @@ Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setu
 
 ### 3.1 Run the verification on GitHub Actions
 
-The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 120 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control. Do not run it on a no-service computer.
+The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 240 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control.
+
+The input `scope` sets how much of the dependency steps runs. A `run_val.sh` call is a check; every other command of a section 7 bash block is setup.
+
+| Scope | Dependency steps | Who uses it |
+|---|---|---|
+| `step` | Setup only; every `run_val.sh` call is skipped | The builder, on each CI run. This is the default, and the scope of each pull request run |
+| `full` | Every command, checks included (rule 4) | The independent verifier, once per step before the merge |
+
+`run_step.sh` reads the scope from `SCOPE` and defaults to `full`. A step VAL that needs data from a check of an earlier step fails in `step` scope: move that data into a setup command of the earlier step. Do not run it on a no-service computer.
 
 Start the run, wait for it and download the evidence:
 
 ```bash
-gh workflow run verify.yml --repo guilherme-r-monteiro/study-platform -f step=<STEP> -f ref=<sha or branch>
+gh workflow run verify.yml --repo guilherme-r-monteiro/study-platform -f step=<STEP> -f ref=<sha or branch> -f scope=full
 sleep 5
 run_id=$(gh run list --repo guilherme-r-monteiro/study-platform --workflow verify.yml --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run watch "$run_id" --repo guilherme-r-monteiro/study-platform --exit-status
@@ -72,7 +81,7 @@ gh run download "$run_id" --repo guilherme-r-monteiro/study-platform --name "ver
 
 Read the raw artifact: `report.md`, the folders `<VAL id>/` with `cmd.txt`, `out.txt` and `exit.txt`, the screenshots, `server.log`. Do not read the notes of the builder. A run that ends red, or a step of the run that cannot start, fails the step.
 
-A pull request also starts the workflow. It verifies the step in the branch name `fm/organon-<step>`; for any other branch it verifies F0 only. The VAL commands come from the step files (`tools/verify/extract_vals.py`): a `limit: chromium-only` or `limit: webkit-only` line before a block sets `VAL_PROFILES` for that block. A `limit: step-local` command is not skipped in the regression set; the step file text says how to handle it.
+A pull request also starts the workflow, in `step` scope. It verifies the step in the branch name `fm/organon-<step>`; for any other branch it verifies F0 only. The VAL commands come from the step files (`tools/verify/extract_vals.py`): a `limit: chromium-only` or `limit: webkit-only` line before a block sets `VAL_PROFILES` for that block. A `limit: step-local` command is not skipped in the regression set; the step file text says how to handle it.
 
 ## 4. The verification kit
 
@@ -226,7 +235,7 @@ The verifier attaches `report.md` and a zip of the evidence folder to the PR as 
 
 | Case | Rule |
 |---|---|
-| Normal | Run the VALs of every earlier step in the dependency closure of the step |
+| Normal | Run the VALs of every earlier step in the dependency closure of the step (`scope=full`) |
 | VAL that needs a model download | Run it. The models are in `$ORGANON_HOME/models` after `organon setup` |
 | VAL marked `limit: chromium-only` | Run it on the Chromium profiles only; this is not a skip |
 | VAL marked `limit: webkit-only` | Run it on the `iphone14` profile only. The Playwright build of Chromium has no AAC or H.264 decoder, and the fixture media use these codecs; this is not a skip |

@@ -24,7 +24,20 @@ Set `EVIDENCE` (evidence folder), `WORK` (scratch folder), `STEP`, `BRANCH` and 
 | `serve.sh start` or `stop` | Starts `$SERVE_CMD` (default `organon serve --port $ORGANON_PORT`) in the background and waits up to 60 s for status 200 at `$HEALTH_URL` (default `http://127.0.0.1:$ORGANON_PORT/api/v1/health`). Log: `$EVIDENCE/server.log`. Process id: `$WORK/server.pid` |
 | `apiseq.py <plan.json> [--vars file]` | Runs the API calls of a plan. `--vars` defaults to `$EVIDENCE/vars.json`; saved variables are merged into it. Exit 0 pass, 1 failed step (output names `steps[i]`), 2 bad plan |
 | `browse.py --val <id> [--profiles list] [--fake-mic wav] --do <action> ...` | Runs browser actions on the profiles `desktop`, `phone360`, `pixel7`, `iphone14`. Writes `$EVIDENCE/<id>/browse.json` and screenshots. Exit 0 only when every action passes on every profile |
+| `run_step.sh <STEP>` | Runs the VALs of the step and of its dependency steps in dependency order, then the protected-file check and `report.py`. `SCOPE` sets the scope (see below) |
+| `extract_vals.py <STEP> --order`, `--script` or `--setup` | Prints the dependency order, the bash blocks of section 7 of the step file as a script, or the same script with every `run_val.sh` call skipped |
 | `report.py > $EVIDENCE/report.md` | Writes the verification report from `results.jsonl`. The result is FAIL when any command failed, or when no command ran |
+
+## Scope of a run
+
+The rule: a `run_val.sh` call is a check; every other command of a section 7 bash block is setup.
+
+| `SCOPE` | Dependency steps | The step itself | Who uses it |
+|---|---|---|---|
+| `full` (default of `run_step.sh`) | Every command, checks included (regression set) | Every command | The independent verifier, once per step before the merge |
+| `step` (default of `verify.yml`) | Setup only: each `run_val.sh` call returns 0 without running its command | Every command | The builder, on each CI run |
+
+A dependency check does not run in `step` scope, so data that only a check creates does not exist. Create that data in a setup command of the step that needs it.
 
 ## Behavior to know
 
