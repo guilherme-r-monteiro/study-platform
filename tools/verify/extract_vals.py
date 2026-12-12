@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 DEFAULT_STEPS_DIR = Path("docs/roadmap/steps")
-SKIP_CHECKS = "run_val.sh() { return 0; }"
+SKIP_SLOW_CHECKS = """run_val.sh() { case "$*" in *'-m pytest '* | *'browse.py --'*) return 0 ;; esac; command run_val.sh "$@"; }"""
 STEP_ID = re.compile(r"\b(?:F0|D0|S\d{2}[A-Z])\b")
 FENCE = re.compile(r"^```(\w*)\s*$")
 LIMIT = re.compile(r"limit:\s*(chromium-only|webkit-only)")
@@ -66,8 +66,8 @@ def val_blocks(steps_dir: Path, step: str) -> list[tuple[str, str]]:
     return blocks
 
 
-def script_text(steps_dir: Path, step: str, setup_only: bool = False) -> str:
-    parts = [f"# VALs of {step}"] + ([SKIP_CHECKS] if setup_only else [])
+def script_text(steps_dir: Path, step: str, skip_slow: bool = False) -> str:
+    parts = [f"# VALs of {step}"] + ([SKIP_SLOW_CHECKS] if skip_slow else [])
     for limit, body in val_blocks(steps_dir, step):
         parts.append(f"export VAL_PROFILES={limit}" if limit else "unset VAL_PROFILES")
         parts.append(body)
@@ -81,12 +81,12 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--order", action="store_true", help="print the steps to run: regression first, the step last")
     mode.add_argument("--script", action="store_true", help="print the VAL commands of the step as a shell script")
-    mode.add_argument("--setup", action="store_true", help="print the script with every run_val.sh call skipped")
+    mode.add_argument("--skip-slow", action="store_true", help="print the script with each run_val.sh call that runs pytest or browse.py skipped")
     arguments = parser.parse_args()
     if arguments.order:
         print("\n".join(dependency_order(arguments.steps_dir, arguments.step)))
     else:
-        sys.stdout.write(script_text(arguments.steps_dir, arguments.step, arguments.setup))
+        sys.stdout.write(script_text(arguments.steps_dir, arguments.step, arguments.skip_slow))
     return 0
 
 

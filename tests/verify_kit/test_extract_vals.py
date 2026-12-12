@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -88,16 +89,20 @@ def test_limit_comment_sets_profiles_for_the_next_block_only(kit_dir, tmp_path):
     assert script.index("unset VAL_PROFILES", script.index("export VAL_PROFILES=iphone14")) < second
 
 
-def test_setup_runs_every_command_but_skips_each_check(kit_dir, kit_env, evidence, tmp_path):
+def test_skip_slow_runs_every_command_but_pytest_and_browser_checks(kit_dir, kit_env, evidence, tmp_path):
     folder = make_steps(tmp_path)
     (folder / "C-mixed.md").write_text(
         "# C\n\n## 7. VALs\n\n```bash\necho seed > \"$WORK/seed.txt\"\n"
-        "run_val.sh VAL_DEV_C_1 -- \"echo check > $WORK/check.txt\"\n```\n"
+        "run_val.sh VAL_DEV_C_1 -- \"echo api > $WORK/api.txt\"\n"
+        "run_val.sh VAL_DEV_C_2 -- \"python -m pytest -q x; echo t > $WORK/pytest.txt\"\n"
+        "run_val.sh VAL_DEV_C_3 -- \"browse.py --val x; echo b > $WORK/browse.txt\"\n```\n"
     )
 
-    script = extract(kit_dir, folder, "C", "--setup")
+    script = extract(kit_dir, folder, "C", "--skip-slow")
     subprocess.run(["bash", "-c", script], env=kit_env, check=True)
 
     assert (tmp_path / "seed.txt").read_text() == "seed\n"
-    assert not (tmp_path / "check.txt").exists()
-    assert not (evidence / "results.jsonl").exists()
+    assert (tmp_path / "api.txt").read_text() == "api\n"
+    assert not (tmp_path / "pytest.txt").exists()
+    assert not (tmp_path / "browse.txt").exists()
+    assert [json.loads(line)["val"] for line in (evidence / "results.jsonl").read_text().splitlines()] == ["VAL_DEV_C_1"]
