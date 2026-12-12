@@ -133,6 +133,45 @@ tests/e2e/test_item_media_view.py
 
 Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S14C`, `serve.sh start`, then SEED_SUBJECT, SEED_CORPUS and SEED_PATH of [protocol §7.3](../verification-protocol.md#73-seeds). Then:
 
+Step file correction: the runner reads only `bash` blocks, so the setup below is now in blocks.
+
+```bash
+serve.sh start
+cat > "$WORK/SEED_SUBJECT.json" <<'JSON'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}
+]}
+JSON
+cat > "$WORK/SEED_CORPUS.json" <<'JSON'
+{"steps": [
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300},
+  {"op": "get_outline", "body": {"subject_id": "${subject}", "source_id": "${source}"}, "expect": "[.. | objects | select(.is_leaf == true)] | length >= 3",
+   "save": {"leaf1": "[.. | objects | select(.is_leaf == true)][0].unit_id", "leaf2": "[.. | objects | select(.is_leaf == true)][1].unit_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "format": "passages"}, "save": {"p2": ".passages[0].passage_id", "q2": ".passages[0].text[0:30]"}}
+]}
+JSON
+cat > "$WORK/SEED_PATH.json" <<'JSON'
+{"steps": [
+  {"op": "put_path", "body": {"subject_id": "${subject}", "document": {
+    "schema_version": 1, "id": "spanish-travel", "title": "Spanish", "goal": "travel",
+    "time_target": {"valid_from": "2026-12-01", "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}},
+    "units": ["${leaf1}", "${leaf2}"]}}, "save": {"path": ".path_id"}},
+  {"op": "set_active_path", "body": {"subject_id": "${subject}", "path_id": "${path}"}}
+]}
+JSON
+run_val.sh VAL_DEV_S14C_0.1 -- "apiseq.py $WORK/SEED_SUBJECT.json --vars $EVIDENCE/vars.json"
+run_val.sh VAL_DEV_S14C_0.2 -- "apiseq.py $WORK/SEED_CORPUS.json --vars $EVIDENCE/vars.json"
+run_val.sh VAL_DEV_S14C_0.3 -- "apiseq.py $WORK/SEED_PATH.json --vars $EVIDENCE/vars.json"
+submit() { # $1 item var, $2 content JSON, $3 save name
+  local S=$(jq -r .subject $EVIDENCE/vars.json) SID=$(jq -r .session $EVIDENCE/vars.json) I=$(jq -r ".$1" $EVIDENCE/vars.json)
+  local CTX=$(curl -sf -X POST -H 'content-type: application/json' -d "{\"subject_id\":\"$S\",\"session_id\":\"$SID\"}" http://127.0.0.1:$ORGANON_PORT/api/v1/get_session | jq -r --arg i "$I" '[.items[] | select(.item_id == $i)][0].context // "review"')
+  curl -sf -X POST -H 'content-type: application/json' -d "{\"subject_id\":\"$S\",\"session_id\":\"$SID\",\"item_id\":\"$I\",\"context\":\"$CTX\",\"content\":$2,\"started_at\":\"2026-12-07T08:01:00-03:00\",\"seconds\":12}" http://127.0.0.1:$ORGANON_PORT/api/v1/submit_input > "$EVIDENCE/$3.json"
+}
+export -f submit
+```
+
 ```bash
 cat > "$WORK/s14c-seed.json" <<JSON
 {"steps": [
@@ -166,7 +205,7 @@ curl -sf -X POST -H 'content-type: application/json' -d @"$WORK/path-v2.json" ht
 
 The `add_source` calls of `drawing.png` and `box.glb` end with a failed ingest job (no ingestor reads them). The raw files stay, as S03A keeps the raw file before the ingest. The audio source needs the `media` ingestor of S04A and the models of `organon setup`.
 
-Helper (same as in S14B): `submit <item var> <content JSON> <name>` posts `submit_input` with the session context of the item and saves the response to `$EVIDENCE/<name>.json`. Copy its definition from [S14B §7](S14B-structured-items.md#7-vals), with its `export -f submit` line.
+Helper (same as in S14B): `submit <item var> <content JSON> <name>` posts `submit_input` with the session context of the item and saves the response to `$EVIDENCE/<name>.json`. The setup block above defines it, copied from [S14B §7](S14B-structured-items.md#7-vals) with its `export -f submit` line.
 
 ```gherkin
 Scenario: VAL_DEV_S14C_1 Each review of a template shows new values and keeps one FSRS state
