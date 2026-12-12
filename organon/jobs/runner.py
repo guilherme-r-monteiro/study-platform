@@ -126,6 +126,11 @@ class JobRunner:
             record = self.get(job_id)
         return record
 
+    def settle(self, subject_id: str, job_ids: list[str], timeout_s: float = IDLE_TIMEOUT_S) -> list[JobRecord]:
+        for job_id in job_ids:
+            self._run(subject_id, job_id)
+        return [self.wait(job_id, timeout_s) for job_id in job_ids]
+
     def run_all_queued(self, timeout_s: float = IDLE_TIMEOUT_S) -> int:
         ran = 0
         deadline = time.monotonic() + timeout_s

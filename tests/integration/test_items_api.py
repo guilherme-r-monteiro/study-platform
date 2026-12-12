@@ -82,7 +82,8 @@ def test_narration_stored_with_item_and_unit(client: TestClient, test_settings: 
     key = {"subject_id": subject_id, "item_id": item_ids[0]}
     first = call(client, "put_narration", key | {"text": "uno"})
     second = call(client, "put_narration", key | {"text": "dos"})
-    assert first == second and first["job_id"] is None
+    assert first["narration_id"] == second["narration_id"]
+    assert first["job_id"] is not None and first["speech_key"] != second["speech_key"]
     call(client, "put_narration", {"subject_id": subject_id, "unit_id": units[1], "text": "tres"})
     joined = _rows(
         test_settings,

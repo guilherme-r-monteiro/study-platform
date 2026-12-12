@@ -43,3 +43,8 @@ def fake_embed(texts: list[str], kind: EmbedKind) -> list[np.ndarray]:
 @pytest.fixture(autouse=True)
 def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embedding, "embed", fake_embed)
+
+
+@pytest.fixture(autouse=True)
+def fake_speech_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ORGANON_SPEECH_ENGINE", "fake")

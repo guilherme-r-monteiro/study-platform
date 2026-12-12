@@ -36,6 +36,7 @@ from organon.plugins.workers import close_pool
 from organon.ops.testing import install_test_harness
 from organon.plugins.files import TestPluginFolders
 from organon.settings import Settings
+from organon.speech.jobs import SPEECH_JOB, speech_job
 
 API_PREFIX = "/api/v1"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "web" / "static"
@@ -75,7 +76,8 @@ def create_app(settings: Settings) -> FastAPI:
     runner = JobRunner(settings)
     runner.register(ADD_SOURCE_JOB, partial(ingest_then_index, runner, partial(add_source_job, settings)))
     runner.register(INGEST_JOB, partial(ingest_then_index, runner, partial(ingest_job, settings)))
-    runner.register(PREBUILD_JOB, partial(prebuild_job, settings))
+    runner.register(PREBUILD_JOB, partial(prebuild_job, settings, runner))
+    runner.register(SPEECH_JOB, partial(speech_job, settings))
     prebuild_timer = PrebuildTimer(settings, runner)
     runner.register(INDEX_JOB, partial(index_job, settings))
     runner.register(FIT_PARAMS_JOB, fit_params_job)

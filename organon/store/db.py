@@ -29,3 +29,8 @@ def connect(path: Path) -> sqlite3.Connection:
 
 def open_subject(home: Path, subject_id: str) -> sqlite3.Connection:
     return connect(database_path(home, subject_id))
+
+
+def subject_id_of(conn: sqlite3.Connection) -> str:
+    file = conn.execute("PRAGMA database_list").fetchone()["file"]
+    return Path(file).parent.name

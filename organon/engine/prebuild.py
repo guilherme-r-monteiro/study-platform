@@ -27,6 +27,7 @@ from organon.jobs.runner import JobRunner, ProgressReporter, queue_job
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 from organon.plugins.services import available_services
 from organon.settings import Settings
+from organon.speech.ahead import make_speech_ready
 from organon.store.paths import path_database
 from organon.store.registry_file import RegistryFile
 
@@ -260,12 +261,13 @@ def prebuild_days(
 
 
 def prebuild_job(
-    settings: Settings, conn: sqlite3.Connection, args: Any, progress: ProgressReporter
+    settings: Settings, runner: JobRunner, conn: sqlite3.Connection, args: Any, progress: ProgressReporter
 ) -> JsonValue:
     wanted = PrebuildArgs.model_validate(args)
     conn.execute("BEGIN IMMEDIATE")
     prepared_ids = prebuild_days(conn, wanted.path_id, wanted.days, settings.home)
     conn.commit()
+    make_speech_ready(conn, runner, prepared_ids)
     return PrebuildResult(prepared_ids=prepared_ids).model_dump()
 
 
