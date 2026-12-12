@@ -60,14 +60,14 @@ Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setu
 
 The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 240 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control.
 
-The input `scope` sets how much of the dependency steps runs.
+The workflow runs one job per verified step, in parallel, then a `verify` job that merges the evidence (`merge_evidence.sh`) and writes the report. Each step job runs `run_step.sh <id>` with `SCOPE=step`: the setup of the dependency steps, then every VAL of the step. Setup mode runs every command of a dependency step, except that a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. The other `run_val.sh` calls run without a record, so they do not count. In each job, an identical pytest command runs once (`pytest_cache.sh`), starts at the beginning of the job, and gives its result to each VAL that uses it.
 
-| Scope | Dependency steps | Who uses it |
+| Input `scope` | Jobs | Who uses it |
 |---|---|---|
-| `step` | Setup mode: every command runs, except that a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. The other `run_val.sh` calls run without a record, so they do not count | The builder, on each CI run. This is the default, and the scope of each pull request run |
-| `full` | Every VAL, recorded (rule 4) | The independent verifier, once per step before the merge |
+| `step` | The step | The builder, through the pull request run. This is the default, and the scope of each pull request run |
+| `full` | The step and each dependency step (rule 4) | The independent verifier, once per step before the merge |
 
-`run_step.sh` reads the scope from `SCOPE` and defaults to `full`. A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope: create that data in a command of the earlier step that is not a pytest or browser check.
+Each push to a pull request starts a `step` run. The builder reads that run and does not start its own run. `run_step.sh` on a host that you control reads `SCOPE` and defaults to `full`, which runs the step and the regression set in one process. A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope: create that data in a command of the earlier step that is not a pytest or browser check.
 
 Start the run, wait for it and download the evidence:
 
