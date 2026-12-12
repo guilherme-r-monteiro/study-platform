@@ -7,13 +7,14 @@ from typing import Literal
 Device = Literal["phone", "computer"]
 GroupKind = Literal["confusable", "skill"]
 MemberKind = Literal["unit", "item"]
-EntryContext = Literal["review"]
+EntryContext = Literal["review", "pretest"]
 
 DEVICE_CAPABILITIES: dict[Device, frozenset[str]] = {
     "computer": frozenset({"microphone", "camera", "midi", "keyboard", "wide-screen"}),
     "phone": frozenset({"microphone", "camera"}),
 }
 REVIEW_CONTEXT: EntryContext = "review"
+PRETEST_CONTEXT: EntryContext = "pretest"
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,10 @@ def build_session(
     for group in groups:
         entries = _interleave(entries, group)
     return entries
+
+
+def runnable_item_ids(candidates: Iterable[Candidate], device: Device, services: frozenset[str]) -> frozenset[str]:
+    return frozenset(c.item_id for c in candidates if _can_run(c, device, services))
 
 
 def _can_run(candidate: Candidate, device: Device, services: frozenset[str]) -> bool:

@@ -62,6 +62,9 @@ class ErrorCode(StrEnum):
     MODEL_NOT_INSTALLED = "model_not_installed"
     UNREADABLE_FILE = "unreadable_file"
     EXTRA_NOT_INSTALLED = "extra_not_installed"
+    CONFIDENCE_REQUIRED = "confidence_required"
+    UNKNOWN_FLAG = "unknown_flag"
+    FLAG_ALREADY_HANDLED = "flag_already_handled"
 
 
 @dataclass(frozen=True)

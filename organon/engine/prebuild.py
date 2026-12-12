@@ -12,13 +12,17 @@ from pydantic import BaseModel, JsonValue
 
 from organon import clock
 from organon.engine import params, scheduler
+from organon.engine.pretest import new_units, pretest_entries
 from organon.engine.session_builder import (
     Candidate,
     Device,
     Group,
     SessionEntry,
     build_session,
+    runnable_item_ids,
 )
+from organon.engine.session_queue import QueueEntry
+from organon.items.flag_filter import not_flagged
 from organon.jobs.runner import JobRunner, ProgressReporter, queue_job
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 from organon.plugins.services import available_services
@@ -50,6 +54,11 @@ class StudyParams(BaseModel):
     new_items_per_day: int = 20
     relearn_new: int = 3
     relearn_review: int = 1
+
+
+class PreparedEntries(BaseModel):
+    items: list[QueueEntry]
+    pretest: list[QueueEntry]
 
 
 class PrebuildArgs(BaseModel):
@@ -100,7 +109,7 @@ def _candidate_rows(conn: sqlite3.Connection, path_id: str) -> list[sqlite3.Row]
         " FROM item i JOIN path p ON p.id = i.path_id"
         " JOIN path_unit pu ON pu.path_id = p.id AND pu.version = p.current_version AND pu.unit_id = i.unit_id"
         " LEFT JOIN item_schedule s ON s.item_id = i.id"
-        " WHERE i.path_id = ? AND i.status = 'active' ORDER BY i.rowid",
+        " WHERE i.path_id = ? AND i.status = 'active' AND " + not_flagged("i.id") + " ORDER BY i.rowid",
         (path_id,),
     ).fetchall()
 
@@ -171,6 +180,13 @@ def _entry_json(entry: SessionEntry) -> dict[str, JsonValue]:
     }
 
 
+def prepared_entries(items_json: str) -> PreparedEntries:
+    stored = json.loads(items_json)
+    if isinstance(stored, list):
+        stored = {"items": stored, "pretest": []}
+    return PreparedEntries.model_validate(stored)
+
+
 def _store_prepared(
     conn: sqlite3.Connection, path_id: str, day: date, device: Device, items_json: str
 ) -> str:
@@ -197,6 +213,15 @@ def _store_prepared(
     return row["id"]
 
 
+def _pretest(
+    conn: sqlite3.Connection, path_id: str, candidates: list[Candidate], device: Device, services: frozenset[str]
+) -> list[SessionEntry]:
+    runnable = runnable_item_ids(candidates, device, services)
+    return [
+        entry for entry in pretest_entries(conn, path_id, new_units(conn, path_id)) if entry.item_id in runnable
+    ]
+
+
 def build_prepared(
     conn: sqlite3.Connection,
     path_id: str,
@@ -206,8 +231,9 @@ def build_prepared(
     services: frozenset[str],
 ) -> str:
     day_end = day_end_of(day)
+    candidates = load_candidates(conn, path_id, home, day_end)
     entries = build_session(
-        load_candidates(conn, path_id, home, day_end),
+        candidates,
         device,
         load_groups(conn, path_id),
         day_end,
@@ -215,7 +241,11 @@ def build_prepared(
         services,
     )
     items_json = json.dumps(
-        [_entry_json(entry) for entry in entries], ensure_ascii=False
+        {
+            "items": [_entry_json(entry) for entry in entries],
+            "pretest": [_entry_json(entry) for entry in _pretest(conn, path_id, candidates, device, services)],
+        },
+        ensure_ascii=False,
     )
     return _store_prepared(conn, path_id, day, device, items_json)
 
