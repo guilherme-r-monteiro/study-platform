@@ -19,6 +19,8 @@ from organon.api.network_guard import (
     came_through_private_network,
     is_agent_write,
 )
+from organon.legacy.register import register_from_environment
+from organon.api.uploads import install_upload_routes
 from organon.api.registry import OperationSpec, OpContext, invoke, visible_operations
 from organon.corpus.index import INDEX_JOB, index_job, ingest_then_index
 from organon.corpus.intake import ADD_SOURCE_JOB, add_source_job
@@ -27,6 +29,7 @@ from organon.engine.prebuild import PREBUILD_JOB, PrebuildTimer, prebuild_job
 from organon.errors import ErrorCode, Forbidden, NotFound
 from organon.jobs.param_jobs import FIT_PARAMS_JOB, ParamFitTimer, fit_params_job
 from organon.jobs.runner import JobRunner
+from organon.speech.recall_jobs import TRANSCRIBE_RECALL_JOB, transcribe_recall_job
 from organon.plugins.builtin import register_builtins
 from organon.plugins.index_file import REPOSITORY_ROOT, PluginIndex
 from organon.plugins.workers import close_pool
@@ -76,11 +79,13 @@ def create_app(settings: Settings) -> FastAPI:
     prebuild_timer = PrebuildTimer(settings, runner)
     runner.register(INDEX_JOB, partial(index_job, settings))
     runner.register(FIT_PARAMS_JOB, fit_params_job)
+    runner.register(TRANSCRIBE_RECALL_JOB, partial(transcribe_recall_job, settings))
     param_fit_timer = ParamFitTimer(settings, runner)
     context = OpContext(settings=settings, runner=runner)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        register_from_environment(settings.home)
         register_builtins(PluginIndex(settings.home), REPOSITORY_ROOT)
         runner.start()
         prebuild_timer.start()
@@ -117,6 +122,7 @@ def create_app(settings: Settings) -> FastAPI:
             include_in_schema=not spec.test,
         )
     install_media_route(app, settings)
+    install_upload_routes(app, context)
     test_folders = TestPluginFolders()
     install_plugin_file_route(app, settings, test_folders)
     if settings.test_mode:

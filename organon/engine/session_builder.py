@@ -13,6 +13,8 @@ DEVICE_CAPABILITIES: dict[Device, frozenset[str]] = {
     "computer": frozenset({"microphone", "camera", "midi", "keyboard", "wide-screen"}),
     "phone": frozenset({"microphone", "camera"}),
 }
+UNIT_RECALL_TASK_KIND = "unit_recall"
+UNIT_RECALL_MINUTES = 5.0
 REVIEW_CONTEXT: EntryContext = "review"
 PRETEST_CONTEXT: EntryContext = "pretest"
 

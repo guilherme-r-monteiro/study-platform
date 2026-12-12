@@ -16,6 +16,8 @@ LEGACY_SUBJECT_ID = "pscpp"
 LEGACY_DB_ENV = "ORGANON_LEGACY_DB"
 LEGACY_MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 FOUNDATION_MIGRATION = migrations.MIGRATIONS_DIR / "0001_foundation.sql"
+ENVIRONMENT_TITLE = "Existing study platform"
+ENVIRONMENT_LANGUAGE = "pt"
 BCP47_PATTERN = r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
 
 
@@ -83,10 +85,9 @@ def register_legacy_subject(home: Path, db_path: str, title: str, language: str)
     existing = _existing_entry(registry, db_path)
     conn = connect(Path(db_path))
     try:
-        if existing is None:
-            folder = subject_dir(home, LEGACY_SUBJECT_ID)
-            _make_folders(folder)
-            migrate_legacy(conn, folder)
+        folder = subject_dir(home, LEGACY_SUBJECT_ID)
+        _make_folders(folder)
+        migrate_legacy(conn, folder)
         views = view_names(conn)
     finally:
         conn.close()
@@ -97,6 +98,13 @@ def register_legacy_subject(home: Path, db_path: str, title: str, language: str)
             )
         )
     return RegisterLegacyOutput(subject_id=LEGACY_SUBJECT_ID, views=views, already_registered=existing is not None)
+
+
+def register_from_environment(home: Path) -> RegisterLegacyOutput | None:
+    db_path = _default_db_path()
+    if not db_path:
+        return None
+    return register_legacy_subject(home, db_path, ENVIRONMENT_TITLE, ENVIRONMENT_LANGUAGE)
 
 
 @operation("register_legacy_subject", who={"agent"}, writes=True)
