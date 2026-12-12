@@ -25,19 +25,19 @@ Set `EVIDENCE` (evidence folder), `WORK` (scratch folder), `STEP`, `BRANCH` and 
 | `apiseq.py <plan.json> [--vars file]` | Runs the API calls of a plan. `--vars` defaults to `$EVIDENCE/vars.json`; saved variables are merged into it. Exit 0 pass, 1 failed step (output names `steps[i]`), 2 bad plan |
 | `browse.py --val <id> [--profiles list] [--fake-mic wav] --do <action> ...` | Runs browser actions on the profiles `desktop`, `phone360`, `pixel7`, `iphone14`. Writes `$EVIDENCE/<id>/browse.json` and screenshots. Exit 0 only when every action passes on every profile |
 | `run_step.sh <STEP>` | Runs the VALs of the step and of its dependency steps in dependency order, then the protected-file check and `report.py`. `SCOPE` sets the scope (see below) |
-| `extract_vals.py <STEP> --order`, `--script` or `--skip-slow` | Prints the dependency order, the bash blocks of section 7 of the step file as a script, or the same script with the slow checks skipped |
+| `extract_vals.py <STEP> --order`, `--script` or `--setup` | Prints the dependency order, the bash blocks of section 7 of the step file as a script, or the same script in setup mode (see below) |
 | `report.py > $EVIDENCE/report.md` | Writes the verification report from `results.jsonl`. The result is FAIL when any command failed, or when no command ran |
 
 ## Scope of a run
 
-The rule: a slow check is a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --`. Every other command of a section 7 bash block runs in both scopes, because many seeds of the dependency steps run inside `run_val.sh` calls.
+The rule for a dependency step in `step` scope: every command of its section 7 bash blocks runs, because many seeds run inside `run_val.sh` calls. A `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. Any other `run_val.sh` call runs its command without a record in `results.jsonl`; its output goes to `$EVIDENCE/setup.log`.
 
 | `SCOPE` | Dependency steps | The step itself | Who uses it |
 |---|---|---|---|
-| `full` (default of `run_step.sh`) | Every command (regression set) | Every command | The independent verifier, once per step before the merge |
-| `step` (default of `verify.yml`) | Every command except the slow checks, which return 0 without running and without a record | Every command | The builder, on each CI run |
+| `full` (default of `run_step.sh`) | Every VAL, recorded (regression set) | Every VAL | The independent verifier, once per step before the merge |
+| `step` (default of `verify.yml`) | Setup mode: no record, no pytest, no browser | Every VAL | The builder, on each CI run |
 
-A skipped browser check does not change the data. If a later step needs data that only a skipped check creates, create that data in a command that is not a slow check.
+A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope. Create that data in a command of the earlier step that is not a pytest or browser check.
 
 ## Behavior to know
 

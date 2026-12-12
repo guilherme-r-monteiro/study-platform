@@ -60,14 +60,14 @@ Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setu
 
 The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 240 minutes. `tools/verify/run_step.sh <STEP>` does the same on a host that you control.
 
-The input `scope` sets how much of the dependency steps runs. A slow check is a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --`.
+The input `scope` sets how much of the dependency steps runs.
 
 | Scope | Dependency steps | Who uses it |
 |---|---|---|
-| `step` | Every command except the slow checks. The seeds and API checks of the dependency steps still run and are recorded as regression VALs | The builder, on each CI run. This is the default, and the scope of each pull request run |
-| `full` | Every command (rule 4) | The independent verifier, once per step before the merge |
+| `step` | Setup mode: every command runs, except that a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. The other `run_val.sh` calls run without a record, so they do not count | The builder, on each CI run. This is the default, and the scope of each pull request run |
+| `full` | Every VAL, recorded (rule 4) | The independent verifier, once per step before the merge |
 
-`run_step.sh` reads the scope from `SCOPE` and defaults to `full`. A step VAL that needs data from a slow check of an earlier step fails in `step` scope: move that data into a command of the earlier step that is not a slow check. Do not run it on a no-service computer.
+`run_step.sh` reads the scope from `SCOPE` and defaults to `full`. A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope: create that data in a command of the earlier step that is not a pytest or browser check.
 
 Start the run, wait for it and download the evidence:
 

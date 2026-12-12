@@ -27,7 +27,7 @@ check_protected_files() {
 }
 
 script_mode() {
-  if [ "$scope" = step ] && [ "$1" != "$step" ]; then echo --skip-slow; else echo --script; fi
+  if [ "$scope" = step ] && [ "$1" != "$step" ]; then echo --setup; else echo --script; fi
 }
 
 run_step_vals() {
