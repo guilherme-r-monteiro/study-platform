@@ -62,3 +62,37 @@
   font-weight: 600;
   border-top: 1px solid var(--line-strong);
 }
+
+.chart .metric-line {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+
+.chart .metric-point {
+  fill: var(--series-1);
+}
+
+.chart .target-line {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+
+.chart .axis-label {
+  font-weight: 600;
+}
+
+.chart-line {
+  width: 100%;
+  height: auto;
+}
+
+.metric-block {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.metric-block h4,
+.practice-metrics h3 {
+  margin: 0;
+}

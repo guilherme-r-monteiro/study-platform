@@ -1,0 +1,13 @@
+{
+  "instructions": "Run 5 km at an easy pace.",
+  "minutes": 40,
+  "metrics": [
+    {
+      "name": "pace",
+      "label": "Pace",
+      "unit": "min/km",
+      "target": 6,
+      "direction": "lower"
+    }
+  ]
+}

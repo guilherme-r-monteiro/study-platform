@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice task</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p id="instructions" class="text" data-testid="instructions"></p>
+<p class="timer">Time: <span id="timer" data-testid="practice-timer">00:00</span></p>
+<form id="metrics" novalidate></form>
+<label for="notes">Notes</label>
+<div class="options">
+<textarea id="notes" data-testid="practice-notes" maxlength="2000"></textarea>
+</div>
+<p id="problem" class="problem" data-testid="practice-problem" role="alert" hidden></p>
+<button id="submit" data-testid="practice-submit" type="button">Submit</button>
+<section id="result" hidden>
+<p id="feedback" data-testid="practice-feedback" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

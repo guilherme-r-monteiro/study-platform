@@ -2,7 +2,7 @@ import sqlite3
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel, Field, JsonValue
 
 from organon.kit.files import read_json
 from organon.kit.manifest import Manifest, PluginKind, load_manifest
@@ -50,6 +50,7 @@ class ItemTypeInfo(BaseModel):
     grade: dict[str, JsonValue]
     thresholds: Thresholds
     self_rated: bool
+    context: str | None = Field(default=None, exclude=True)
     view: ItemView
     view_url: str | None
     tools: list[ToolInfo]
@@ -88,6 +89,7 @@ def _info(index: PluginIndex, entry: IndexEntry, tools: list[ToolInfo]) -> ItemT
             "grade": manifest.kind_fields["grade"],
             "thresholds": manifest.kind_fields["thresholds"],
             "self_rated": manifest.kind_fields["self_rated"],
+            "context": manifest.kind_fields.get("context"),
             "view": view,
             "view_url": _view_url(entry, manifest) if view == ItemView.FRAME else None,
             "tools": tools if view == ItemView.TOOL else [],
