@@ -96,3 +96,52 @@
 .practice-metrics h3 {
   margin: 0;
 }
+
+.plan-days {
+  display: grid;
+  gap: var(--s-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .plan-days {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.plan-alert {
+  margin: 0;
+  padding: var(--s-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.plan-status,
+.plan-retention,
+.plan-note {
+  margin: 0;
+}
+
+.plan-tasks {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-task {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  overflow-wrap: anywhere;
+}
+
+.plan-task-kind {
+  font-weight: 600;
+}
+
+.plan-task-minutes {
+  margin-left: auto;
+}
