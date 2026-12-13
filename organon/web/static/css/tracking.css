@@ -1,0 +1,64 @@
+.chart-scroll,
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chart {
+  display: block;
+  max-width: none;
+  font-family: var(--font-sans);
+}
+
+.chart text {
+  fill: var(--text-2);
+  font-size: 12px;
+}
+
+.chart .grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart .bar-s1 {
+  fill: var(--series-1);
+}
+
+.chart .bar-s2 {
+  fill: var(--series-2);
+}
+
+.chart .bar-s3 {
+  fill: var(--series-3);
+}
+
+.progress-part > summary {
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.progress-part > summary h2 {
+  margin: 0;
+}
+
+.weak-list {
+  margin: 0;
+  padding-left: var(--s-5);
+}
+
+.weak-list a {
+  display: inline-block;
+  min-height: var(--touch);
+  line-height: var(--touch);
+}
+
+.retention,
+.calibration-row {
+  margin: 0;
+}
+
+.table tfoot th,
+.table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--line-strong);
+}
