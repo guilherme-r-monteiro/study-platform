@@ -23,7 +23,7 @@ def test_create_and_list_subject_makes_folders(settings: Settings) -> None:
 
 def test_health_and_unknown_job(settings: Settings) -> None:
     client = TestClient(create_app(settings))
-    assert client.get("/api/v1/health").json() == {"status": "ok"}
+    assert client.get("/api/v1/health").json() == {"status": "ok", "legacy": False}
     response = client.post("/api/v1/get_job", json={"job_id": "j-000000000000"})
     assert response.status_code == 404
     assert response.json()["errors"][0]["code"] == "unknown_job"

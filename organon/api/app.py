@@ -19,6 +19,7 @@ from organon.api.network_guard import (
     came_through_private_network,
     is_agent_write,
 )
+from organon.legacy.proxy import install_legacy_proxy
 from organon.legacy.register import register_from_environment
 from organon.api.uploads import install_upload_routes
 from organon.api.registry import OperationSpec, OpContext, invoke, visible_operations
@@ -46,6 +47,7 @@ GZIP_MINIMUM_BYTES = 500
 
 class Health(BaseModel):
     status: str
+    legacy: bool
 
 
 def _endpoint(spec: OperationSpec, context: OpContext) -> Callable[..., BaseModel]:
@@ -66,10 +68,6 @@ def _private_network_guard(spec: OperationSpec) -> Callable[[Request], None]:
 
 def _unknown_route(rest: str) -> None:
     raise NotFound(code=ErrorCode.UNKNOWN_OPERATION, message=f"no route {API_PREFIX}/{rest}")
-
-
-def _health() -> Health:
-    return Health(status="ok")
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -112,7 +110,10 @@ def create_app(settings: Settings) -> FastAPI:
     install_error_handlers(app)
     install_origin_guard(app, API_PREFIX)
     install_frame_policy(app)
-    app.add_api_route(f"{API_PREFIX}/health", _health, methods=["GET"], response_model=Health)
+    legacy = settings.legacy_port is not None
+    app.add_api_route(
+        f"{API_PREFIX}/health", lambda: Health(status="ok", legacy=legacy), methods=["GET"], response_model=Health
+    )
     for spec in visible_operations(settings.test_mode):
         app.add_api_route(
             f"{API_PREFIX}/{spec.name}",
@@ -123,6 +124,7 @@ def create_app(settings: Settings) -> FastAPI:
             operation_id=spec.name,
             include_in_schema=not spec.test,
         )
+    install_legacy_proxy(app, settings.legacy_port)
     install_media_route(app, settings)
     install_upload_routes(app, context)
     test_folders = TestPluginFolders()

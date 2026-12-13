@@ -56,6 +56,16 @@ Use Tailscale to open Organon on the phone. Tailscale is a private network.
 - Warning: do not open the port on the local network or the internet. Do not bind the server to another address. Organon has no password.
 - Requests through Tailscale can study. They cannot change the corpus, the paths or the plugins.
 
+## Switch to Organon
+
+One command runs Organon on port 8765 and the existing server on port 8775. Both listen on 127.0.0.1 only.
+
+1. To switch, run: `copy /y plataforma-organon.bat plataforma.bat`
+2. To go back, run: `copy /y plataforma-anterior.bat plataforma.bat`
+
+- `tailscale serve --bg 8765` stays the same. The phone opens the existing screens through `/legacy/` on the same port.
+- The switch does not change the agenda of the existing subject. The topic cycles stay in the existing interface.
+
 ## O que este repositório tem, e o que fica fora
 
 Este repositório tem o código, os testes, as migrações, os documentos de conceito e os prompts.

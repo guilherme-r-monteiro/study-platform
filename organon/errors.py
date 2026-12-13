@@ -77,6 +77,7 @@ class ErrorCode(StrEnum):
     VOICE_NOT_AVAILABLE = "voice_not_available"
     UNKNOWN_NARRATION = "unknown_narration"
     UNKNOWN_INPUT = "unknown_input"
+    LEGACY_UNAVAILABLE = "legacy_unavailable"
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,11 @@ class BackupFailed(OrganonError):
 class Forbidden(OrganonError):
     def __init__(self, code: str, message: str, field: str | None = None) -> None:
         super().__init__(code, message, field, STATUS_FORBIDDEN)
+
+
+class LegacyUnavailable(OrganonError):
+    def __init__(self, message: str) -> None:
+        super().__init__(ErrorCode.LEGACY_UNAVAILABLE, message, None, STATUS_BAD_GATEWAY)
 
 
 class DownloadFailed(OrganonError):
