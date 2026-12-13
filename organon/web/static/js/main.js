@@ -36,6 +36,7 @@ const ROUTES = [
   { pattern: "today", name: "today", render: today.render },
   { pattern: "read/:unit_id", name: "read", render: read.render },
   { pattern: "listen", name: "listen", render: listen.render },
+  { pattern: "listen/:narration_id", name: "listen", render: listen.render },
   { pattern: "watch/:unit_id", name: "watch", render: watch.render },
   { pattern: "review", name: "review", render: review.render },
   { pattern: "recall/:unit_id", name: "recall", render: recall.render },
