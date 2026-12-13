@@ -7,6 +7,7 @@ from pydantic import BaseModel
 DEFAULT_PORT = 8770
 LOOPBACK_HOST = "127.0.0.1"
 TEST_MODE_ON = "1"
+DEFAULT_FSRS_MIN_REVIEWS = 1000
 
 
 def default_job_threads() -> int:
@@ -19,6 +20,7 @@ class Settings(BaseModel):
     host: Literal["127.0.0.1"] = LOOPBACK_HOST
     test_mode: bool = False
     job_threads: int = default_job_threads()
+    fsrs_min_reviews: int = DEFAULT_FSRS_MIN_REVIEWS
 
 
 def load_settings() -> Settings:
@@ -28,4 +30,5 @@ def load_settings() -> Settings:
         port=int(os.environ.get("ORGANON_PORT") or defaults.port),
         test_mode=os.environ.get("ORGANON_TEST_MODE") == TEST_MODE_ON,
         job_threads=int(os.environ.get("ORGANON_JOB_THREADS") or defaults.job_threads),
+        fsrs_min_reviews=int(os.environ.get("ORGANON_FSRS_MIN_REVIEWS") or defaults.fsrs_min_reviews),
     )
