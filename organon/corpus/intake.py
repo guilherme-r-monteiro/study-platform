@@ -174,7 +174,12 @@ def _submit_intake(
     conn: sqlite3.Connection, runner: JobRunner, subject_id: str, source_id: str
 ) -> AddSourceOut:
     args = AddSourceJobArgs(subject_id=subject_id, source_id=source_id).model_dump()
-    job_id = runner.submit(subject_id, ADD_SOURCE_JOB, args)
+    try:
+        job_id = runner.submit(subject_id, ADD_SOURCE_JOB, args)
+    except Exception:
+        conn.execute("DELETE FROM source WHERE id = ?", (source_id,))
+        conn.commit()
+        raise
     conn.execute("UPDATE source SET intake_job_id = ? WHERE id = ?", (job_id, source_id))
     conn.commit()
     return AddSourceOut(source_id=source_id, job_id=job_id, duplicate=False)

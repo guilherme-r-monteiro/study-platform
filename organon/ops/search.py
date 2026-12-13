@@ -7,7 +7,7 @@ from organon.api.registry import OpContext, operation
 from organon.corpus import embedding
 from organon.corpus import search as corpus_search
 from organon.corpus.index import INDEX_JOB, IndexJobArgs
-from organon.corpus.search import RelatedUnit, Scope, SearchMode, SearchOut, SearchRequest
+from organon.corpus.search import RelatedUnit, Scope, SearchMode, SearchOut, SearchRequest, SearchWarning
 from organon.corpus.synonyms import load_pairs
 from organon.ops.corpus import JobOut, subject_db
 from organon.store.db import subject_dir
@@ -41,6 +41,7 @@ class RelatedUnitsIn(BaseModel):
 
 class RelatedUnitsOut(BaseModel):
     units: list[RelatedUnit]
+    warnings: list[SearchWarning] = []
 
 
 class RebuildIndexIn(BaseModel):
@@ -70,7 +71,9 @@ def search(body: SearchIn, context: OpContext) -> SearchOut:
 @operation("related_units", who={"agent"}, writes=False)
 def related_units(body: RelatedUnitsIn, context: OpContext) -> RelatedUnitsOut:
     with subject_db(context.settings, body.subject_id) as conn:
-        return RelatedUnitsOut(units=corpus_search.related_units(conn, body.unit_id, body.k))
+        units = corpus_search.related_units(conn, body.unit_id, body.k)
+        missing = not units and not corpus_search.unit_has_vectors(conn, body.unit_id)
+        return RelatedUnitsOut(units=units, warnings=[SearchWarning.NO_VECTORS] if missing else [])
 
 
 @operation("rebuild_index", who={"agent"}, writes=True)

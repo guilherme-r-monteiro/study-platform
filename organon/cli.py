@@ -14,12 +14,11 @@ import typer
 import uvicorn
 from pydantic import BaseModel, ValidationError
 
-from organon.api.app import create_app
+from organon.api.app import create_app, job_runner
 from organon.api.error_shape import domain_errors, pydantic_errors
 from organon.api.registry import OpContext, invoke, visible_operations
 from organon.corpus.extraction_test import REPORT_DOC, report_markdown, run_extraction_test
 from organon.errors import ErrorCode, NotFound, OrganonError
-from organon.jobs.runner import JobRunner
 from organon.kit import REPORT_FILE_NAME
 from organon.kit.manifest import PluginKind
 from organon.kit.new import TargetExists, new_plugin
@@ -28,7 +27,8 @@ from organon.kit.report import Report
 from organon.kit.runner import run_checks
 from organon.legacy import phase_c
 from organon.legacy.groups import GROUP_NAMES
-from organon.plugins.index_file import REPOSITORY_ROOT
+from organon.plugins.builtin import register_builtins
+from organon.plugins.index_file import REPOSITORY_ROOT, PluginIndex
 from organon.settings import Settings, load_settings
 from organon.setup_models import download_all, install_model, models_dir, models_to_install, verify_all
 
@@ -161,7 +161,10 @@ def api(
         if name not in specs:
             raise NotFound(code=ErrorCode.UNKNOWN_OPERATION, message=f"no operation {name}")
         spec = specs[name]
-        result = invoke(spec, spec.input_model.model_validate_json(body), OpContext(settings, JobRunner(settings)))
+        register_builtins(PluginIndex(settings.home), REPOSITORY_ROOT)
+        runner = job_runner(settings)
+        result = invoke(spec, spec.input_model.model_validate_json(body), OpContext(settings, runner))
+        runner.run_all_queued()
     except ValidationError as error:
         _fail(pydantic_errors(error))
         return
