@@ -56,7 +56,7 @@ def _grades(conn: sqlite3.Connection, input_id: str) -> list[HistoryGrade]:
     ]
 
 
-def _entry(conn: sqlite3.Connection, row: sqlite3.Row) -> HistoryEntry:
+def history_entry(conn: sqlite3.Connection, row: sqlite3.Row) -> HistoryEntry:
     return HistoryEntry(
         input_id=row["id"],
         item_id=row["item_id"],
@@ -82,4 +82,4 @@ def input_history(conn: sqlite3.Connection, item_id: str | None, unit_id: str | 
         {"item": item_id, "unit": unit_id},
     ).fetchall()
     ordered = sorted(rows, key=lambda row: (datetime.fromisoformat(row["started_at"]), row["id"]))
-    return [_entry(conn, row) for row in ordered]
+    return [history_entry(conn, row) for row in ordered]
