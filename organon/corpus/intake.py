@@ -326,6 +326,7 @@ def add_source_job(
     return {"source_id": row["id"], "duplicate": False, "ingest": ingest}
 
 
+NO_LIMIT = -1
 LIST_SQL = """
 SELECT s.rowid AS position, s.*,
   (SELECT j.state FROM job j WHERE json_extract(j.args_json, '$.source_id') = s.id
@@ -364,6 +365,10 @@ def _after(cursor: str | None) -> int:
     if not digits or int(cursor) > SQLITE_MAX_INTEGER:
         raise Invalid(ErrorCode.INVALID_CURSOR, "cursor is not a value from a previous answer", "cursor")
     return int(cursor)
+
+
+def all_sources(conn: sqlite3.Connection) -> list[SourceOut]:
+    return [_source_out(row) for row in conn.execute(LIST_SQL, (0, NO_LIMIT)).fetchall()]
 
 
 def list_sources(body: ListSourcesIn, settings: Settings) -> ListSourcesOut:
