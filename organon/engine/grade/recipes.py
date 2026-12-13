@@ -42,6 +42,7 @@ from organon.engine.grade.model import (
 )
 from organon.engine.grade import structured
 from organon.engine.grade.drill import grade_drill
+from organon.engine.grade.metrics import grade_metrics
 from organon.engine.grade.numeric import grade_numeric
 from organon.engine.grade.symbolic import grade_symbolic
 
@@ -291,4 +292,5 @@ _GRADERS: dict[Recipe, Grader] = {
     Recipe.STEPS_ITEM: _steps_item,
     Recipe.PARSONS: _parsons,
     Recipe.IMAGE_REGIONS: _image_regions,
+    Recipe.METRICS: grade_metrics,
 }

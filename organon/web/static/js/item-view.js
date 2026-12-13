@@ -207,13 +207,20 @@ function ratingName(rating) {
   return RATINGS.find((entry) => entry.value === rating)?.label ?? String(rating);
 }
 
+function hasAnswer(answer) {
+  return answer !== null && typeof answer === "object" ? Object.keys(answer).length > 0 : answer !== undefined;
+}
+
 function feedbackPanel(sessionItem, result) {
   const passed = result.grade.rating >= PASS_RATING;
   const score = tagged(element("span", "num", `${Math.round(result.grade.score * PERCENT)}%`), "grade-score");
   const title = element("p", "feedback-title", `${ratingName(result.grade.rating)} · `, score);
-  const correct = element("div", "feedback-part", element("p", "muted small", "Correct answer"));
-  correct.append(rendered("feedback-answer", "correct-answer", answerText(result.correct_answer, sessionItem.body)));
-  const parts = [title, correct];
+  const parts = [title];
+  if (hasAnswer(result.correct_answer)) {
+    const correct = element("div", "feedback-part", element("p", "muted small", "Correct answer"));
+    correct.append(rendered("feedback-answer", "correct-answer", answerText(result.correct_answer, sessionItem.body)));
+    parts.push(correct);
+  }
   if (result.grade.feedback) {
     parts.push(rendered("feedback-part", "grader-feedback", result.grade.feedback));
   }

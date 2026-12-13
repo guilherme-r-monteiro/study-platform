@@ -13,6 +13,7 @@ from pydantic import BaseModel, JsonValue
 
 from organon import clock
 from organon.engine import params, scheduler
+from organon.engine.recorder import InputContext
 from organon.engine.pretest import new_units, pretest_entries
 from organon.engine.session_builder import (
     Candidate,
@@ -150,6 +151,7 @@ def load_candidates(
         _candidate(row, types[f"{row['type_id']}@{row['type_major']}"], started, at, parameters)
         for row in rows
         if f"{row['type_id']}@{row['type_major']}" in types
+        and types[f"{row['type_id']}@{row['type_major']}"].context != InputContext.PRACTICE
     ]
 
 

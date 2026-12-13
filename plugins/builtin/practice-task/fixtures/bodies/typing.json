@@ -1,0 +1,20 @@
+{
+  "instructions": "Type the first paragraph of the text.\n\nCount the words per minute and the errors.",
+  "minutes": 10,
+  "metrics": [
+    {
+      "name": "speed",
+      "label": "Speed",
+      "unit": "wpm",
+      "target": 60,
+      "direction": "higher"
+    },
+    {
+      "name": "errors",
+      "label": "Errors",
+      "unit": "count",
+      "target": 2,
+      "direction": "lower"
+    }
+  ]
+}

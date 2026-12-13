@@ -1,0 +1,31 @@
+{
+  "body": {
+    "instructions": "Type the first paragraph of the text.\n\nCount the words per minute and the errors.",
+    "minutes": 10,
+    "metrics": [
+      {
+        "name": "speed",
+        "label": "Speed",
+        "unit": "wpm",
+        "target": 60,
+        "direction": "higher"
+      },
+      {
+        "name": "errors",
+        "label": "Errors",
+        "unit": "count",
+        "target": 2,
+        "direction": "lower"
+      }
+    ]
+  },
+  "answer": {},
+  "input": {
+    "values": {
+      "speed": 62,
+      "errors": 3
+    }
+  },
+  "expected_score": 0.5,
+  "expected_feedback": "Errors: 3 count (target 2 count) ✘"
+}

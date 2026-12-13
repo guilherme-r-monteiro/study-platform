@@ -26,6 +26,7 @@ class Recipe(StrEnum):
     STEPS_ITEM = "steps-item"
     PARSONS = "parsons"
     IMAGE_REGIONS = "image-regions"
+    METRICS = "metrics"
 
 
 class StepScore(BaseModel):
@@ -117,6 +118,27 @@ class SymbolicAnswer(Shape):
 
 class SymbolicGiven(Shape):
     expression: StrictStr
+
+
+class MetricDirection(StrEnum):
+    HIGHER = "higher"
+    LOWER = "lower"
+
+
+class MetricSpec(Shape):
+    name: StrictStr
+    label: StrictStr
+    unit: StrictStr
+    target: Number
+    direction: MetricDirection
+
+
+class MetricsBody(Shape):
+    metrics: list[MetricSpec]
+
+
+class MetricsGiven(Shape):
+    values: dict[StrictStr, Number]
 
 
 class ExactAnswer(Shape):

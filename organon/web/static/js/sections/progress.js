@@ -1,5 +1,5 @@
 import { call } from "../api.js";
-import { barChart, formatValue } from "../charts.js";
+import { barChart, formatValue, lineChart } from "../charts.js";
 import { renderEmptySection } from "../router.js";
 import { activeContext } from "../state.js";
 
@@ -11,6 +11,8 @@ const WEAK_LIMIT = 5;
 const HISTORY_HASH = "#/history/item/";
 const KIND_ORDER = ["path", "parent", "unit"];
 const NO_REVIEWS = "No reviews yet";
+const PRACTICE_TITLE = "Practice metrics";
+const DIRECTION_TEXT = { higher: "higher is better", lower: "lower is better" };
 
 function element(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -97,6 +99,38 @@ function partBlock(part, weakPoints, open) {
   return block;
 }
 
+function metricBlock(task, metric) {
+  const block = element("div", "metric-block", element("h4", "", `${metric.label} (${metric.unit}): target ${metric.target}, ${DIRECTION_TEXT[metric.direction]}`));
+  const options = {
+    name: metric.label,
+    unit: metric.unit,
+    target: metric.target,
+    times: metric.points.map((point) => point.at),
+    values: metric.points.map((point) => point.value),
+  };
+  lineChart(block, options, { chart: `metric-chart-${task.item_id}-${metric.name}`, table: `metric-table-${task.item_id}-${metric.name}` });
+  return block;
+}
+
+function practiceBlock(task, series) {
+  const body = element("div", "card-body stack", ...series.metrics.map((metric) => metricBlock(task, metric)));
+  return element("section", "card", element("div", "card-head", element("h3", "", task.title)), body);
+}
+
+async function loadPracticeMetrics(content, ids) {
+  try {
+    const { tasks } = await call("list_practice_tasks", ids);
+    const all = await Promise.all(tasks.map((task) => call("get_metric_series", { subject_id: ids.subject_id, item_id: task.item_id })));
+    if (tasks.length > 0) {
+      const heading = element("h2", "", PRACTICE_TITLE);
+      const blocks = tasks.map((task, index) => practiceBlock(task, all[index]));
+      content.append(tagged(element("section", "stack practice-metrics", heading, ...blocks), "practice-metrics"));
+    }
+  } catch {
+    return;
+  }
+}
+
 function ordered(parts) {
   return [...parts].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 }
@@ -112,6 +146,7 @@ async function load(main, content) {
     const [progress, weak] = await Promise.all([call("get_progress", ids), call("get_weak_points", { ...ids, limit: WEAK_LIMIT })]);
     const blocks = ordered(progress.parts).map((part, index) => partBlock(part, part.kind === "path" ? weak.items : null, index === 0));
     content.replaceChildren(...blocks);
+    loadPracticeMetrics(content, ids);
   } catch {
     content.replaceChildren(element("div", "card card-body", element("p", "", LOAD_FAILED)));
   }

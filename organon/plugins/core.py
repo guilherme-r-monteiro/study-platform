@@ -16,6 +16,7 @@ CORE_ITEM_TYPES: tuple[str, ...] = (
     "parsons",
     "image-regions",
     "timed-drill",
+    "practice-task",
 )
 CORE_MAJOR = 1
 

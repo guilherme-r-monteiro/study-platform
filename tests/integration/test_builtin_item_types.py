@@ -9,7 +9,7 @@ from organon.kit.manifest import load_manifest
 from organon.kit.runner import run_checks
 from organon.plugins.files import BUILTIN_PLUGINS_DIR
 
-CORE_IDS = ("flashcard", "choice", "typed-answer", "tool-task", "code-exercise")
+CORE_IDS = ("flashcard", "choice", "typed-answer", "tool-task", "code-exercise", "practice-task")
 SEED_ITEMS = [
     ("flashcard", {"front": "¿Dónde vivía el hidalgo?"}, {"back": "En un lugar de la Mancha"}),
     ("flashcard", {"front": "¿Qué no quiere recordar el narrador?"}, {"back": "El nombre del lugar"}),
@@ -46,6 +46,7 @@ def test_new_path_lists_core_types(client: TestClient) -> None:
         ("parsons@1", "parsons", False),
         ("image-regions@1", "image-regions", False),
         ("timed-drill@1", "drill", False),
+        ("practice-task@1", "metrics", False),
     ]
 
 

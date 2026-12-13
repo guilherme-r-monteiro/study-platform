@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Body of a practice-task item",
+  "type": "object",
+  "required": [
+    "instructions",
+    "minutes",
+    "metrics"
+  ],
+  "properties": {
+    "instructions": {
+      "type": "string",
+      "minLength": 1
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "unit",
+          "target",
+          "direction"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          },
+          "direction": {
+            "enum": [
+              "higher",
+              "lower"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

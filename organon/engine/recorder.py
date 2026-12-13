@@ -103,6 +103,19 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
     return input_id
 
 
+def store_metric_values(
+    conn: sqlite3.Connection, input_id: str, body: dict[str, JsonValue], content: dict[str, JsonValue]
+) -> None:
+    given = content["values"]
+    specs = body["metrics"]
+    if not isinstance(given, dict) or not isinstance(specs, list):
+        return
+    conn.executemany(
+        "INSERT INTO metric_value (input_id, metric, value, unit) VALUES (?, ?, ?, ?)",
+        [(input_id, spec["name"], float(given[spec["name"]]), spec["unit"]) for spec in specs if isinstance(spec, dict)],
+    )
+
+
 def _note_first_study(conn: sqlite3.Connection, context: InputContext, unit_id: str, at: datetime) -> None:
     if context != InputContext.PRETEST:
         on_first_study_in_paths(conn, unit_id, at)

@@ -1,0 +1,130 @@
+[
+  {
+    "params": {},
+    "body": {
+      "instructions": "Type the text.",
+      "minutes": 10,
+      "metrics": [
+        {
+          "name": "speed",
+          "label": "Speed",
+          "unit": "wpm",
+          "target": 60,
+          "direction": "higher"
+        },
+        {
+          "name": "errors",
+          "label": "Errors",
+          "unit": "count",
+          "target": 2,
+          "direction": "lower"
+        }
+      ]
+    },
+    "answer": {},
+    "given": {
+      "values": {
+        "speed": 70,
+        "errors": 1
+      }
+    },
+    "score": 1,
+    "feedback_contains": "Speed: 70 wpm (target 60 wpm) ✔"
+  },
+  {
+    "params": {},
+    "body": {
+      "instructions": "Type the text.",
+      "minutes": 10,
+      "metrics": [
+        {
+          "name": "speed",
+          "label": "Speed",
+          "unit": "wpm",
+          "target": 60,
+          "direction": "higher"
+        },
+        {
+          "name": "errors",
+          "label": "Errors",
+          "unit": "count",
+          "target": 2,
+          "direction": "lower"
+        }
+      ]
+    },
+    "answer": {},
+    "given": {
+      "values": {
+        "speed": 62,
+        "errors": 3
+      }
+    },
+    "score": 0.5,
+    "feedback_contains": "Errors: 3 count (target 2 count) ✘"
+  },
+  {
+    "params": {},
+    "body": {
+      "instructions": "Type the text.",
+      "minutes": 10,
+      "metrics": [
+        {
+          "name": "speed",
+          "label": "Speed",
+          "unit": "wpm",
+          "target": 60,
+          "direction": "higher"
+        },
+        {
+          "name": "errors",
+          "label": "Errors",
+          "unit": "count",
+          "target": 2,
+          "direction": "lower"
+        }
+      ]
+    },
+    "answer": {},
+    "given": {
+      "values": {
+        "speed": 60,
+        "errors": 2
+      }
+    },
+    "score": 1,
+    "feedback_contains": "Errors: 2 count (target 2 count) ✔"
+  },
+  {
+    "params": {},
+    "body": {
+      "instructions": "Type the text.",
+      "minutes": 10,
+      "metrics": [
+        {
+          "name": "speed",
+          "label": "Speed",
+          "unit": "wpm",
+          "target": 60,
+          "direction": "higher"
+        },
+        {
+          "name": "errors",
+          "label": "Errors",
+          "unit": "count",
+          "target": 2,
+          "direction": "lower"
+        }
+      ]
+    },
+    "answer": {},
+    "given": {
+      "values": {
+        "speed": 50,
+        "errors": 5
+      }
+    },
+    "score": 0,
+    "feedback_contains": "Speed: 50 wpm (target 60 wpm) ✘"
+  }
+]

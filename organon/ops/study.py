@@ -12,6 +12,7 @@ from organon.api.registry import OpContext, operation
 from organon.engine import scheduler
 from organon.engine.fading import stored_step_scores
 from organon.engine.grade_service import GradableItem, GradedInput, grade_input
+from organon.engine.grade.model import Recipe
 from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
     PreparedState,
@@ -27,6 +28,7 @@ from organon.engine.recorder import (
     InputKind,
     InputRecord,
     store_input,
+    store_metric_values,
     validate_confidence,
 )
 from organon.engine.session_builder import (
@@ -551,6 +553,8 @@ def _store_answer(
         _schedule(conn, item, graded.rating)
         mark_stale(conn, item["path_id"])
     input_id = store_input(conn, _record(body, item, info, variant), graded)
+    if info.grade.get("recipe") == Recipe.METRICS:
+        store_metric_values(conn, input_id, json.loads(item["body_json"]), body.content)
     if body.context == InputContext.PRETEST:
         return input_id, _queue_of(_require_session(conn, body.session_id)), False
     queue, requeued = _advance_queue(conn, body.session_id, item["id"], graded)
