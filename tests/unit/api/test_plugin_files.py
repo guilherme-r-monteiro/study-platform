@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from organon.api.app import create_app
 from organon.kit.harness_server import harness_response
-from organon.kit.manifest import PluginKind, load_manifest
+from organon.kit.manifest import Manifest, PluginKind, load_manifest
 from organon.kit.new import new_plugin
 from organon.plugins.files import WEBRTC_GUARD
 from organon.settings import Settings
@@ -99,3 +100,32 @@ def test_pages_that_mount_frames_allow_only_same_origin_frames(test_settings: Se
     assert harness.headers["content-security-policy"] == "frame-src 'self'"
     frame_file = client.get(harness.text.split('data-src="', 1)[1].split('"', 1)[0])
     assert frame_file.headers["content-security-policy"].startswith("default-src 'none'; ")
+
+
+IMPORT_PATTERN = re.compile(r'^import .* from "\./([^"]+)";$', re.MULTILINE)
+
+
+def _module_graph(start: str, manifest: Manifest) -> dict[str, int]:
+    pending = [start]
+    statuses: dict[str, int] = {}
+    while pending:
+        name = pending.pop()
+        if name in statuses:
+            continue
+        response = harness_response(manifest, TEST_ORIGIN, f"/js/{name}")
+        statuses = {**statuses, name: response.status}
+        pending = [*pending, *IMPORT_PATTERN.findall(response.body.decode("utf-8"))]
+    return statuses
+
+
+def test_kit_harness_serves_every_module_that_frame_host_imports(tmp_path: Path) -> None:
+    manifest = load_manifest(new_plugin(PluginKind.TOOL, "t-tool", tmp_path))
+    statuses = _module_graph("frame-host.js", manifest)
+    assert {"frame-host.js", "api.js", "heartbeat.js"} <= statuses.keys()
+    assert set(statuses.values()) == {200}
+
+
+def test_kit_harness_refuses_paths_outside_the_static_folder(tmp_path: Path) -> None:
+    manifest = load_manifest(new_plugin(PluginKind.TOOL, "t-tool", tmp_path))
+    assert harness_response(manifest, TEST_ORIGIN, "/js/../../settings.py").status == 404
+    assert harness_response(manifest, TEST_ORIGIN, "/js/missing.js").status == 404
