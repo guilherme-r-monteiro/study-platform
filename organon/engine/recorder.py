@@ -9,6 +9,7 @@ from pydantic import JsonValue
 
 from organon import clock
 from organon.engine.grade_service import GradedInput
+from organon.engine.unit_first_due import on_first_study_in_paths
 from organon.errors import ErrorCode, Invalid
 
 INPUT_ID_PREFIX = "in-"
@@ -96,7 +97,13 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             clock.now().isoformat(),
         ),
     )
+    _note_first_study(conn, record.context, record.unit_id, record.started_at)
     return input_id
+
+
+def _note_first_study(conn: sqlite3.Connection, context: InputContext, unit_id: str, at: datetime) -> None:
+    if context != InputContext.PRETEST:
+        on_first_study_in_paths(conn, unit_id, at)
 
 
 def record_written(
@@ -123,4 +130,5 @@ def record_written(
             seconds,
         ),
     )
+    _note_first_study(conn, InputContext.PRACTICE, unit_id, started_at)
     return input_id

@@ -43,7 +43,7 @@ def test_register_twice_is_idempotent(settings: Settings, tmp_path: Path) -> Non
     assert first["already_registered"] is False
     assert "unit" in first["views"]
     rows = migration_rows(db_path)
-    assert [name for name, _ in rows] == ["0001_foundation", "L001_phase_a_views"]
+    assert [name for name, _ in rows] == ["0001_foundation", "L001_phase_a_views", "L002_unit_recall"]
     second = register(client, db_path)
     assert second["already_registered"] is True
     assert migration_rows(db_path) == rows

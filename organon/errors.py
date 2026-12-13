@@ -65,6 +65,14 @@ class ErrorCode(StrEnum):
     CONFIDENCE_REQUIRED = "confidence_required"
     UNKNOWN_FLAG = "unknown_flag"
     FLAG_ALREADY_HANDLED = "flag_already_handled"
+    UNKNOWN_RECALL = "unknown_recall"
+    RECALL_FINISHED = "recall_finished"
+    DUPLICATE_INDEX = "duplicate_index"
+    UNKNOWN_INDEX = "unknown_index"
+    NO_IDEA_UNITS = "no_idea_units"
+    ALREADY_STARTED = "already_started"
+    UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
+    FILE_TOO_LARGE = "file_too_large"
 
 
 @dataclass(frozen=True)

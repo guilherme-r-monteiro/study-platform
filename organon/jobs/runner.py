@@ -1,5 +1,6 @@
 import json
 import logging
+import itertools
 import queue
 import secrets
 import sqlite3
@@ -22,11 +23,18 @@ JOB_ID_BYTES = 6
 POLL_SECONDS = 0.5
 DONE_PROGRESS = 1.0
 IDLE_TIMEOUT_S = 900.0
+HIGH_PRIORITY_KINDS = frozenset({"transcribe_recall"})
+HIGH_PRIORITY = 0
+NORMAL_PRIORITY = 1
 
 LOGGER = logging.getLogger(__name__)
 
 ProgressReporter = Callable[[float], None]
 JobHandler = Callable[[sqlite3.Connection, Any, ProgressReporter], JsonValue]
+
+
+def priority_of(kind: str) -> int:
+    return HIGH_PRIORITY if kind in HIGH_PRIORITY_KINDS else NORMAL_PRIORITY
 
 
 class JobState(StrEnum):
@@ -79,7 +87,8 @@ class JobRunner:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._handlers: dict[str, JobHandler] = {}
-        self._wakeups: queue.Queue[tuple[str, str]] = queue.Queue()
+        self._wakeups: queue.PriorityQueue[tuple[int, int, str, str]] = queue.PriorityQueue()
+        self._sequence = itertools.count()
         self._stopping = threading.Event()
         self._threads: list[threading.Thread] = []
 
@@ -95,7 +104,7 @@ class JobRunner:
             conn.commit()
         finally:
             conn.close()
-        self._wakeups.put((subject_id, job_id))
+        self._wake(subject_id, job_id, kind)
         return job_id
 
     def get(self, job_id: str) -> JobRecord:
@@ -122,7 +131,7 @@ class JobRunner:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             queued = self._queued()
-            for subject_id, job_id in queued:
+            for subject_id, job_id, _ in queued:
                 ran += self._run(subject_id, job_id)
             if not queued and not self._has_state(JobState.RUNNING):
                 break
@@ -130,9 +139,12 @@ class JobRunner:
                 time.sleep(POLL_SECONDS)
         return ran
 
+    def _wake(self, subject_id: str, job_id: str, kind: str) -> None:
+        self._wakeups.put((priority_of(kind), next(self._sequence), subject_id, job_id))
+
     def wake_queued(self) -> None:
-        for subject_id, job_id in self._queued():
-            self._wakeups.put((subject_id, job_id))
+        for subject_id, job_id, kind in self._queued():
+            self._wake(subject_id, job_id, kind)
 
     def start(self) -> None:
         self._stopping.clear()
@@ -153,7 +165,7 @@ class JobRunner:
     def _loop(self) -> None:
         while not self._stopping.is_set():
             try:
-                subject_id, job_id = self._wakeups.get(timeout=POLL_SECONDS)
+                _, _, subject_id, job_id = self._wakeups.get(timeout=POLL_SECONDS)
             except queue.Empty:
                 continue
             self._run(subject_id, job_id)
@@ -171,18 +183,18 @@ class JobRunner:
                 conn.close()
         return False
 
-    def _queued(self) -> list[tuple[str, str]]:
-        found: list[tuple[str, str]] = []
+    def _queued(self) -> list[tuple[str, str, str]]:
+        found: list[tuple[str, str, str]] = []
         for subject_id in self._subject_ids():
             conn = open_subject(self.settings.home, subject_id)
             try:
                 rows = conn.execute(
-                    "SELECT id FROM job WHERE state = ? ORDER BY created_at, rowid", (JobState.QUEUED,)
+                    "SELECT id, kind FROM job WHERE state = ? ORDER BY created_at, rowid", (JobState.QUEUED,)
                 ).fetchall()
             finally:
                 conn.close()
-            found = [*found, *((subject_id, row["id"]) for row in rows)]
-        return found
+            found = [*found, *((subject_id, row["id"], row["kind"]) for row in rows)]
+        return sorted(found, key=lambda entry: priority_of(entry[2]))
 
     def _run(self, subject_id: str, job_id: str) -> int:
         conn = open_subject(self.settings.home, subject_id)

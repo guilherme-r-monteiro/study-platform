@@ -28,7 +28,8 @@ from organon.engine.recorder import (
     store_input,
     validate_confidence,
 )
-from organon.engine.session_builder import Device
+from organon.engine.session_builder import UNIT_RECALL_MINUTES, UNIT_RECALL_TASK_KIND, Device
+from organon.engine.unit_recall import due_units
 from organon.engine.session_queue import QueueEntry, apply_answer
 from organon.errors import Conflict, ErrorCode, Invalid, NotFound
 from organon.items.flag_filter import not_flagged
@@ -248,7 +249,10 @@ def _session_out(
         path_id=path_id,
         items=_queue_items(conn, path_id, _queue_of(session), home),
         pretest=_queue_items(conn, path_id, _pretest_of(conn, session), home),
-        tasks=[],
+        tasks=[
+            SessionTask(task_kind=UNIT_RECALL_TASK_KIND, ref_id=unit.unit_id, minutes=UNIT_RECALL_MINUTES)
+            for unit in due_units(conn, path_id, clock.now())
+        ],
     )
 
 
