@@ -1,6 +1,8 @@
+import { startHeartbeat } from "./heartbeat.js";
 import { startNav } from "./nav.js";
 import { startOfflineBanner } from "./offline.js";
 import { renderEmptySection, start } from "./router.js";
+import { activeContext } from "./state.js";
 
 function lazySection(load, name, title) {
   return (main, params) => {
@@ -23,6 +25,7 @@ const write = { render: lazySection(() => import("./sections/write.js"), "write"
 const practice = { render: lazySection(() => import("./sections/practice.js"), "practice", "Practice") };
 const progress = { render: lazySection(() => import("./sections/progress.js"), "progress", "Progress") };
 const history = { render: lazySection(() => import("./sections/history.js"), "history", "History") };
+const time = { render: lazySection(() => import("./sections/time.js"), "time", "Study time") };
 const plan = { render: lazySection(() => import("./sections/plan.js"), "plan", "Plan") };
 const corpus = { render: lazySection(() => import("./sections/corpus.js"), "corpus", "Corpus") };
 const source = { render: lazySection(() => import("./sections/source.js"), "source", "Source") };
@@ -43,6 +46,7 @@ const ROUTES = [
   { pattern: "history/item/:item_id", name: "history", render: history.render },
   { pattern: "history/unit/:unit_id", name: "history", render: history.render },
   { pattern: "plan", name: "plan", render: plan.render },
+  { pattern: "plan/time", name: "time", render: time.render },
   { pattern: "corpus", name: "corpus", render: corpus.render },
   { pattern: "source/:item_id", name: "source", render: source.render },
   { pattern: "paths", name: "paths", render: paths.render },
@@ -52,3 +56,7 @@ const ROUTES = [
 startOfflineBanner();
 const navigation = startNav(document.querySelector("[data-testid=nav]"));
 start(ROUTES, navigation.setCurrent);
+
+activeContext()
+  .then((active) => active.subject_id && startHeartbeat({ subjectId: active.subject_id }))
+  .catch(() => undefined);

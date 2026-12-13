@@ -1,4 +1,5 @@
 import { call } from "./api.js";
+import { noteActivity } from "./heartbeat.js";
 
 const SANDBOX = "allow-scripts";
 const READY_TIMEOUT_MS = 3000;
@@ -149,7 +150,10 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
     },
     submit: (message) => emit("submit", message.value),
     run_request: (message) => emit("run_request", { files: message.files, scope: message.scope, entry: message.entry }),
-    activity: (message) => emit("activity", { action: message.action ?? "" }),
+    activity: (message) => {
+      noteActivity();
+      emit("activity", { action: message.action ?? "" });
+    },
     error: (message) => emit("error", { code: message.code, message: message.message }),
   };
 

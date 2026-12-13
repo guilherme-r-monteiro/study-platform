@@ -6,6 +6,7 @@ const SECTION_TO_ITEM = {
   write: "review",
   watch: "listen",
   history: "progress",
+  time: "plan",
   source: "corpus",
   plugins: "paths",
 };
