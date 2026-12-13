@@ -75,6 +75,7 @@ class ErrorCode(StrEnum):
     FILE_TOO_LARGE = "file_too_large"
     VOICE_NOT_AVAILABLE = "voice_not_available"
     UNKNOWN_NARRATION = "unknown_narration"
+    UNKNOWN_INPUT = "unknown_input"
 
 
 @dataclass(frozen=True)

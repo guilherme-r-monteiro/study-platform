@@ -2,9 +2,10 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
-from organon.engine.grade.model import GradeInputError, JsonObject, Recipe
+from organon.engine.grade.model import GradeInputError, GradeResult, JsonObject, Recipe
 from organon.engine.grade.recipes import grade
 from organon.engine.grade.tool_checks import grade_check_results, recipe_results
+from organon.engine.grade_service import rubric_result
 from organon.errors import OrganonError
 from organon.kit.checks.worker import open_worker
 from organon.kit.files import FixtureUnreadable, fixture_files, inside_folder, read_object
@@ -49,13 +50,21 @@ def run(manifest: Manifest) -> list[CheckResult]:
 def _recipe_problems(spec: JsonObject, path: Path) -> list[str]:
     try:
         fixture = read_object(path)
-        recipe = Recipe(str(spec.get("recipe")))
-        result = grade(recipe, object_field(spec, "params"), object_field(fixture, "body"), object_field(fixture, "answer"), object_field(fixture, "input"))
+        result = _fixture_result(spec, fixture)
     except FixtureUnreadable as error:
         return [str(error)]
-    except (GradeInputError, ValueError) as error:
+    except (GradeInputError, ValueError, OrganonError) as error:
         return [f"{path.name}: {error}"]
     return _comparison_problems(path.name, fixture, result.score, result.feedback)
+
+
+def _fixture_result(spec: JsonObject, fixture: JsonObject) -> GradeResult:
+    recipe = Recipe(str(spec.get("recipe")))
+    given = object_field(fixture, "input")
+    if recipe == Recipe.rubric:
+        rubric = fixture.get("rubric")
+        return rubric_result(rubric if isinstance(rubric, dict) else None, given.get("levels"), "input.levels")
+    return grade(recipe, object_field(spec, "params"), object_field(fixture, "body"), object_field(fixture, "answer"), given)
 
 
 def _tool_state_problems(path: Path) -> list[str]:

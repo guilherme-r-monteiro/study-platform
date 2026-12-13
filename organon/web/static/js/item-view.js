@@ -4,6 +4,8 @@ import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
 import { activeContext } from "./state.js";
 import { renderMedia } from "./render-media.js";
+import { mountFileControls } from "./inputs/file-input.js";
+import { fileMediaNode, referenceMediaNode } from "./lib/file-media.js";
 
 const ITEM_CONTRACT = "item-type@1";
 const CODE_EXERCISE_TYPE = "code-exercise@1";
@@ -35,6 +37,8 @@ const PRETEST_NOTE = "Pretest answers do not change your schedule.";
 const SUBMIT_LABEL = "Submit";
 const VIEW_SELECTOR = ":scope > .item-view";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const DEFAULT_ACCEPTS = ["file"];
+const LEVEL_LINE_BREAK = "\n";
 
 let preloads = new Map();
 
@@ -101,7 +105,8 @@ async function withImage(init) {
 
 function frameInit(sessionItem) {
   const theme = window.matchMedia(DARK_SCHEME).matches ? "dark" : "light";
-  return { body: sessionItem.body, item_id: sessionItem.item_id, locale: document.documentElement.lang || DEFAULT_LOCALE, theme };
+  const init = { body: sessionItem.body, item_id: sessionItem.item_id, locale: document.documentElement.lang || DEFAULT_LOCALE, theme };
+  return sessionItem.rubric ? { ...init, rubric: sessionItem.rubric } : init;
 }
 
 async function codeFrameInit(sessionItem) {
@@ -240,6 +245,32 @@ function feedbackPanel(sessionItem, result) {
   return panel;
 }
 
+function gradeSelfBlock(result) {
+  const lines = result.grade.feedback.split(LEVEL_LINE_BREAK).filter((line) => line.trim() !== "");
+  const title = element("p", "feedback-title", "Self-grade: ", element("span", "num", `${Math.round(result.grade.score * PERCENT)}%`));
+  return tagged(element("section", "card card-body stack-sm grade-block", title, element("ul", "list", ...lines.map((line) => element("li", "", line)))), "grade-self");
+}
+
+function referenceBlock(reference) {
+  const parts = [element("h3", "label", "Reference")];
+  if (reference?.markdown) {
+    parts.push(rendered("reference-text", "reference-text", reference.markdown));
+  }
+  if (reference?.media) {
+    parts.push(referenceMediaNode(reference.media));
+  }
+  return tagged(element("section", "card card-body stack-sm", ...parts), "reference");
+}
+
+function uploadedBlock(files) {
+  return tagged(element("section", "card card-body stack-sm", element("h3", "label", "Your work"), ...files.map(fileMediaNode)), "input-media");
+}
+
+function fileFeedback(sessionItem, result, files) {
+  const compare = element("div", "compare", referenceBlock(sessionItem.body?.reference), uploadedBlock(files));
+  return element("div", "stack-sm", gradeSelfBlock(result), compare);
+}
+
 function errorNote(text) {
   const note = element("p", "notice notice-warn", text);
   note.setAttribute("role", "alert");
@@ -252,6 +283,7 @@ function createRun(view, sessionItem, options) {
   const startedAt = new Date();
   let handle = null;
   let submitted = false;
+  let fileControls = null;
 
   const submit = async (content) => {
     if (submitted) {
@@ -299,6 +331,10 @@ function createRun(view, sessionItem, options) {
       source_link: { ...result.source_link, url: sourceUrl(sessionItem.item_id) },
     });
     controls.append(feedbackPanel(sessionItem, result));
+    if (fileControls) {
+      fileControls.lock();
+      controls.append(fileFeedback(sessionItem, result, fileControls.files()));
+    }
     if (options.onDone) {
       controls.append(button(NEXT_LABEL, "btn btn-primary btn-lg btn-block", "next", () => options.onDone(result)));
     }
@@ -348,13 +384,40 @@ function createRun(view, sessionItem, options) {
     };
   };
 
+  const startFileFlow = () => {
+    const filesSlot = element("div", "file-controls-slot");
+    view.insertBefore(filesSlot, controls);
+    const fileIds = () => fileControls.files().map((file) => file.file_id);
+    let hostSubmit = null;
+    fileControls = mountFileControls(filesSlot, {
+      accepts: sessionItem.body?.accepts ?? DEFAULT_ACCEPTS,
+      subjectId: options.subjectId,
+      itemId: sessionItem.item_id,
+      onReady: () => {
+        handle.sendFilesReady(fileIds());
+        if (hostSubmit) {
+          hostSubmit.disabled = false;
+        }
+      },
+    });
+    if (sessionItem.host_submit) {
+      hostSubmit = button(SUBMIT_LABEL, "btn btn-primary btn-lg btn-block", "item-submit", () => submit({ files: fileIds() }));
+      hostSubmit.disabled = true;
+      controls.append(hostSubmit);
+    } else {
+      handle.onSubmit((content) => submit({ ...content, files: fileIds() }));
+    }
+  };
+
   return {
     start(frameHandle) {
       handle = frameHandle;
       if (options.confidence) {
         controls.append(options.confidence.element);
       }
-      if (sessionItem.self_rated) {
+      if (sessionItem.accepts_files) {
+        startFileFlow();
+      } else if (sessionItem.self_rated) {
         const trigger = button(SHOW_ANSWER, "btn btn-primary btn-lg btn-block", "show-answer", () => showAnswer(trigger));
         controls.append(trigger);
       } else if (sessionItem.type === CODE_EXERCISE_TYPE) {

@@ -11,6 +11,7 @@ from organon.corpus.unit_store import live_unit
 from organon.items.code_exercise import CODE_EXERCISE_TYPE, code_exercise_problems
 from organon.errors import STATUS_INVALID, STATUS_NOT_FOUND, ErrorCode, ErrorEntry, NotFound
 from organon.items import media as item_media
+from organon.items.rubric import RUBRIC_RECIPE, rubric_problems
 from organon.items.structured_rules import structured_problems
 from organon.items.variants import Template, TemplateError, make_params, render_variant
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
@@ -143,6 +144,11 @@ def _structured_errors(
     return [FieldError(f"{prefix}{field}", code, message) for field, code, message in problems]
 
 
+def _rubric_errors(item: ItemIn, item_type: ItemTypeInfo, prefix: str) -> list[FieldError]:
+    needed = item_type.grade.get("recipe") == RUBRIC_RECIPE
+    return [FieldError(f"{prefix}{field}", ErrorCode.SCHEMA_VIOLATION, message) for field, message in rubric_problems(item.rubric, needed)]
+
+
 def _media_errors(conn: sqlite3.Connection, item: ItemIn, prefix: str) -> list[FieldError]:
     return [
         FieldError(f"{prefix}media[{problem.index}]", problem.code, problem.message)
@@ -173,7 +179,7 @@ def check_item(
                 schema_errors = _structured_errors(item, types, files_root, prefix)
         else:
             schema_errors = _template_errors(item, item_type, prefix)
-        errors += schema_errors
+        errors += schema_errors + _rubric_errors(item, item_type, prefix)
     return errors + _media_errors(conn, item, prefix) + _citation_errors(conn, item, unit, prefix)
 
 

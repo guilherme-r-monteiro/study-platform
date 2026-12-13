@@ -144,7 +144,7 @@ This guide is for any agent. The agent reads and writes through the HTTP API of 
 3. Call `get_learner_record` to read the goal, the inputs, the progress, the review states and the study time. Use `next_cursor` to read the next page of inputs.
 4. Call `list_flags` and `handle_flag` for each open flag.
 5. Call `get_weak_points` and write new items on the units of the weakest items with `add_items`. The learner sees them in the next prepared session.
-6. Call `get_review_queue` and `put_agent_grade` to grade written answers (available after the rubric step).
+6. Call `get_review_queue` to read the rubric inputs that have a self-grade and no agent grade. Read each file at its `url`. Call `put_agent_grade` with one level index for each criterion and a comment. The agent grade never changes the review schedule.
 
 `get_records_since`:
 
@@ -232,6 +232,7 @@ This guide is for any agent. The agent reads and writes through the HTTP API of 
 - `get_outline`
 - `get_path_schema`
 - `get_records_since`
+- `get_review_queue`
 - `get_subject_record`
 - `get_unit`
 - `get_weak_points`
@@ -239,6 +240,7 @@ This guide is for any agent. The agent reads and writes through the HTTP API of 
 - `install_plugin`
 - `list_flags`
 - `list_plugins`
+- `put_agent_grade`
 - `put_narration`
 - `put_path`
 - `put_unit_card`

@@ -13,6 +13,7 @@ from organon.engine import scheduler
 from organon.engine.fading import stored_step_scores
 from organon.engine.grade_service import GradableItem, GradedInput, grade_input
 from organon.engine.grade.model import Recipe
+from organon.engine.input_files import file_ids_of, link_files, require_linkable
 from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
     PreparedState,
@@ -103,6 +104,9 @@ class SessionItem(BaseModel):
     context: str
     unit_id: str
     self_rated: bool
+    accepts_files: bool = False
+    host_submit: bool = False
+    rubric: dict[str, JsonValue] | None = None
     variant: dict[str, JsonValue] | None = None
 
 
@@ -236,6 +240,9 @@ def _session_item(
         context=entry.context,
         unit_id=item["unit_id"],
         self_rated=info.self_rated,
+        accepts_files=info.accepts_files,
+        host_submit=info.host_submit,
+        rubric=json.loads(item["rubric_json"] or "null"),
         variant=entry.variant,
     )
 
@@ -538,6 +545,10 @@ def _advance_queue(
     return queue, requeued
 
 
+def _schedules(context: InputContext, info: ItemTypeInfo) -> bool:
+    return context in SCHEDULED_CONTEXTS or info.grade.get("recipe") == Recipe.rubric
+
+
 def _store_answer(
     conn: sqlite3.Connection,
     body: SubmitInput,
@@ -547,12 +558,12 @@ def _store_answer(
     variant: dict[str, JsonValue] | None,
 ) -> tuple[str, list[QueueEntry], bool]:
     conn.execute("BEGIN IMMEDIATE")
-    if body.context in SCHEDULED_CONTEXTS and _first_input(
-        conn, body.session_id, item["id"]
-    ):
+    if _schedules(body.context, info) and _first_input(conn, body.session_id, item["id"]):
         _schedule(conn, item, graded.rating)
         mark_stale(conn, item["path_id"])
     input_id = store_input(conn, _record(body, item, info, variant), graded)
+    if info.accepts_files:
+        link_files(conn, input_id, file_ids_of(body.content))
     if info.grade.get("recipe") == Recipe.METRICS:
         store_metric_values(conn, input_id, json.loads(item["body_json"]), body.content)
     if body.context == InputContext.PRETEST:
@@ -573,8 +584,10 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
         shown_body, shown_answer = rendered_form(
             json.loads(item["body_json"]), json.loads(item["answer_json"]), variant
         )
-        gradable = GradableItem(body=shown_body, answer=shown_answer)
+        gradable = GradableItem(body=shown_body, answer=shown_answer, rubric=json.loads(item["rubric_json"] or "null"))
         graded = grade_input(PluginHost(context.settings), gradable, info, body.content)
+        if info.accepts_files:
+            require_linkable(conn, file_ids_of(body.content))
         input_id, queue, requeued = _store_answer(conn, body, item, info, graded, variant)
         return SubmitOut(
             input_id=input_id,

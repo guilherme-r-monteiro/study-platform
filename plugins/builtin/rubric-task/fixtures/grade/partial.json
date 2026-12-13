@@ -1,0 +1,67 @@
+{
+  "body": {
+    "prompt": "Draw the places of the first paragraph as boxes with arrows, then take a photo.",
+    "accepts": [
+      "photo",
+      "drawing",
+      "file",
+      "video",
+      "audio",
+      "midi"
+    ],
+    "reference": {
+      "markdown": "Three boxes: **la Mancha**, the house, the hidalgo.",
+      "media": null
+    }
+  },
+  "answer": {},
+  "input": {
+    "levels": {
+      "layout": 1,
+      "labels": 1
+    },
+    "files": [
+      "if-000000000000"
+    ]
+  },
+  "rubric": {
+    "criteria": [
+      {
+        "id": "layout",
+        "title": "Layout",
+        "weight": 2,
+        "levels": [
+          {
+            "score": 0,
+            "description": "Boxes overlap"
+          },
+          {
+            "score": 0.5,
+            "description": "Some boxes overlap"
+          },
+          {
+            "score": 1,
+            "description": "Clear layout"
+          }
+        ]
+      },
+      {
+        "id": "labels",
+        "title": "Labels",
+        "weight": 1,
+        "levels": [
+          {
+            "score": 0,
+            "description": "No labels"
+          },
+          {
+            "score": 1,
+            "description": "Each box has a label"
+          }
+        ]
+      }
+    ]
+  },
+  "expected_score": 0.6667,
+  "expected_feedback": "layout: Some boxes overlap"
+}

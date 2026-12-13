@@ -7,10 +7,12 @@ from pydantic import BaseModel
 from organon.api.registry import OpContext
 from organon.engine import unit_recall
 from organon.errors import ErrorCode, Invalid
+from organon.ops.input_files import UploadedFile, store_input_file
 from organon.ops.recall import subject_connection
 from organon.store.db import subject_dir
 
 UPLOAD_ROUTE = "/api/v1/upload_recall_audio"
+INPUT_FILE_ROUTE = "/api/v1/upload_input_file"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 CHUNK_BYTES = 1024 * 1024
 RECALL_FOLDER = Path("files") / "inputs" / "recall"
@@ -68,3 +70,10 @@ def install_upload_routes(app: FastAPI, context: OpContext) -> None:
         return _store_upload(context, subject_id, recall_id, file)
 
     app.add_api_route(UPLOAD_ROUTE, upload_recall_audio, methods=["POST"], response_model=UploadOut)
+
+    def upload_input_file(
+        subject_id: Annotated[str, Form()], item_id: Annotated[str, Form()], file: UploadFile
+    ) -> UploadedFile:
+        return store_input_file(context, subject_id, item_id, file)
+
+    app.add_api_route(INPUT_FILE_ROUTE, upload_input_file, methods=["POST"], response_model=UploadedFile)

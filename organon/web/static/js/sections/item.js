@@ -75,7 +75,8 @@ async function load(main, stage, itemId, context) {
     main.querySelector(".page-head").append(flagButton(subjectId, itemId, flagSlot));
     main.insertBefore(flagSlot, stage);
     const confidence = opened.item.context === TEST_CONTEXT ? confidenceControl() : undefined;
-    showItem(stage, opened.item, { subjectId, sessionId: opened.session_id, confidence });
+    const onDone = opened.item.accepts_files ? () => { window.location.hash = NEXT_HASH; } : undefined;
+    showItem(stage, opened.item, { subjectId, sessionId: opened.session_id, confidence, onDone });
   } catch (error) {
     if (error.status === NOT_FOUND_STATUS) {
       renderEmptySection(main, "item", TITLE);

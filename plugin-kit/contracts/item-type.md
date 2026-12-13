@@ -12,6 +12,8 @@ Most item types need no server code: the grade is a recipe from the grade librar
 | `grade` | `{"recipe": "<name>", "params"?: {...}}` or `{"worker": true}` | Recipes: `exact`, `choice`, `set`, `text`, `numeric`, `symbolic`, `order`, `regions`, `tests`, `checks`, `steps`, `rubric`, `self`. `{"worker": true}` calls the method `grade` of the worker |
 | `thresholds` | `{"fail_below": x, "pass_at": y}` | Below `fail_below` the rating is 1; at or above `pass_at` the rating is 3; between them the rating is 2. The defaults are 0.5 and 1.0 |
 | `self_rated` | Boolean | When true, the view shows the reference and asks the learner for a rating |
+| `accepts_files` | Boolean, optional | When true, the host page shows file controls below the frame, uploads each file with `upload_input_file`, and sends `files_ready`. The input carries `files`: the file ids |
+| `host_submit` | Boolean, optional | When true, the frame has no Submit button. The host shows one after the first upload and sends `{"files": [...]}` as the input |
 
 The manifest also needs `frame` and `schemas.body`, `schemas.answer` and `schemas.input`. `worker` is optional.
 
@@ -68,6 +70,7 @@ Each message has `type`, `contract` and `id`. The schema of each message is in [
 | Frame to host | `submit` | `value`: the final input of the learner |
 | Frame to host | `activity` | `action`: the learner acts. The host counts active time from these messages |
 | Host to frame | `show_feedback` | `score`, `feedback`, `correct_answer`, `source_link` |
+| Host to frame | `files_ready` | `files`: the ids of the files that the learner uploaded (only for `accepts_files`) |
 | Frame to host | `error` | `code` and `message` of a typed error |
 
 A frame never calls the API. Only the host page sends inputs to the server.

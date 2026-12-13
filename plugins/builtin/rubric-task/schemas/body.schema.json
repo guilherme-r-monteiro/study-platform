@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Body of a rubric task",
+  "type": "object",
+  "required": [
+    "prompt",
+    "accepts",
+    "reference"
+  ],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accepts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "photo",
+          "drawing",
+          "file",
+          "video",
+          "audio",
+          "midi"
+        ]
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": [
+        "markdown",
+        "media"
+      ],
+      "properties": {
+        "markdown": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "media": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "kind",
+                "url"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "image",
+                    "audio",
+                    "video"
+                  ]
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

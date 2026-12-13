@@ -1,0 +1,13 @@
+{
+  "prompt": "Record yourself reading the paragraph aloud.",
+  "accepts": [
+    "audio"
+  ],
+  "reference": {
+    "markdown": null,
+    "media": {
+      "kind": "audio",
+      "url": "/media/reference.wav"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "prompt": "Draw the places of the first paragraph as boxes with arrows, then take a photo.",
+  "accepts": [
+    "photo",
+    "drawing",
+    "file",
+    "video",
+    "audio",
+    "midi"
+  ],
+  "reference": {
+    "markdown": "Three boxes: **la Mancha**, the house, the hidalgo.",
+    "media": null
+  }
+}
