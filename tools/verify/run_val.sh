@@ -30,7 +30,11 @@ mkdir -p "$folder"
 printf '%s\n' "$command_text" > "$folder/cmd.txt"
 
 started=$(date +%s)
-bash -o pipefail -c "$command_text" > "$folder/out.txt" 2>&1
+if [ -n "${WORK:-}" ] && [[ $command_text == *'-m pytest '* ]]; then
+  "$(dirname "$0")/pytest_cache.sh" "$command_text" > "$folder/out.txt" 2>&1
+else
+  bash -o pipefail -c "$command_text" > "$folder/out.txt" 2>&1
+fi
 code=$?
 finished=$(date +%s)
 

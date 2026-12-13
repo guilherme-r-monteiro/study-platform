@@ -54,3 +54,15 @@ def test_refuses_to_run_without_evidence_folder(kit_dir, kit_env):
 
     assert result.returncode == 2
     assert "EVIDENCE" in result.stderr
+
+
+def test_identical_pytest_command_runs_once_and_both_vals_keep_evidence(kit_dir, kit_env, evidence, tmp_path):
+    command = f"python -m pytest --version > /dev/null 2>&1; echo ran >> {tmp_path}/runs.txt; echo suite; exit 4"
+
+    first = run_val(kit_dir, kit_env, "VAL_X_P1", "--", command)
+    second = run_val(kit_dir, kit_env, "VAL_X_P2", "--", command)
+
+    assert (first.returncode, second.returncode) == (4, 4)
+    assert (tmp_path / "runs.txt").read_text() == "ran\n"
+    assert (evidence / "VAL_X_P1" / "out.txt").read_text() == (evidence / "VAL_X_P2" / "out.txt").read_text() == "suite\n"
+    assert [json.loads(line)["exit"] for line in (evidence / "results.jsonl").read_text().splitlines()] == [4, 4]

@@ -86,3 +86,22 @@ def test_limit_comment_sets_profiles_for_the_next_block_only(kit_dir, tmp_path):
     first, second = script.index("VAL_DEV_B_1"), script.index("VAL_DEV_B_2")
     assert script.index("export VAL_PROFILES=iphone14") < first
     assert script.index("unset VAL_PROFILES", script.index("export VAL_PROFILES=iphone14")) < second
+
+
+def test_setup_runs_checks_without_a_record_and_skips_pytest_and_browser_checks(kit_dir, kit_env, evidence, tmp_path):
+    folder = make_steps(tmp_path)
+    (folder / "C-mixed.md").write_text(
+        "# C\n\n## 7. VALs\n\n```bash\necho seed > \"$WORK/seed.txt\"\n"
+        "run_val.sh VAL_DEV_C_1 -- \"echo api > $WORK/api.txt\"\n"
+        "run_val.sh VAL_DEV_C_2 -- \"python -m pytest -q x; echo t > $WORK/pytest.txt\"\n"
+        "run_val.sh VAL_DEV_C_3 -- \"browse.py --val x; echo b > $WORK/browse.txt\"\n```\n"
+    )
+
+    script = extract(kit_dir, folder, "C", "--setup")
+    subprocess.run(["bash", "-c", script], env=kit_env, check=True)
+
+    assert (tmp_path / "seed.txt").read_text() == "seed\n"
+    assert (tmp_path / "api.txt").read_text() == "api\n"
+    assert not (tmp_path / "pytest.txt").exists()
+    assert not (tmp_path / "browse.txt").exists()
+    assert not (evidence / "results.jsonl").exists()
