@@ -63,7 +63,7 @@ def _json(value: JsonValue) -> str | None:
     return None if value is None else json.dumps(value, ensure_ascii=False)
 
 
-def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInput) -> str:
+def insert_input(conn: sqlite3.Connection, record: InputRecord) -> str:
     input_id = INPUT_ID_PREFIX + secrets.token_hex(ID_BYTES)
     conn.execute(
         "INSERT INTO input (id, session_id, item_id, unit_id, kind, context, content_json, variant_json,"
@@ -83,6 +83,18 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             record.seconds,
         ),
     )
+    return input_id
+
+
+def _steps_of(graded: GradedInput) -> JsonValue:
+    if graded.audio is not None:
+        return graded.audio.stored()
+    steps = graded.result.steps
+    return [step.model_dump(exclude_none=True) for step in steps] if steps is not None else None
+
+
+def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInput) -> str:
+    input_id = insert_input(conn, record)
     result = graded.result
     conn.execute(
         "INSERT INTO grade (id, input_id, grader, score, rating, steps_json, criteria_json, feedback, comment,"
@@ -93,7 +105,7 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             graded.grader,
             result.score,
             graded.rating,
-            _json([step.model_dump(exclude_none=True) for step in result.steps] if result.steps is not None else None),
+            _json(_steps_of(graded)),
             _json([level.model_dump() for level in result.criteria] if result.criteria is not None else None),
             result.feedback,
             clock.now().isoformat(),

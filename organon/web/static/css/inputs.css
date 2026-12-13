@@ -104,3 +104,33 @@
     align-items: start;
   }
 }
+
+.audio-timeline {
+  min-width: 0;
+}
+
+.audio-timeline-bar {
+  position: relative;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.audio-error {
+  position: absolute;
+  top: 0;
+  left: min(calc(var(--start, 0) * 1%), calc(100% - 44px));
+  width: max(calc(var(--length, 0) * 1%), 44px);
+  height: 44px;
+  min-width: 44px;
+  padding: 0 var(--s-1);
+  overflow: hidden;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

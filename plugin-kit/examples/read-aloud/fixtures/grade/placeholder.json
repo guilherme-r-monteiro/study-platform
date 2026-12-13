@@ -1,0 +1,14 @@
+{
+  "body": {
+    "prompt": "Read the first sentence aloud.",
+    "text": "En un lugar de la Mancha, de cuyo nombre no quiero acordarme"
+  },
+  "answer": {},
+  "input": {
+    "files": [
+      "if-000000000000"
+    ],
+    "rating": 4
+  },
+  "expected_score": 1.0
+}

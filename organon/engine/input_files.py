@@ -2,7 +2,7 @@ import secrets
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from pydantic import BaseModel, JsonValue
 
@@ -81,3 +81,8 @@ def link_files(conn: sqlite3.Connection, input_id: str, file_ids: list[str]) -> 
         linked = conn.execute("UPDATE input_file SET input_id = ? WHERE id = ? AND input_id IS NULL", (input_id, file_id))
         if linked.rowcount != 1:
             raise Invalid(ErrorCode.SCHEMA_VIOLATION, f"file {file_id} cannot be linked", f"{FILES_FIELD}[{index}]")
+
+
+def stored_file_path(conn: sqlite3.Connection, subject_folder: Path, file_id: str) -> Path | None:
+    row = conn.execute("SELECT path FROM input_file WHERE id = ?", (file_id,)).fetchone()
+    return subject_folder / row["path"] if row is not None else None

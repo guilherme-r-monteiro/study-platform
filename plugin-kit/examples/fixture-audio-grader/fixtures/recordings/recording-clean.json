@@ -1,0 +1,9 @@
+{
+  "reference": {
+    "kind": "text",
+    "text": "En un lugar de la Mancha, de cuyo nombre no quiero acordarme"
+  },
+  "expected_score": 1.0,
+  "tolerance": 0.001,
+  "expected_errors": []
+}

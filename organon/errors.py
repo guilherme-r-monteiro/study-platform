@@ -29,6 +29,7 @@ class ErrorCode(StrEnum):
     WORKER_TIMEOUT = "worker_timeout"
     WORKER_EXITED = "worker_exited"
     WORKER_BAD_REPLY = "worker_bad_reply"
+    PLUGIN_RESULT_INVALID = "plugin_result_invalid"
     UNKNOWN_PLUGIN = "unknown_plugin"
     UNKNOWN_PATH = "unknown_path"
     PLUGIN_NOT_CONFIRMED = "plugin_not_confirmed"
