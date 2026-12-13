@@ -1,0 +1,24 @@
+{
+  "id": "fixture-audio-grader",
+  "version": "1.0.0",
+  "kind": "audio-grader",
+  "contract": "audio-grader@1",
+  "title": "Pause grader",
+  "description": "Finds pauses of 1 s or more in a recording. Each pause is one error, and the score falls with the time of the pauses.",
+  "license": "Apache-2.0",
+  "worker": "worker/grader.py",
+  "schemas": {},
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "reference_kinds": [
+      "text"
+    ],
+    "limits": {
+      "time_ms": 20000
+    }
+  }
+}

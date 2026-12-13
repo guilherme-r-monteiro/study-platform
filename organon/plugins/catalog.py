@@ -52,6 +52,7 @@ class ItemTypeInfo(BaseModel):
     self_rated: bool
     accepts_files: bool = False
     host_submit: bool = False
+    audio_grader: str | None = None
     context: str | None = Field(default=None, exclude=True)
     view: ItemView
     view_url: str | None
@@ -93,6 +94,7 @@ def _info(index: PluginIndex, entry: IndexEntry, tools: list[ToolInfo]) -> ItemT
             "self_rated": manifest.kind_fields["self_rated"],
             "accepts_files": manifest.kind_fields.get("accepts_files", False),
             "host_submit": manifest.kind_fields.get("host_submit", False),
+            "audio_grader": manifest.kind_fields.get("audio_grader"),
             "context": manifest.kind_fields.get("context"),
             "view": view,
             "view_url": _view_url(entry, manifest) if view == ItemView.FRAME else None,

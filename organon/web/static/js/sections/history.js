@@ -1,6 +1,7 @@
 import { call } from "../api.js";
 import { element, formatAt, tagged } from "../lib/dom.js";
-import { fileMediaNode } from "../lib/file-media.js";
+import { renderErrorTimeline } from "../inputs/audio-errors.js";
+import { fileMediaNode, kindOf } from "../lib/file-media.js";
 import { renderMarkdown } from "../render.js";
 import { renderEmptySection } from "../router.js";
 import { activeContext } from "../state.js";
@@ -63,6 +64,22 @@ function mediaBlock(entry) {
   return entry.files.length > 0 ? [tagged(element("div", "stack-sm history-media", ...entry.files.map(fileMediaNode)), "input-media")] : [];
 }
 
+function audioErrorsOf(entry) {
+  const grade = entry.grades.find((candidate) => Array.isArray(candidate.steps?.errors));
+  const recording = entry.files.find((file) => kindOf(file.media_type) === "audio");
+  return grade && recording ? { errors: grade.steps.errors, audioUrl: recording.url } : null;
+}
+
+function timelineBlock(entry) {
+  const found = audioErrorsOf(entry);
+  if (!found || found.errors.length === 0) {
+    return [];
+  }
+  const holder = element("div", "stack-sm");
+  renderErrorTimeline(holder, { audioUrl: found.audioUrl, duration_s: null, errors: found.errors });
+  return [holder];
+}
+
 function sourceLink(entry) {
   const link = element("a", "small", "Source");
   const { item_id: itemId, unit_id: unitId } = entry.source_link;
@@ -87,7 +104,7 @@ function entryRow(entry, onToggle) {
   box.type = "checkbox";
   box.addEventListener("change", () => onToggle(entry, box));
   const compare = tagged(element("label", "check", box, element("span", "", "Compare")), "history-compare");
-  const parts = [...summary(entry), ...mediaBlock(entry), ...gradeBlocks(entry), compare];
+  const parts = [...summary(entry), ...mediaBlock(entry), ...timelineBlock(entry), ...gradeBlocks(entry), compare];
   return tagged(element("article", "card card-body stack-sm history-entry", ...parts), "history-entry");
 }
 

@@ -4,6 +4,7 @@ import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
 import { activeContext } from "./state.js";
 import { renderMedia } from "./render-media.js";
+import { renderErrorTimeline } from "./inputs/audio-errors.js";
 import { mountFileControls } from "./inputs/file-input.js";
 import { fileMediaNode, referenceMediaNode } from "./lib/file-media.js";
 
@@ -38,7 +39,9 @@ const SUBMIT_LABEL = "Submit";
 const VIEW_SELECTOR = ":scope > .item-view";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const DEFAULT_ACCEPTS = ["file"];
+const AUDIO_ACCEPTS = ["audio"];
 const LEVEL_LINE_BREAK = "\n";
+const GRADER_FAILED = "The grader failed";
 
 let preloads = new Map();
 
@@ -271,6 +274,12 @@ function fileFeedback(sessionItem, result, files) {
   return element("div", "stack-sm", gradeSelfBlock(result), compare);
 }
 
+function audioFeedback(result, files) {
+  const holder = element("div", "stack-sm");
+  renderErrorTimeline(holder, { audioUrl: files[0].url, duration_s: null, errors: result.grade.audio.errors });
+  return holder;
+}
+
 function errorNote(text) {
   const note = element("p", "notice notice-warn", text);
   note.setAttribute("role", "alert");
@@ -315,7 +324,19 @@ function createRun(view, sessionItem, options) {
     }
   };
 
+  const showUngraded = (result) => {
+    controls.querySelectorAll("[data-testid=item-submit]").forEach((node) => {
+      node.disabled = true;
+    });
+    fileControls?.lock();
+    controls.append(tagged(errorNote(result.grade_error ?? GRADER_FAILED), "grade-error"));
+  };
+
   const showResult = (result) => {
+    if (!result.grade) {
+      showUngraded(result);
+      return;
+    }
     controls.querySelectorAll("[data-testid^=rate-]").forEach((node) => {
       node.disabled = true;
       node.setAttribute("aria-pressed", String(node.dataset.rating === String(result.grade.rating)));
@@ -333,7 +354,7 @@ function createRun(view, sessionItem, options) {
     controls.append(feedbackPanel(sessionItem, result));
     if (fileControls) {
       fileControls.lock();
-      controls.append(fileFeedback(sessionItem, result, fileControls.files()));
+      controls.append(result.grade.audio ? audioFeedback(result, fileControls.files()) : fileFeedback(sessionItem, result, fileControls.files()));
     }
     if (options.onDone) {
       controls.append(button(NEXT_LABEL, "btn btn-primary btn-lg btn-block", "next", () => options.onDone(result)));
@@ -390,7 +411,7 @@ function createRun(view, sessionItem, options) {
     const fileIds = () => fileControls.files().map((file) => file.file_id);
     let hostSubmit = null;
     fileControls = mountFileControls(filesSlot, {
-      accepts: sessionItem.body?.accepts ?? DEFAULT_ACCEPTS,
+      accepts: sessionItem.body?.accepts ?? (sessionItem.audio_grader ? AUDIO_ACCEPTS : DEFAULT_ACCEPTS),
       subjectId: options.subjectId,
       itemId: sessionItem.item_id,
       onReady: () => {

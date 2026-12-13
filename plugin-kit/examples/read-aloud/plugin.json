@@ -1,0 +1,35 @@
+{
+  "id": "read-aloud",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Read aloud",
+  "description": "The learner reads a text aloud and records it. An audio grader scores the recording and marks each error at its time.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [
+      "microphone"
+    ],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "self"
+    },
+    "audio_grader": "fixture-audio-grader@1",
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 0.9
+    },
+    "self_rated": false,
+    "accepts_files": true,
+    "host_submit": true
+  }
+}

@@ -17,6 +17,7 @@ from organon.plugins.core import (
     enabled_plugins,
     require_path,
 )
+from organon.plugins.host import require_audio_grader_enabled
 from organon.plugins.index_file import INDEX_LOCK, IndexEntry, InstallReport, PluginIndex, PluginState
 from organon.plugins.install import full_report, install
 from organon.store.paths import path_database
@@ -204,12 +205,14 @@ def list_plugins(body: ListPluginsInput, context: OpContext) -> ListPluginsOutpu
 def enable_plugin(body: PathPluginInput, context: OpContext) -> EnabledOutput:
     with path_database(context.settings.home, body.subject_id) as conn:
         require_path(conn, body.path_id)
-        versions = PluginIndex(context.settings.home).versions(body.plugin_id, body.major)
+        index = PluginIndex(context.settings.home)
+        versions = index.versions(body.plugin_id, body.major)
         if not versions:
             raise _unknown_plugin(f"{body.plugin_id}@{body.major}")
         if versions[-1].state != PluginState.CONFIRMED:
             message = f"{body.plugin_id} {versions[-1].version} waits for a confirmation in the web interface"
             raise Conflict(ErrorCode.PLUGIN_NOT_CONFIRMED, message, "plugin_id")
+        require_audio_grader_enabled(conn, body.path_id, index.folder(versions[-1]))
         enable_for_path(conn, body.path_id, body.plugin_id, body.major)
         return EnabledOutput(enabled=enabled_plugins(conn, body.path_id))
 

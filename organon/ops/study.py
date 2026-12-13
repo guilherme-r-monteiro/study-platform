@@ -1,4 +1,5 @@
 import json
+import logging
 import secrets
 import sqlite3
 from datetime import date
@@ -11,9 +12,10 @@ from organon import clock
 from organon.api.registry import OpContext, operation
 from organon.engine import scheduler
 from organon.engine.fading import stored_step_scores
+from organon.engine.grade.audio import AudioError, AudioGraderFailed, AudioSegment
 from organon.engine.grade_service import GradableItem, GradedInput, grade_input
 from organon.engine.grade.model import Recipe
-from organon.engine.input_files import file_ids_of, link_files, require_linkable
+from organon.engine.input_files import file_ids_of, link_files, require_linkable, stored_file_path
 from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
     PreparedState,
@@ -28,6 +30,7 @@ from organon.engine.recorder import (
     InputContext,
     InputKind,
     InputRecord,
+    insert_input,
     store_input,
     store_metric_values,
     validate_confidence,
@@ -50,12 +53,16 @@ from organon.items.validate import enabled_types
 from organon.plugins.catalog import ItemTypeInfo
 from organon.plugins.host import PluginHost
 from organon.plugins.services import available_services
+from organon.store.db import subject_dir
 from organon.store.paths import path_database
 from organon.store.registry_file import RegistryFile
 
+logger = logging.getLogger(__name__)
 SESSION_ID_PREFIX = "s-"
 ID_BYTES = 6
 CORRECT_FROM_RATING = 2
+GRADER_FAILED = "The grader failed"
+GRADER_TOO_SLOW = "The grader took too long"
 SCHEDULED_CONTEXTS = frozenset({InputContext.REVIEW, InputContext.TEST})
 ACTIVE_STATUS = "active"
 
@@ -106,6 +113,7 @@ class SessionItem(BaseModel):
     self_rated: bool
     accepts_files: bool = False
     host_submit: bool = False
+    audio_grader: str | None = None
     rubric: dict[str, JsonValue] | None = None
     variant: dict[str, JsonValue] | None = None
 
@@ -142,16 +150,23 @@ class OpenItemOut(BaseModel):
     item: SessionItem
 
 
+class AudioDetail(BaseModel):
+    errors: list[AudioError]
+    segments: list[AudioSegment]
+
+
 class GradeOut(BaseModel):
     grader: str
     score: float
     rating: int
     feedback: str
+    audio: AudioDetail | None = None
 
 
 class SubmitOut(BaseModel):
     input_id: str
-    grade: GradeOut
+    grade: GradeOut | None
+    grade_error: str | None = None
     correct_answer: dict[str, JsonValue]
     source_link: SourceLink
     requeued: bool
@@ -242,6 +257,7 @@ def _session_item(
         self_rated=info.self_rated,
         accepts_files=info.accepts_files,
         host_submit=info.host_submit,
+        audio_grader=info.audio_grader,
         rubric=json.loads(item["rubric_json"] or "null"),
         variant=entry.variant,
     )
@@ -584,8 +600,16 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
         shown_body, shown_answer = rendered_form(
             json.loads(item["body_json"]), json.loads(item["answer_json"]), variant
         )
-        gradable = GradableItem(body=shown_body, answer=shown_answer, rubric=json.loads(item["rubric_json"] or "null"))
-        graded = grade_input(PluginHost(context.settings), gradable, info, body.content)
+        gradable = GradableItem(
+            body=shown_body,
+            answer=shown_answer,
+            rubric=json.loads(item["rubric_json"] or "null"),
+            recording=_recording_of(conn, home, body, info),
+        )
+        try:
+            graded = grade_input(PluginHost(context.settings), gradable, info, body.content)
+        except AudioGraderFailed as error:
+            return _ungraded_out(conn, body, item, info, variant, error)
         if info.accepts_files:
             require_linkable(conn, file_ids_of(body.content))
         input_id, queue, requeued = _store_answer(conn, body, item, info, graded, variant)
@@ -596,6 +620,7 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
                 score=graded.result.score,
                 rating=graded.rating,
                 feedback=graded.result.feedback,
+                audio=AudioDetail(**graded.audio.stored()) if graded.audio else None,
             ),
             correct_answer=public_answer(_type_name(item), gradable.answer),
             source_link=_source_link(conn, item),
@@ -604,6 +629,41 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
                 iter(_queue_items(conn, body.subject_id, session["path_id"], queue[:1], home)), None
             ),
         )
+
+
+def _recording_of(conn: sqlite3.Connection, home: Path, body: SubmitInput, info: ItemTypeInfo) -> Path | None:
+    file_ids = file_ids_of(body.content)
+    if not info.audio_grader or not file_ids:
+        return None
+    require_linkable(conn, file_ids)
+    return stored_file_path(conn, subject_dir(home, body.subject_id), file_ids[0])
+
+
+def _grader_message(code: str) -> str:
+    return GRADER_TOO_SLOW if code == ErrorCode.WORKER_TIMEOUT else GRADER_FAILED
+
+
+def _ungraded_out(
+    conn: sqlite3.Connection,
+    body: SubmitInput,
+    item: sqlite3.Row,
+    info: ItemTypeInfo,
+    variant: dict[str, JsonValue] | None,
+    error: AudioGraderFailed,
+) -> SubmitOut:
+    logger.warning("audio grader failed: %s", {"item_id": item["id"], "type": info.type, "code": error.code})
+    conn.execute("BEGIN IMMEDIATE")
+    input_id = insert_input(conn, _record(body, item, info, variant))
+    link_files(conn, input_id, file_ids_of(body.content))
+    return SubmitOut(
+        input_id=input_id,
+        grade=None,
+        grade_error=_grader_message(error.code),
+        correct_answer={},
+        source_link=_source_link(conn, item),
+        requeued=False,
+        next_item=None,
+    )
 
 
 @operation("get_item_schedule", who={"agent", "web"}, writes=False)
