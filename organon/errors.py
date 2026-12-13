@@ -78,6 +78,12 @@ class ErrorCode(StrEnum):
     UNKNOWN_NARRATION = "unknown_narration"
     UNKNOWN_INPUT = "unknown_input"
     LEGACY_UNAVAILABLE = "legacy_unavailable"
+    REAL_DATABASE_REFUSED = "real_database_refused"
+    UNKNOWN_GROUP = "unknown_group"
+    GROUP_ALREADY_COPIED = "group_already_copied"
+    GROUP_OUT_OF_ORDER = "group_out_of_order"
+    GROUP_NOT_COPIED = "group_not_copied"
+    UNDO_NOT_ALLOWED = "undo_not_allowed"
 
 
 @dataclass(frozen=True)

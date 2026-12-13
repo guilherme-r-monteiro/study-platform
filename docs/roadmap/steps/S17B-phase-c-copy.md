@@ -283,3 +283,11 @@ Pass condition: both commands exit 0.
 - The removal of `legacy_<name>` tables: only after the learner agrees, or never.
 - The port of the routes of each group to the new services, and the removal of the triggers when no existing code writes to a group.
 - The move of the existing subject to the FSRS unit recall (S09B, on request of the learner).
+
+## Step file correction
+
+1. `tests/fixtures/legacy/build_legacy_db.py` did not exist on main. The S01C builder is `tools/fixtures/build_legacy_db.py`. The new file runs that builder, then adds rows to `sessao`, `leitura`, `card_revisao`, `janela` and `questao_secao`. The counts of `tests/fixtures/legacy/expected-counts.json` do not change.
+2. VAL 3: `pscpp.web.app` has no `app` object. Make the client with `criar_app(db, transcrever=False, caminho_indice=f"{w}/indice.sqlite")` in place of `app_mod.app`.
+3. `test_dependent_view_sees_new_rows`: the view `atividade` does not read `sessao_estudo`. The test writes through the compatibility view `leitura`, which `atividade` reads.
+4. Through a view, `rowid` gives the error `no such column: rowid`. `gravacao` has a text key, and `gravacao_unica`, `atividade` and the audio routes read `gravacao.rowid`. So the compatibility view `gravacao` has one more column, `rowid`, at the end. VAL 4 compares `SELECT *`, so it finds this column on `gravacao`. Compare the first 11 columns of `gravacao`.
+5. SQLite has no SHA-256 function for the connections of `pscpp/`. Rows that `pscpp/` adds to `gravacao` after the copy get the id `gravacao:path:<hex of caminho>`.

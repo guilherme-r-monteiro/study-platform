@@ -5,13 +5,14 @@ import sys
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 import httpx
 import typer
 import uvicorn
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from organon.api.app import create_app
 from organon.api.error_shape import domain_errors, pydantic_errors
@@ -25,6 +26,8 @@ from organon.kit.new import TargetExists, new_plugin
 from organon.kit.pack import pack_plugin
 from organon.kit.report import Report
 from organon.kit.runner import run_checks
+from organon.legacy import phase_c
+from organon.legacy.groups import GROUP_NAMES
 from organon.plugins.index_file import REPOSITORY_ROOT
 from organon.settings import Settings, load_settings
 from organon.setup_models import download_all, install_model, models_dir, models_to_install, verify_all
@@ -47,6 +50,10 @@ plugin_app = typer.Typer(name="plugin", no_args_is_help=True, help="Plugin kit: 
 app.add_typer(plugin_app)
 corpus_app = typer.Typer(name="corpus", no_args_is_help=True, help="Corpus tools")
 app.add_typer(corpus_app)
+legacy_app = typer.Typer(name="legacy", no_args_is_help=True, help="Phase C copy of the existing tables")
+app.add_typer(legacy_app)
+DatabaseOption = Annotated[Path, typer.Option("--db", help="Database file of the existing installation")]
+GroupOption = Annotated[str, typer.Option("--group", help="Group of tables: " + ", ".join(GROUP_NAMES))]
 
 
 def _fail(errors: dict[str, list[dict[str, object]]]) -> None:
@@ -228,3 +235,44 @@ def plugin_pack(
         raise typer.Exit(code=EXIT_CHECK_FAILED)
     packed = pack_plugin(folder, out)
     typer.echo(json.dumps({"archive": str(packed.archive), "sha256": packed.sha256}))
+
+
+def _guarded(db: Path) -> Path:
+    phase_c.guard_database(db, load_settings().test_mode)
+    return db
+
+
+def _legacy_result[ReportT: BaseModel](run: Callable[[], ReportT], passed: Callable[[ReportT], bool]) -> None:
+    try:
+        result = run()
+    except OrganonError as error:
+        _fail(domain_errors(error))
+        return
+    typer.echo(result.model_dump_json(indent=2))
+    if not passed(result):
+        raise typer.Exit(code=EXIT_CHECK_FAILED)
+
+
+@legacy_app.command("plan")
+def legacy_plan(db: DatabaseOption) -> None:
+    _legacy_result(lambda: phase_c.plan(_guarded(db)), lambda _: True)
+
+
+@legacy_app.command("copy")
+def legacy_copy(db: DatabaseOption, group: GroupOption) -> None:
+    _legacy_result(lambda: phase_c.copy_group(_guarded(db), group), lambda report: report.ok)
+
+
+@legacy_app.command("verify")
+def legacy_verify(db: DatabaseOption, group: GroupOption) -> None:
+    _legacy_result(lambda: phase_c.verify_group(_guarded(db), group), lambda report: report.ok)
+
+
+@legacy_app.command("write-check")
+def legacy_write_check(db: DatabaseOption, group: GroupOption) -> None:
+    _legacy_result(lambda: phase_c.write_check(_guarded(db), group), lambda report: report.passed())
+
+
+@legacy_app.command("undo")
+def legacy_undo(db: DatabaseOption, group: GroupOption) -> None:
+    _legacy_result(lambda: phase_c.undo_group(_guarded(db), group), lambda report: report.ok)
