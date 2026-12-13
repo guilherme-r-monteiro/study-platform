@@ -87,3 +87,18 @@ def test_item_group_keeps_other_entries_in_place() -> None:
     candidates = [_new("x", "u0", 0), _new("y", "u1", 1), _new("z", "u2", 2), _new("w", "u3", 3)]
     group = Group(group_id="g", kind="confusable", member_kind="item", members=("w", "y"))
     assert _ids(build_session(candidates, "computer", [group], DAY_END, 20, NO_SERVICES)) == ["x", "w", "y", "z"]
+
+
+def test_other_items_keep_order() -> None:
+    candidates = [_new("x", "u0", 0), _new("a1", "u1", 1), _new("y", "u0", 2), _new("a2", "u1", 3), _new("b1", "u2", 4)]
+    group = Group(group_id="g", kind="skill", member_kind="item", members=("a1", "a2", "b1"))
+    entries = build_session(candidates, "computer", [group], DAY_END, 20, NO_SERVICES)
+    assert _ids(entries) == ["x", "a1", "b1", "a2", "y"]
+
+
+def test_skill_block_is_contiguous_and_alternates_units() -> None:
+    candidates = [_new("a1", "u1", 0), _new("a2", "u1", 1), _new("b1", "u2", 2), _new("b2", "u2", 3), _new("z", "u3", 4)]
+    group = Group(group_id="g", kind="skill", member_kind="item", members=("a1", "a2", "b1", "b2"))
+    entries = build_session(candidates, "computer", [group], DAY_END, 20, NO_SERVICES)
+    assert _ids(entries) == ["a1", "b1", "a2", "b2", "z"]
+    assert [entry.unit_id for entry in entries[:4]] == ["u1", "u2", "u1", "u2"]

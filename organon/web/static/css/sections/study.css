@@ -72,3 +72,76 @@
 .read-layout .origin dd {
   overflow-wrap: anywhere;
 }
+
+.item-media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.media-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.media-image,
+.media-stage img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.media-stage {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.media-outline {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px var(--surface);
+  pointer-events: none;
+}
+
+.media-region.is-zoomed .media-stage {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: var(--zoom-ratio, 1);
+}
+
+.media-region.is-zoomed .media-stage img {
+  width: var(--zoom-scale);
+  max-width: none;
+  transform: translate(var(--zoom-x), var(--zoom-y));
+  transform-origin: 0 0;
+}
+
+.media-region.is-zoomed .media-outline {
+  display: none;
+}
+
+.media-player {
+  width: 100%;
+  max-width: 100%;
+}
+
+.media-model {
+  width: 100%;
+  max-width: 100%;
+  height: min(60vh, 360px);
+}
+
+.media-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.media-button {
+  min-width: 44px;
+  min-height: 44px;
+}

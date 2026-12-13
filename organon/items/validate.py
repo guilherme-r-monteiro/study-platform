@@ -10,13 +10,17 @@ from organon.corpus.citations import CitationIn, citation_error
 from organon.corpus.unit_store import live_unit
 from organon.items.code_exercise import CODE_EXERCISE_TYPE, code_exercise_problems
 from organon.errors import STATUS_INVALID, STATUS_NOT_FOUND, ErrorCode, ErrorEntry, NotFound
+from organon.items import media as item_media
 from organon.items.structured_rules import structured_problems
+from organon.items.variants import Template, TemplateError, make_params, render_variant
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 
 MAX_CITATIONS = 20
 SCHEMA_ROOT = "body"
 SCHEMA_CHECKED_FIELDS = ("body", "answer")
 CHOICE_TYPE = "choice@1"
+CHECK_SEED = "check"
+TEMPLATE_FIELD = "template"
 
 
 class ItemIn(BaseModel):
@@ -25,7 +29,8 @@ class ItemIn(BaseModel):
     body: dict[str, JsonValue]
     answer: dict[str, JsonValue]
     rubric: dict[str, JsonValue] | None = None
-    media: list[JsonValue] = []
+    media: list[JsonValue] = Field(default=[], max_length=item_media.MAX_MEDIA)
+    template: Template | None = None
     citations: list[CitationIn] = Field(min_length=1, max_length=MAX_CITATIONS)
 
 
@@ -66,6 +71,31 @@ def _schema_errors(item: ItemIn, item_type: ItemTypeInfo, prefix: str) -> list[F
             inner = field_path((SCHEMA_ROOT, *error.absolute_path))
             separator = "" if not inner or inner.startswith("[") else "."
             errors.append(FieldError(f"{prefix}{name}{separator}{inner}", ErrorCode.SCHEMA_VIOLATION, error.message))
+    return errors
+
+
+def _checked_variant(item: ItemIn) -> ItemIn:
+    params = make_params(item.template.model_dump(), CHECK_SEED)
+    return item.model_copy(
+        update={"body": render_variant(item.body, params), "answer": render_variant(item.answer, params)}
+    )
+
+
+def _template_errors(item: ItemIn, item_type: ItemTypeInfo, prefix: str) -> list[FieldError]:
+    try:
+        rendered = _checked_variant(item)
+    except TemplateError as error:
+        return [FieldError(f"{prefix}{TEMPLATE_FIELD}", ErrorCode.SCHEMA_VIOLATION, str(error))]
+    errors = _typed_errors(rendered, item_type, prefix)
+    return [FieldError(f"{prefix}{TEMPLATE_FIELD}", error.code, f"{error.field}: {error.message}") for error in errors]
+
+
+def _typed_errors(item: ItemIn, item_type: ItemTypeInfo, prefix: str) -> list[FieldError]:
+    errors = _schema_errors(item, item_type, prefix)
+    if item.type == CHOICE_TYPE and not errors:
+        errors = _missing_options(item, prefix)
+    if item.type == CODE_EXERCISE_TYPE and not errors:
+        errors = _code_exercise_errors(item, prefix)
     return errors
 
 
@@ -113,6 +143,13 @@ def _structured_errors(
     return [FieldError(f"{prefix}{field}", code, message) for field, code, message in problems]
 
 
+def _media_errors(conn: sqlite3.Connection, item: ItemIn, prefix: str) -> list[FieldError]:
+    return [
+        FieldError(f"{prefix}media[{problem.index}]", problem.code, problem.message)
+        for problem in item_media.media_problems(conn, item.media)
+    ]
+
+
 def check_item(
     conn: sqlite3.Connection,
     path_id: str,
@@ -130,15 +167,14 @@ def check_item(
     if failed := _unit_error(conn, path_id, unit, item.unit_id, f"{prefix}unit_id"):
         errors.append(failed)
     if item_type is not None:
-        schema_errors = _schema_errors(item, item_type, prefix)
-        if item.type == CHOICE_TYPE and not schema_errors:
-            schema_errors = _missing_options(item, prefix)
-        if item.type == CODE_EXERCISE_TYPE and not schema_errors:
-            schema_errors = _code_exercise_errors(item, prefix)
-        if not schema_errors:
-            schema_errors = _structured_errors(item, types, files_root, prefix)
+        if item.template is None:
+            schema_errors = _typed_errors(item, item_type, prefix)
+            if not schema_errors:
+                schema_errors = _structured_errors(item, types, files_root, prefix)
+        else:
+            schema_errors = _template_errors(item, item_type, prefix)
         errors += schema_errors
-    return errors + _citation_errors(conn, item, unit, prefix)
+    return errors + _media_errors(conn, item, prefix) + _citation_errors(conn, item, unit, prefix)
 
 
 def enabled_types(conn: sqlite3.Connection, path_id: str, home: Path | None) -> dict[str, ItemTypeInfo]:

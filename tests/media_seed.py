@@ -39,3 +39,19 @@ def seed_audio_leaf(home: Path, subject_id: str) -> str:
     finally:
         conn.close()
     return "u-audio"
+
+
+def seed_file_source(home: Path, subject_id: str, source_id: str, path: Path, kind: str) -> str:
+    relative = f"raw/{path.name}"
+    folder = subject_dir(home, subject_id)
+    shutil.copyfile(path, folder / "files" / relative)
+    conn = open_subject(home, subject_id)
+    try:
+        conn.execute(
+            "INSERT INTO source (id, title, type, language, entered_at, raw_path) VALUES (?, ?, ?, 'es', ?, ?)",
+            (source_id, source_id, kind, clock.now().isoformat(), f"files/{relative}"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return relative

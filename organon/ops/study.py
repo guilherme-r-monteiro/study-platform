@@ -38,9 +38,11 @@ from organon.engine.session_builder import (
 )
 from organon.engine.unit_recall import due_units
 from organon.engine.session_queue import QueueEntry, apply_answer
+from organon.engine.variant_state import next_variant, rendered_form, variants_for
 from organon.errors import Conflict, ErrorCode, Invalid, NotFound
 from organon.items.flag_filter import not_flagged
 from organon.items.code_exercise import public_answer
+from organon.items.media import with_urls
 from organon.items.validate import enabled_types
 from organon.plugins.catalog import ItemTypeInfo
 from organon.plugins.host import PluginHost
@@ -99,6 +101,7 @@ class SessionItem(BaseModel):
     context: str
     unit_id: str
     self_rated: bool
+    variant: dict[str, JsonValue] | None = None
 
 
 class SessionTask(BaseModel):
@@ -206,30 +209,37 @@ def _type_of(types: dict[str, ItemTypeInfo], item: sqlite3.Row) -> ItemTypeInfo:
     return info
 
 
-def _session_body(conn: sqlite3.Connection, item: sqlite3.Row) -> dict[str, JsonValue]:
-    body = json.loads(item["body_json"])
+def _session_body(
+    conn: sqlite3.Connection, item: sqlite3.Row, variant: dict[str, JsonValue] | None
+) -> dict[str, JsonValue]:
+    body, _ = rendered_form(json.loads(item["body_json"]), {}, variant)
     if _type_name(item) != STEPS_TYPE:
         return body
     return with_hidden_solutions(STEPS_TYPE, body, stored_step_scores(conn, item["id"]))
 
 
 def _session_item(
-    conn: sqlite3.Connection, item: sqlite3.Row, info: ItemTypeInfo, context: str
+    conn: sqlite3.Connection,
+    subject_id: str,
+    item: sqlite3.Row,
+    info: ItemTypeInfo,
+    entry: QueueEntry,
 ) -> SessionItem:
     return SessionItem(
         item_id=item["id"],
         type=_type_name(item),
-        body=_session_body(conn, item),
+        body=_session_body(conn, item, entry.variant),
         view_url=info.view_url,
-        media=[],
-        context=context,
+        media=with_urls(conn, subject_id, json.loads(item["media_json"])),
+        context=entry.context,
         unit_id=item["unit_id"],
         self_rated=info.self_rated,
+        variant=entry.variant,
     )
 
 
 def _queue_items(
-    conn: sqlite3.Connection, path_id: str, queue: list[QueueEntry], home: Path
+    conn: sqlite3.Connection, subject_id: str, path_id: str, queue: list[QueueEntry], home: Path
 ) -> list[SessionItem]:
     if not queue:
         return []
@@ -240,12 +250,7 @@ def _queue_items(
     ).fetchall()
     items = {row["id"]: row for row in rows}
     return [
-        _session_item(
-            conn,
-            items[entry.item_id],
-            types[_type_name(items[entry.item_id])],
-            entry.context,
-        )
+        _session_item(conn, subject_id, items[entry.item_id], types[_type_name(items[entry.item_id])], entry)
         for entry in queue
         if entry.item_id in items and _type_name(items[entry.item_id]) in types
     ]
@@ -259,15 +264,15 @@ def _pretest_of(conn: sqlite3.Connection, session: sqlite3.Row) -> list[QueueEnt
 
 
 def _session_out(
-    conn: sqlite3.Connection, session: sqlite3.Row, home: Path
+    conn: sqlite3.Connection, subject_id: str, session: sqlite3.Row, home: Path
 ) -> SessionOut:
     path_id = session["path_id"]
     return SessionOut(
         session_id=session["id"],
         prepared_id=session["prepared_id"],
         path_id=path_id,
-        items=_queue_items(conn, path_id, _queue_of(session), home),
-        pretest=_queue_items(conn, path_id, _pretest_of(conn, session), home),
+        items=_queue_items(conn, subject_id, path_id, _queue_of(session), home),
+        pretest=_queue_items(conn, subject_id, path_id, _pretest_of(conn, session), home),
         tasks=[
             SessionTask(task_kind=UNIT_RECALL_TASK_KIND, ref_id=unit.unit_id, minutes=UNIT_RECALL_MINUTES)
             for unit in due_units(conn, path_id, clock.now())
@@ -364,7 +369,7 @@ def get_today(body: GetTodayInput, context: OpContext) -> SessionOut:
     with path_database(home, body.subject_id) as conn:
         conn.execute("BEGIN IMMEDIATE")
         return _session_out(
-            conn, _today_session(conn, path_id, body.device, home), home
+            conn, body.subject_id, _today_session(conn, path_id, body.device, home), home
         )
 
 
@@ -372,14 +377,14 @@ def get_today(body: GetTodayInput, context: OpContext) -> SessionOut:
 def get_session(body: SessionRefInput, context: OpContext) -> SessionOut:
     with path_database(context.settings.home, body.subject_id) as conn:
         return _session_out(
-            conn, _require_session(conn, body.session_id), context.settings.home
+            conn, body.subject_id, _require_session(conn, body.session_id), context.settings.home
         )
 
 
 @operation("get_answer", who={"web"}, writes=False)
 def get_answer(body: AnswerInput, context: OpContext) -> AnswerOut:
     with path_database(context.settings.home, body.subject_id) as conn:
-        _require_session(conn, body.session_id)
+        session = _require_session(conn, body.session_id)
         item = _require_item(conn, body.item_id)
         info = _type_of(
             enabled_types(conn, item["path_id"], context.settings.home), item
@@ -387,11 +392,24 @@ def get_answer(body: AnswerInput, context: OpContext) -> AnswerOut:
         if not info.self_rated:
             message = f"the answer of a {info.type} item comes only after an input"
             raise Conflict(ErrorCode.ANSWER_AFTER_SUBMIT, message, "item_id")
-        return AnswerOut(
-            item_id=item["id"],
-            answer=json.loads(item["answer_json"]),
-            source_link=_source_link(conn, item),
-        )
+        _, answer = rendered_form({}, json.loads(item["answer_json"]), _variant_for(conn, session, item))
+        return AnswerOut(item_id=item["id"], answer=answer, source_link=_source_link(conn, item))
+
+
+def _variant_for(conn: sqlite3.Connection, session: sqlite3.Row, item: sqlite3.Row) -> dict[str, JsonValue] | None:
+    if item["template_json"] is None:
+        return None
+    entry = next((queued for queued in _queue_of(session) if queued.item_id == item["id"]), None)
+    if entry is not None and entry.variant is not None:
+        return entry.variant
+    stored = conn.execute(
+        "SELECT variant_json FROM input WHERE session_id = ? AND item_id = ? AND variant_json IS NOT NULL"
+        " ORDER BY rowid DESC LIMIT 1",
+        (session["id"], item["id"]),
+    ).fetchone()
+    if stored is not None:
+        return json.loads(stored["variant_json"])
+    return next_variant(conn, item["id"], json.loads(item["template_json"]))
 
 
 def _is_new(conn: sqlite3.Connection, item_id: str) -> bool:
@@ -417,10 +435,11 @@ def open_item(body: OpenItemInput, context: OpContext) -> OpenItemOut:
             unit_id=item["unit_id"],
             context=body.context,
             is_new=_is_new(conn, item["id"]),
+            variant=variants_for(conn, [item["id"]]).get(item["id"]),
         )
         session = _insert_session(conn, item["path_id"], None, body.device, [entry])
         return OpenItemOut(
-            session_id=session["id"], item=_session_item(conn, item, info, body.context)
+            session_id=session["id"], item=_session_item(conn, body.subject_id, item, info, entry)
         )
 
 
@@ -482,7 +501,9 @@ def _schedule(
     )
 
 
-def _record(body: SubmitInput, item: sqlite3.Row, info: ItemTypeInfo) -> InputRecord:
+def _record(
+    body: SubmitInput, item: sqlite3.Row, info: ItemTypeInfo, variant: dict[str, JsonValue] | None
+) -> InputRecord:
     return InputRecord(
         session_id=body.session_id,
         item_id=item["id"],
@@ -494,6 +515,7 @@ def _record(body: SubmitInput, item: sqlite3.Row, info: ItemTypeInfo) -> InputRe
         confidence=body.confidence,
         started_at=body.started_at,
         seconds=body.seconds,
+        variant=variant,
     )
 
 
@@ -520,6 +542,7 @@ def _store_answer(
     item: sqlite3.Row,
     info: ItemTypeInfo,
     graded: GradedInput,
+    variant: dict[str, JsonValue] | None,
 ) -> tuple[str, list[QueueEntry], bool]:
     conn.execute("BEGIN IMMEDIATE")
     if body.context in SCHEDULED_CONTEXTS and _first_input(
@@ -527,7 +550,7 @@ def _store_answer(
     ):
         _schedule(conn, item, graded.rating)
         mark_stale(conn, item["path_id"])
-    input_id = store_input(conn, _record(body, item, info), graded)
+    input_id = store_input(conn, _record(body, item, info, variant), graded)
     if body.context == InputContext.PRETEST:
         return input_id, _queue_of(_require_session(conn, body.session_id)), False
     queue, requeued = _advance_queue(conn, body.session_id, item["id"], graded)
@@ -542,11 +565,13 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
         session = _require_session(conn, body.session_id)
         item = _answerable_item(conn, session, body)
         info = _type_of(enabled_types(conn, session["path_id"], home), item)
-        gradable = GradableItem(
-            body=json.loads(item["body_json"]), answer=json.loads(item["answer_json"])
+        variant = _variant_for(conn, session, item)
+        shown_body, shown_answer = rendered_form(
+            json.loads(item["body_json"]), json.loads(item["answer_json"]), variant
         )
+        gradable = GradableItem(body=shown_body, answer=shown_answer)
         graded = grade_input(PluginHost(context.settings), gradable, info, body.content)
-        input_id, queue, requeued = _store_answer(conn, body, item, info, graded)
+        input_id, queue, requeued = _store_answer(conn, body, item, info, graded, variant)
         return SubmitOut(
             input_id=input_id,
             grade=GradeOut(
@@ -559,7 +584,7 @@ def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
             source_link=_source_link(conn, item),
             requeued=requeued,
             next_item=next(
-                iter(_queue_items(conn, session["path_id"], queue[:1], home)), None
+                iter(_queue_items(conn, body.subject_id, session["path_id"], queue[:1], home)), None
             ),
         )
 

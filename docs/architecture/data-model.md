@@ -61,7 +61,7 @@ flowchart TB
 | `path_unit` | `path_id`, `version`, `ordinal`, `unit_id` | `SYS_STUDY_PathUnits` |
 | `path_group` | `path_id`, `version`, `group_id`, `kind`, `member_kind`, `member_id` | `confusable` or `skill` |
 | `time_target` | `path_id`, `weekday`, `minutes`, `valid_from` | `SYS_STUDY_TimeTarget` |
-| `item` | `id`, `path_id`, `unit_id`, `type_id`, `type_major`, `body_json`, `answer_json`, `rubric_json`, `media_json`, `origin`, `version`, `status`, `created_at` | `SYS_STUDY_ItemSourceLink`. `origin` is `agent`, `learner` or `imported` |
+| `item` | `id`, `path_id`, `unit_id`, `type_id`, `type_major`, `body_json`, `answer_json`, `rubric_json`, `media_json`, `template_json`, `origin`, `version`, `status`, `created_at` | `SYS_STUDY_ItemSourceLink`, `SYS_STUDY_ItemVariants`. `origin` is `agent`, `learner` or `imported`. `template_json` is null unless the item is a template |
 | `item_flag` | `id`, `item_id`, `reason`, `flagged_at`, `handled_at`, `action`, `note` | `SYS_STUDY_ItemFlag` |
 | `narration` | `id`, `item_id`, `unit_id`, `text`, `speech_key` | `SYS_STUDY_NarrationText` |
 | `speech_file` | `key`, `path`, `voice`, `language`, `model`, `seconds` | `SYS_STUDY_LocalSpeech` |
