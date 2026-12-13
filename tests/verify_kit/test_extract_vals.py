@@ -105,3 +105,101 @@ def test_setup_runs_checks_without_a_record_and_skips_pytest_and_browser_checks(
     assert not (tmp_path / "pytest.txt").exists()
     assert not (tmp_path / "browse.txt").exists()
     assert not (evidence / "results.jsonl").exists()
+
+
+STEP_SETUP = """# E
+
+## 7. VALs
+
+Setup: protocol section 3 with `STEP=E`, then `serve.sh start`.
+Save SEED_SUBJECT and SEED_MISSING of the protocol and run them in order.
+
+Save this script as `$WORK/helper.py`. It prints ok.
+
+```python
+print("ok")
+```
+
+A helper (save as `$WORK/post.sh`, `chmod +x`):
+
+```bash
+run_val.sh VAL_DEV_E_1 -- "python $WORK/helper.py"
+```
+
+```sh
+echo post
+```
+
+Then this seed (`$WORK/seed_extra.json`):
+
+```json
+{"steps": []}
+```
+"""
+
+PROTOCOL = """# Protocol
+
+## 7. Test data
+
+### 7.3 Seeds
+
+**SEED_SUBJECT** (minimum S01A)
+
+```json
+{"steps": [{"op": "create_subject"}]}
+```
+"""
+
+STUB = '#!/usr/bin/env bash\necho "$(basename "$0") $*" >> "$WORK/calls.log"\n'
+
+
+def stub_tools(tmp_path: Path, env: dict[str, str]) -> dict[str, str]:
+    folder = tmp_path / "stubs"
+    folder.mkdir()
+    for name in ("serve.sh", "apiseq.py"):
+        (folder / name).write_text(STUB)
+        (folder / name).chmod(0o755)
+    return {**env, "PATH": f"{folder}:{env['PATH']}"}
+
+
+def make_setup_steps(tmp_path: Path) -> Path:
+    folder = make_steps(tmp_path)
+    (folder / "E-setup.md").write_text(STEP_SETUP)
+    (tmp_path / "verification-protocol.md").write_text(PROTOCOL)
+    return folder
+
+
+def test_setup_starts_the_server_runs_the_named_seeds_and_writes_saved_files(kit_dir, kit_env, tmp_path):
+    folder = make_setup_steps(tmp_path)
+
+    script = extract(kit_dir, folder, "E", "--setup")
+    subprocess.run(["bash", "-c", script], env=stub_tools(tmp_path, kit_env), check=True)
+
+    assert (tmp_path / "calls.log").read_text().splitlines() == [
+        "serve.sh stop",
+        "serve.sh start",
+        f"apiseq.py {tmp_path}/seed_subject.json --vars {tmp_path}/evidence/vars.json",
+    ]
+    assert (tmp_path / "seed_subject.json").read_text() == '{"steps": [{"op": "create_subject"}]}\n'
+    assert (tmp_path / "helper.py").read_text() == 'print("ok")\n'
+    assert (tmp_path / "seed_extra.json").read_text() == '{"steps": []}\n'
+    assert not (tmp_path / "post.sh").exists()
+
+
+def test_script_writes_saved_files_before_the_vals_that_follow(kit_dir, tmp_path):
+    script = extract(kit_dir, make_setup_steps(tmp_path), "E", "--script")
+
+    assert script.index('cat > "$WORK/helper.py"') < script.index("VAL_DEV_E_1")
+
+
+def test_setup_leaves_the_server_to_a_step_whose_bash_starts_it(kit_dir, tmp_path):
+    folder = make_setup_steps(tmp_path)
+    (folder / "G-own.md").write_text(
+        "# G\n\n## 7. VALs\n\nSetup: then `serve.sh start`.\nRun SEED_SUBJECT first.\n\n"
+        "```bash\nserve.sh start\napiseq.py \"$WORK/SEED_SUBJECT.json\"\n```\n"
+    )
+
+    script = extract(kit_dir, folder, "G", "--script")
+
+    assert script.count("serve.sh start") == 1
+    assert "seed_subject.json" not in script

@@ -25,7 +25,7 @@ Set `EVIDENCE` (evidence folder), `WORK` (scratch folder), `STEP`, `BRANCH` and 
 | `apiseq.py <plan.json> [--vars file]` | Runs the API calls of a plan. `--vars` defaults to `$EVIDENCE/vars.json`; saved variables are merged into it. Exit 0 pass, 1 failed step (output names `steps[i]`), 2 bad plan |
 | `browse.py --val <id> [--profiles list] [--fake-mic wav] --do <action> ...` | Runs browser actions on the profiles `desktop`, `phone360`, `pixel7`, `iphone14`. Writes `$EVIDENCE/<id>/browse.json` and screenshots. Exit 0 only when every action passes on every profile |
 | `run_step.sh <STEP>` | Runs the VALs of the step and of its dependency steps in dependency order, then the protected-file check and `report.py`. `SCOPE` sets the scope (see below) |
-| `extract_vals.py <STEP> --order`, `--script`, `--setup` or `--pytest` | Prints the dependency order, the bash blocks of section 7 of the step file as a script, the same script in setup mode (see below), or the pytest commands of the step that have no shell variable |
+| `extract_vals.py <STEP> --order`, `--script`, `--setup` or `--pytest` | Prints the dependency order, the setup and the bash blocks of section 7 of the step file as a script, the same script in setup mode (see below), or the pytest commands of the step that have no shell variable |
 | `pytest_cache.sh <command>` | Runs a pytest command once per `$WORK`. A second call with the same command text waits for the first and gives the same output and exit code. `run_val.sh` uses it for each command that contains `-m pytest `; `run_step.sh` starts the pytest commands of the verified steps in the background at the start |
 | `merge_evidence.sh <parts> <run id> <STEP>...` | Merges the evidence folders `part-<STEP>-<run id>` of the parallel jobs into `$EVIDENCE`: `results.jsonl`, the VAL folders, and the other files under `jobs/<STEP>/`. A step without results gets the failed record `VAL_JOB_<STEP>` |
 | `report.py > $EVIDENCE/report.md` | Writes the verification report from `results.jsonl`. The result is FAIL when any command failed, or when no command ran |
@@ -40,6 +40,12 @@ The rule for a dependency step in `step` scope: every command of its section 7 b
 | `step` | Setup mode: no record, no pytest, no browser | Every VAL | Each job of `verify.yml` |
 
 `verify.yml` runs one job per verified step, each with `SCOPE=step`, then a `verify` job that merges the evidence and writes the report. Scope `step` verifies the step only; scope `full` also verifies each dependency step in its own parallel job.
+
+Both modes also run the setup that section 7 writes as text:
+
+- When the text before the first fence names `serve.sh start` and no bash line outside `run_val.sh` starts the server, the script runs `serve.sh stop`, then `serve.sh start`, first.
+- A line of that text that starts with `Save SEED_` or `Run SEED_` names seeds of protocol section 7.3. The script writes each one to `$WORK/seed_<name>.json` and runs it with `apiseq.py --vars $EVIDENCE/vars.json`, in the named order. It does not do this when a bash line outside `run_val.sh` runs `apiseq.py`.
+- A fence that is not `bash` or `gherkin`, after a text line that names `` `$WORK/<file>` ``, is written to that file at its place in the script. A `.sh` file is made executable.
 
 A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope. Create that data in a command of the earlier step that is not a pytest or browser check.
 

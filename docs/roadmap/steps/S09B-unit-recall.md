@@ -181,7 +181,7 @@ Scenario: VAL_DEV_S09B_4 The existing subject keeps its agenda until the learner
 
 ```bash
 serve.sh stop
-run_val.sh VAL_DEV_S09B_4.1 -- "python - \"$WORK/legacy.sqlite\" <<'PY'
+run_val.sh VAL_DEV_S09B_4.1 -- "python - \"$WORK/legacy-s09b.sqlite\" <<'PY'
 import sys
 from pscpp import db
 con = db.conectar(sys.argv[1])
@@ -194,16 +194,16 @@ for t, d, r in ((10, '2026-11-01', 0.6), (10, '2026-11-08', 0.85), (20, '2026-11
     con.execute('INSERT INTO giro_evento(topico, data, recall) VALUES (?, ?, ?)', (t, d, r))
 con.commit()
 PY"
-export ORGANON_LEGACY_DB=$WORK/legacy.sqlite ORGANON_HOME_MAIN=$ORGANON_HOME ORGANON_HOME=$WORK/home-legacy
+export ORGANON_LEGACY_DB=$WORK/legacy-s09b.sqlite ORGANON_HOME_MAIN=$ORGANON_HOME ORGANON_HOME=$WORK/home-legacy
 run_val.sh VAL_DEV_S09B_4.2 -- "serve.sh start"
-run_val.sh VAL_DEV_S09B_4.3 -- "L=\$($WORK/post.sh list_subjects '{}' | jq -r '.subjects[0].subject_id'); echo \$L > $EVIDENCE/legacy_id.txt; $WORK/post.sh get_unit_recall_state \"{\\\"subject_id\\\": \\\"\$L\\\"}\" | jq -e '.enabled == false and .legacy == true' && python -c \"import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); t=c.execute(\\\"select count(*) from sqlite_master where name='unit_schedule'\\\").fetchone()[0]; n=c.execute('select count(*) from unit_schedule').fetchone()[0] if t else 0; assert n == 0, n\" $WORK/legacy.sqlite"
+run_val.sh VAL_DEV_S09B_4.3 -- "L=\$($WORK/post.sh list_subjects '{}' | jq -r '.subjects[0].subject_id'); echo \$L > $EVIDENCE/legacy_id.txt; $WORK/post.sh get_unit_recall_state \"{\\\"subject_id\\\": \\\"\$L\\\"}\" | jq -e '.enabled == false and .legacy == true' && python -c \"import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); t=c.execute(\\\"select count(*) from sqlite_master where name='unit_schedule'\\\").fetchone()[0]; n=c.execute('select count(*) from unit_schedule').fetchone()[0] if t else 0; assert n == 0, n\" $WORK/legacy-s09b.sqlite"
 run_val.sh VAL_DEV_S09B_4.4 -- "L=\$(cat $EVIDENCE/legacy_id.txt); test \$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d \"{\\\"subject_id\\\": \\\"\$L\\\"}\" http://127.0.0.1:$ORGANON_PORT/api/v1/start_unit_recall) != 200"
-run_val.sh VAL_DEV_S09B_4.5 -- "L=\$(cat $EVIDENCE/legacy_id.txt); curl -sf -X POST -H 'content-type: application/json' -H \"Origin: http://127.0.0.1:$ORGANON_PORT\" -d \"{\\\"subject_id\\\": \\\"\$L\\\"}\" http://127.0.0.1:$ORGANON_PORT/api/v1/start_unit_recall | jq -e '.seeded_units == 3' && python -c \"import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); n=c.execute('select count(*) from unit_schedule').fetchone()[0]; assert n == 3, n\" $WORK/legacy.sqlite"
+run_val.sh VAL_DEV_S09B_4.5 -- "L=\$(cat $EVIDENCE/legacy_id.txt); curl -sf -X POST -H 'content-type: application/json' -H \"Origin: http://127.0.0.1:$ORGANON_PORT\" -d \"{\\\"subject_id\\\": \\\"\$L\\\"}\" http://127.0.0.1:$ORGANON_PORT/api/v1/start_unit_recall | jq -e '.seeded_units == 3' && python -c \"import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); n=c.execute('select count(*) from unit_schedule').fetchone()[0]; assert n == 3, n\" $WORK/legacy-s09b.sqlite"
 run_val.sh VAL_DEV_S09B_4.6 -- "L=\$(cat $EVIDENCE/legacy_id.txt); test \$(curl -s -o $EVIDENCE/again.json -w '%{http_code}' -X POST -H 'content-type: application/json' -H \"Origin: http://127.0.0.1:$ORGANON_PORT\" -d \"{\\\"subject_id\\\": \\\"\$L\\\"}\" http://127.0.0.1:$ORGANON_PORT/api/v1/start_unit_recall) = 409 && jq -e '.errors[0].code == \"already_started\"' $EVIDENCE/again.json"
 serve.sh stop; unset ORGANON_LEGACY_DB; export ORGANON_HOME=$ORGANON_HOME_MAIN
 ```
 
-Pass condition: each command exits 0. Command 4.4 proves that a request without the web `Origin` (as an agent sends it) does not start the unit recall. The VAL uses a new `ORGANON_HOME`, so the legacy subject is the only subject.
+Pass condition: each command exits 0. Command 4.1 writes a new database file, so it holds only the rows of this VAL. Command 4.4 proves that a request without the web `Origin` (as an agent sends it) does not start the unit recall. The VAL uses a new `ORGANON_HOME`, so the legacy subject is the only subject.
 
 ```gherkin
 Scenario: VAL_DEV_S09B_5 The unit and integration tests pass
