@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code exercise</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div id="prompt" data-testid="prompt"></div>
+<div id="editor" data-testid="code-editor"></div>
+<div class="row">
+<button id="run" data-testid="run" type="button">Run</button>
+<button id="submit" data-testid="submit" type="button">Submit</button>
+</div>
+<p id="run-done" data-testid="run-done" role="status" aria-live="polite" hidden></p>
+<p id="run-timeout" data-testid="run-timeout" role="alert" hidden>Time limit: the run stopped.</p>
+<ul id="results" aria-label="Test results"></ul>
+<pre id="output" data-testid="run-output" hidden></pre>
+<section id="result" hidden>
+<p id="feedback" data-testid="feedback" role="status" aria-live="polite"></p>
+<p id="hidden-count" data-testid="hidden-count" hidden></p>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

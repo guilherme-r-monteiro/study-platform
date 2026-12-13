@@ -1,0 +1,5 @@
+codemirror 6.0.2
+@codemirror/view 6.44.2
+@codemirror/lang-python 6.2.1
+esbuild 0.28.2
+sha256 7b31e18a4effdc19d57678f582ebc04089af6dbec0a143ee01ad9cf42e6524f1

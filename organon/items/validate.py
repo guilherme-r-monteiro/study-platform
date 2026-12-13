@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, JsonValue
 from organon.api.error_shape import field_path
 from organon.corpus.citations import CitationIn, citation_error
 from organon.corpus.unit_store import live_unit
+from organon.items.code_exercise import CODE_EXERCISE_TYPE, code_exercise_problems
 from organon.errors import STATUS_INVALID, STATUS_NOT_FOUND, ErrorCode, ErrorEntry, NotFound
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 
@@ -76,6 +77,13 @@ def _missing_options(item: ItemIn, prefix: str) -> list[FieldError]:
     ]
 
 
+def _code_exercise_errors(item: ItemIn, prefix: str) -> list[FieldError]:
+    return [
+        FieldError(f"{prefix}{field}", ErrorCode.SCHEMA_VIOLATION, message)
+        for field, message in code_exercise_problems(item.body, item.answer)
+    ]
+
+
 def _outside_source(conn: sqlite3.Connection, passage_id: str, source_id: str) -> bool:
     row = conn.execute(
         "SELECT u.source_id FROM passage p JOIN unit u ON u.id = p.unit_id WHERE p.id = ?", (passage_id,)
@@ -112,6 +120,8 @@ def check_item(
         schema_errors = _schema_errors(item, item_type, prefix)
         if item.type == CHOICE_TYPE and not schema_errors:
             schema_errors = _missing_options(item, prefix)
+        if item.type == CODE_EXERCISE_TYPE and not schema_errors:
+            schema_errors = _code_exercise_errors(item, prefix)
         errors += schema_errors
     return errors + _citation_errors(conn, item, unit, prefix)
 

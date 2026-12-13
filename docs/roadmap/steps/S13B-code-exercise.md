@@ -169,6 +169,58 @@ Then save and run this seed (`$WORK/seed_code.json`). It enables the two built-i
 ]}
 ```
 
+### Step file correction
+
+The bash fence below writes the seed files, starts the server and runs the seeds, so that the VALs run without a manual setup.
+
+```bash
+cat > "$WORK/SEED_SUBJECT.json" <<'EOF'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}
+]}
+EOF
+cat > "$WORK/SEED_CORPUS.json" <<'EOF'
+{"steps": [
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300},
+  {"op": "get_outline", "body": {"subject_id": "${subject}", "source_id": "${source}"}, "expect": "[.. | objects | select(.is_leaf == true)] | length >= 3",
+   "save": {"leaf1": "[.. | objects | select(.is_leaf == true)][0].unit_id", "leaf2": "[.. | objects | select(.is_leaf == true)][1].unit_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "format": "passages"}, "save": {"p2": ".passages[0].passage_id", "q2": ".passages[0].text[0:30]"}}
+]}
+EOF
+cat > "$WORK/SEED_PATH.json" <<'EOF'
+{"steps": [
+  {"op": "put_path", "body": {"subject_id": "${subject}", "document": {
+    "schema_version": 1, "id": "spanish-travel", "title": "Spanish", "goal": "travel",
+    "time_target": {"valid_from": "2026-12-01", "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}},
+    "units": ["${leaf1}", "${leaf2}"]}}, "save": {"path": ".path_id"}},
+  {"op": "set_active_path", "body": {"subject_id": "${subject}", "path_id": "${path}"}}
+]}
+EOF
+cat > "$WORK/seed_code.json" <<'EOF'
+{"steps": [
+  {"op": "enable_plugin", "body": {"subject_id": "${subject}", "path_id": "${path}", "plugin_id": "python-wasm", "major": 1}},
+  {"op": "enable_plugin", "body": {"subject_id": "${subject}", "path_id": "${path}", "plugin_id": "code-exercise", "major": 1}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "add_items", "body": {"subject_id": "${subject}", "path_id": "${path}", "items": [
+    {"type": "code-exercise@1", "unit_id": "${leaf1}", "body": {"prompt": "Write `total(xs)` that returns the sum of a list.", "language": "python", "starter_files": {"solution.py": "def total(xs):\n    pass\n"}, "entry": "solution.py"},
+     "answer": {"tests": [{"name": "empty list", "code": "assert total([]) == 0", "hidden": false}, {"name": "three numbers", "code": "assert total([1, 2, 3]) == 6", "hidden": false}, {"name": "negative numbers", "code": "assert total([-1, 1]) == 0", "hidden": true}], "limits": {"time_ms": 3000, "memory_mb": 128}},
+     "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "code-exercise@1", "unit_id": "${leaf1}", "body": {"prompt": "Run this loop.", "language": "python", "starter_files": {"solution.py": "def total(xs):\n    while True:\n        pass\n"}, "entry": "solution.py"},
+     "answer": {"tests": [{"name": "returns", "code": "assert total([1]) == 1", "hidden": false}], "limits": {"time_ms": 2000, "memory_mb": 64}},
+     "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]},
+    {"type": "code-exercise@1", "unit_id": "${leaf1}", "body": {"prompt": "Fetch a page.", "language": "python", "starter_files": {"solution.py": "import urllib.request\n\ndef fetch():\n    return urllib.request.urlopen('https://example.org').status\n"}, "entry": "solution.py"},
+     "answer": {"tests": [{"name": "fetch works", "code": "assert fetch() == 200", "hidden": false}], "limits": {"time_ms": 3000, "memory_mb": 64}},
+     "citations": [{"passage_id": "${p1}", "quote": "En un lugar de la Mancha"}]}
+  ]}, "save": {"code_sum": ".item_ids[0]", "code_loop": ".item_ids[1]", "code_net": ".item_ids[2]"}}
+]}
+EOF
+serve.sh start
+for seed in SEED_SUBJECT SEED_CORPUS SEED_PATH; do apiseq.py "$WORK/$seed.json" --vars "$EVIDENCE/vars.json" || exit 1; done
+export F='iframe[data-testid=item-frame] >> internal:control=enter-frame >>'
+```
+
 The frame selector prefix used below is `F='iframe[data-testid=item-frame] >> internal:control=enter-frame >>'`. The verifier sets it in the shell: `export F='iframe[data-testid=item-frame] >> internal:control=enter-frame >>'`.
 
 ```gherkin

@@ -1,0 +1,23 @@
+{
+  "tests": [
+    {
+      "name": "empty list",
+      "code": "assert total([]) == 0",
+      "hidden": false
+    },
+    {
+      "name": "three numbers",
+      "code": "assert total([1, 2, 3]) == 6",
+      "hidden": false
+    },
+    {
+      "name": "negative numbers",
+      "code": "assert total([-1, 1]) == 0",
+      "hidden": true
+    }
+  ],
+  "limits": {
+    "time_ms": 3000,
+    "memory_mb": 128
+  }
+}

@@ -34,9 +34,11 @@ LOOPBACK_HOST = "127.0.0.1"
 HARNESS_DIR = KIT_ROOT / "harness"
 HARNESS_PAGE = HARNESS_DIR / "frame-host.html"
 HARNESS_SCRIPT = HARNESS_DIR / "harness.js"
-FRAME_HOST_SCRIPT = Path(__file__).resolve().parents[1] / "web" / "static" / "js" / "frame-host.js"
+STATIC_JS_DIR = Path(__file__).resolve().parents[1] / "web" / "static" / "js"
+FRAME_HOST_SCRIPT = STATIC_JS_DIR / "frame-host.js"
+API_SCRIPT = STATIC_JS_DIR / "api.js"
 HARNESS_PAGE_PATH = "/harness/frame-host.html"
-STATIC_ROUTES = {"/harness/harness.js": HARNESS_SCRIPT, "/js/frame-host.js": FRAME_HOST_SCRIPT}
+STATIC_ROUTES = {"/harness/harness.js": HARNESS_SCRIPT, "/js/frame-host.js": FRAME_HOST_SCRIPT, "/js/api.js": API_SCRIPT}
 HTML_TYPE = "text/html; charset=utf-8"
 DEFAULT_TYPE = "application/octet-stream"
 STATUS_OK = 200

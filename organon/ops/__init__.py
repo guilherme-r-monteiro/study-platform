@@ -2,6 +2,7 @@ import organon.legacy  # noqa: F401
 from organon.ops import (
     active,
     cards,
+    code_tests,
     corpus,
     flags,
     inputs,
@@ -22,6 +23,7 @@ from organon.ops import (
 __all__ = [
     "active",
     "cards",
+    "code_tests",
     "corpus",
     "flags",
     "inputs",
