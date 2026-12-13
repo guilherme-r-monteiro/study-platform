@@ -15,6 +15,7 @@ from organon.ops import (
     study,
     subjects,
     testing,
+    time,
 )
 
 __all__ = [
@@ -33,4 +34,5 @@ __all__ = [
     "study",
     "subjects",
     "testing",
+    "time",
 ]

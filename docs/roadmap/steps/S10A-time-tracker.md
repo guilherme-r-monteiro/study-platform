@@ -89,11 +89,50 @@ tests/unit/time/test_active.py  tests/unit/time/test_targets.py  tests/integrati
 
 ## 7. VALs
 
-Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S10A`, `serve.sh start`, then SEED_SUBJECT, SEED_CORPUS, SEED_PATH (time target 30 minutes each day from 2026-12-01) and the helper `$WORK/post.sh` of [S09A](S09A-inputs-and-flags.md#7-vals).
+Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S10A`. The verification script of the step runs each `bash` block of this section in order, in one shell, so the next block does the setup: it stops any server that an earlier step left running, starts the server, writes the helper `$WORK/post.sh` (the same as in [S09A](S09A-inputs-and-flags.md#7-vals)) and the seeds of [protocol §7.3](../verification-protocol.md#73-seeds), and runs SEED_SUBJECT, SEED_CORPUS and SEED_PATH (time target 30 minutes each day from 2026-12-01).
 
-Seed `SEED_TIME_14x15` (minimum S10A; after SEED_PATH). It sends 31 heartbeats 30 s apart (900 s) at 19:00 local on each day from 2026-12-01 to 2026-12-14. Save as `$WORK/seed_time.py` and run `python $WORK/seed_time.py`:
+```bash
+serve.sh stop
+serve.sh start
+cat > "$WORK/post.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+code=$(curl -s -o /tmp/post.$$ -w '%{http_code}' -X POST -H 'content-type: application/json' -d "$2" "http://127.0.0.1:$ORGANON_PORT/api/v1/$1")
+cat /tmp/post.$$; rm -f /tmp/post.$$
+test "$code" = 200
+SH
+chmod +x "$WORK/post.sh"
+cat > "$WORK/SEED_SUBJECT.json" <<'JSON'
+{"steps": [
+  {"op": "create_subject", "body": {"title": "Spanish", "language": "es"}, "save": {"subject": ".subject_id"}}
+]}
+JSON
+cat > "$WORK/SEED_CORPUS.json" <<'JSON'
+{"steps": [
+  {"op": "add_source", "body": {"subject_id": "${subject}", "file_path": "${PWD}/tests/fixtures/corpus/es-quijote.md", "type": "text", "language": "es", "title": "Don Quijote, capítulos 1 a 3"}, "save": {"source": ".source_id", "job": ".job_id"}},
+  {"op": "get_job", "body": {"job_id": "${job}"}, "until": ".state == \"done\"", "timeout_s": 300},
+  {"op": "get_outline", "body": {"subject_id": "${subject}", "source_id": "${source}"}, "expect": "[.. | objects | select(.is_leaf == true)] | length >= 3",
+   "save": {"leaf1": "[.. | objects | select(.is_leaf == true)][0].unit_id", "leaf2": "[.. | objects | select(.is_leaf == true)][1].unit_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf1}", "format": "passages"}, "save": {"p1": ".passages[0].passage_id"}},
+  {"op": "get_unit", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "format": "passages"}, "save": {"p2": ".passages[0].passage_id", "q2": ".passages[0].text[0:30]"}}
+]}
+JSON
+cat > "$WORK/SEED_PATH.json" <<'JSON'
+{"steps": [
+  {"op": "put_path", "body": {"subject_id": "${subject}", "document": {
+    "schema_version": 1, "id": "spanish-travel", "title": "Spanish", "goal": "travel",
+    "time_target": {"valid_from": "2026-12-01", "minutes": {"mon": 30, "tue": 30, "wed": 30, "thu": 30, "fri": 30, "sat": 30, "sun": 30}},
+    "units": ["${leaf1}", "${leaf2}"]}}, "save": {"path": ".path_id"}},
+  {"op": "set_active_path", "body": {"subject_id": "${subject}", "path_id": "${path}"}}
+]}
+JSON
+for s in SEED_SUBJECT SEED_CORPUS SEED_PATH; do apiseq.py "$WORK/$s.json" --vars "$EVIDENCE/vars.json"; done
+```
 
-```python
+Seed `SEED_TIME_14x15` (minimum S10A; after SEED_PATH). It sends 31 heartbeats 30 s apart (900 s) at 19:00 local on each day from 2026-12-01 to 2026-12-14. The block saves it as `$WORK/seed_time.py`; the VALs run it with `python $WORK/seed_time.py`:
+
+```bash
+cat > "$WORK/seed_time.py" <<'PY'
 import json, os, httpx
 v = json.load(open(os.environ["EVIDENCE"] + "/vars.json"))
 base = f"http://127.0.0.1:{os.environ['ORGANON_PORT']}/api/v1/"
@@ -106,6 +145,7 @@ with httpx.Client(timeout=30) as c:
             r = c.post(base + "post_activity", json={"subject_id": v["subject"], "kind": "input"})
             r.raise_for_status()
 print("ok")
+PY
 ```
 
 ```gherkin
@@ -181,7 +221,11 @@ run_val.sh VAL_DEV_S10A_4 -- "python -m pytest -q tests testes"
 
 Pass condition: exit 0.
 
-After the last VAL: `serve.sh stop`.
+After the last VAL, the next block stops the server:
+
+```bash
+serve.sh stop
+```
 
 ## 8. Out of scope
 
