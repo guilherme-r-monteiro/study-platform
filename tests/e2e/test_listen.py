@@ -36,7 +36,7 @@ def _open_player(page: Page, study: Study, narration_id: str) -> None:
 
 
 def test_list_shows_each_narration_of_active_path(
-    computer_page: Page, study_items: Study
+    computer_page: Page, study_items: Study  # noqa: F811
 ) -> None:  # noqa: F811
     _seed_narrations(study_items)
     computer_page.goto(f"{study_items.url}/#/listen")
@@ -46,7 +46,7 @@ def test_list_shows_each_narration_of_active_path(
 
 
 def test_speed_select_sets_playback_rate(
-    computer_page: Page, study_items: Study
+    computer_page: Page, study_items: Study  # noqa: F811
 ) -> None:  # noqa: F811
     item_id, _ = _seed_narrations(study_items)
     _open_player(computer_page, study_items, item_id)
@@ -57,7 +57,7 @@ def test_speed_select_sets_playback_rate(
 
 
 def test_position_restores_after_reload(
-    computer_page: Page, study_items: Study
+    computer_page: Page, study_items: Study  # noqa: F811
 ) -> None:  # noqa: F811
     item_id, _ = _seed_narrations(study_items)
     _open_player(computer_page, study_items, item_id)
