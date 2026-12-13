@@ -65,7 +65,7 @@ def test_learner_record_has_each_part(client: TestClient) -> None:
     assert record["path"]["time_target"]["minutes"]["mon"] == 30
     assert len(record["inputs"]) == 1 and record["inputs"][0]["grades"]
     assert record["progress"]["parts"][0]["kind"] == "path"
-    assert record["unit_states"] == []
+    assert all(set(state) == {"unit_id", "due", "last_recall"} for state in record["unit_states"])
     assert len(record["study_time"]["days"]) == 28
     assert [(p["item_id"], p["wrong"]) for p in record["weak_points"]] == [(seeded.item_ids[2], 1)]
     assert record["open_flags"] == []

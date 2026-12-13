@@ -16,7 +16,6 @@ from organon.time import tracker
 STUDY_TIME_DAYS = 28
 WEAK_POINT_LIMIT = 20
 RETRIEVABILITY_DIGITS = 2
-UNIT_SCHEDULE_TABLE = "unit_schedule"
 NO_SUBJECT = ""
 
 REVIEW_SQL = """
@@ -118,13 +117,7 @@ def _review_states(conn: sqlite3.Connection, path_id: str, now: datetime) -> lis
     return [_review_state(row, now) for row in conn.execute(REVIEW_SQL, (path_id,)).fetchall()]
 
 
-def _has_table(conn: sqlite3.Connection, name: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone() is not None
-
-
 def _unit_states(conn: sqlite3.Connection, path_id: str) -> list[UnitState]:
-    if not _has_table(conn, UNIT_SCHEDULE_TABLE):
-        return []
     rows = conn.execute(
         "SELECT unit_id, due, last_recall FROM unit_schedule WHERE path_id = ? ORDER BY due, unit_id", (path_id,)
     ).fetchall()
