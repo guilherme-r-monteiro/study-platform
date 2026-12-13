@@ -15,6 +15,7 @@ from organon.engine.params import current_parameters
 from organon.engine.prebuild import (
     PreparedState,
     build_prepared,
+    prepared_entries,
     card_state,
     load_study_params,
     mark_stale,
@@ -25,10 +26,12 @@ from organon.engine.recorder import (
     InputKind,
     InputRecord,
     store_input,
+    validate_confidence,
 )
 from organon.engine.session_builder import Device
 from organon.engine.session_queue import QueueEntry, apply_answer
 from organon.errors import Conflict, ErrorCode, Invalid, NotFound
+from organon.items.flag_filter import not_flagged
 from organon.items.validate import enabled_types
 from organon.plugins.catalog import ItemTypeInfo
 from organon.plugins.host import PluginHost
@@ -100,6 +103,7 @@ class SessionOut(BaseModel):
     prepared_id: str | None
     path_id: str
     items: list[SessionItem]
+    pretest: list[SessionItem]
     tasks: list[SessionTask]
 
 
@@ -213,7 +217,7 @@ def _queue_items(
         return []
     types = enabled_types(conn, path_id, home)
     rows = conn.execute(
-        "SELECT * FROM item WHERE id IN (SELECT value FROM json_each(?))",
+        "SELECT * FROM item WHERE id IN (SELECT value FROM json_each(?)) AND " + not_flagged("item.id"),
         (json.dumps([entry.item_id for entry in queue]),),
     ).fetchall()
     items = {row["id"]: row for row in rows}
@@ -226,14 +230,23 @@ def _queue_items(
     ]
 
 
+def _pretest_of(conn: sqlite3.Connection, session: sqlite3.Row) -> list[QueueEntry]:
+    prepared = conn.execute(
+        "SELECT * FROM prepared_session WHERE id = ?", (session["prepared_id"],)
+    ).fetchone()
+    return prepared_entries(prepared).pretest if prepared else []
+
+
 def _session_out(
     conn: sqlite3.Connection, session: sqlite3.Row, home: Path
 ) -> SessionOut:
+    path_id = session["path_id"]
     return SessionOut(
         session_id=session["id"],
         prepared_id=session["prepared_id"],
-        path_id=session["path_id"],
-        items=_queue_items(conn, session["path_id"], _queue_of(session), home),
+        path_id=path_id,
+        items=_queue_items(conn, path_id, _queue_of(session), home),
+        pretest=_queue_items(conn, path_id, _pretest_of(conn, session), home),
         tasks=[],
     )
 
@@ -285,9 +298,7 @@ def _insert_session(
 def _start_prepared(
     conn: sqlite3.Connection, prepared: sqlite3.Row, device: Device
 ) -> sqlite3.Row:
-    queue = [
-        QueueEntry.model_validate(entry) for entry in json.loads(prepared["items_json"])
-    ]
+    queue = prepared_entries(prepared).items
     conn.execute(
         "UPDATE prepared_session SET state = ? WHERE id = ?",
         (PreparedState.STARTED, prepared["id"]),
@@ -493,6 +504,8 @@ def _store_answer(
         _schedule(conn, item, graded.rating)
         mark_stale(conn, item["path_id"])
     input_id = store_input(conn, _record(body, item, info), graded)
+    if body.context == InputContext.PRETEST:
+        return input_id, _queue_of(_require_session(conn, body.session_id)), False
     queue, requeued = _advance_queue(conn, body.session_id, item["id"], graded)
     return input_id, queue, requeued
 
@@ -500,6 +513,7 @@ def _store_answer(
 @operation("submit_input", who={"web"}, writes=True)
 def submit_input(body: SubmitInput, context: OpContext) -> SubmitOut:
     home = context.settings.home
+    validate_confidence(body.context, body.confidence)
     with path_database(home, body.subject_id) as conn:
         session = _require_session(conn, body.session_id)
         item = _answerable_item(conn, session, body)

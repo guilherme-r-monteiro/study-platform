@@ -109,12 +109,22 @@ tests/integration/test_written_and_history.py  tests/integration/test_flags_api.
 
 Setup: [protocol §3](../verification-protocol.md#3-setup-from-a-clean-clone) with `STEP=S09A`, `serve.sh start`, then SEED_SUBJECT, SEED_CORPUS, SEED_PATH, SEED_ITEMS, SEED_SESSION. Each seed is saved to `$WORK/<SEED>.json` and run with `apiseq.py $WORK/<SEED>.json --vars $EVIDENCE/vars.json`.
 
-Seed `SEED_TODAY` (minimum S09A; after SEED_SESSION):
+Seed `SEED_TODAY` (minimum S09A; after SEED_SESSION) opens today and saves the session id as `session`. The setup block saves the seeds, starts the server and runs them in order into `$EVIDENCE/vars.json`:
 
-```json
+```bash
+serve.sh start
+cat > "$WORK/SEED_SESSION.json" <<'JSON'
+{"steps": [
+  {"op": "_test/clock", "body": {"now": "2026-12-07T08:00:00-03:00"}},
+  {"op": "_test/prebuild", "body": {"subject_id": "${subject}", "path_id": "${path}"}, "expect": ".prepared_ids | length == 2"}
+]}
+JSON
+cat > "$WORK/SEED_TODAY.json" <<'JSON'
 {"steps": [
   {"op": "get_today", "body": {"subject_id": "${subject}", "device": "computer"}, "save": {"session": ".session_id"}}
 ]}
+JSON
+for s in SEED_SUBJECT SEED_CORPUS SEED_PATH SEED_ITEMS SEED_SESSION; do apiseq.py "$WORK/$s.json" --vars "$EVIDENCE/vars.json"; done
 ```
 
 A helper for the VALs (save as `$WORK/post.sh`, `chmod +x`): `post.sh <op> <json>` posts the JSON to the operation and prints the body; it exits 1 on a status other than 200.

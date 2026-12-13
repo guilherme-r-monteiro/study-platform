@@ -27,6 +27,8 @@ def _submit(client: TestClient, subject_id: str, session_id: str, item_id: str, 
             context: str = "review") -> Any:
     body = {"subject_id": subject_id, "session_id": session_id, "item_id": item_id, "context": context,
             "content": content, "started_at": STARTED_AT, "seconds": 7}
+    if context == "test":
+        body["confidence"] = "sure"
     return client.post("/api/v1/submit_input", json=body)
 
 

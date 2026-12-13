@@ -12,13 +12,17 @@ from pydantic import BaseModel, JsonValue
 
 from organon import clock
 from organon.engine import params, scheduler
+from organon.engine.pretest import new_units, pretest_entries
 from organon.engine.session_builder import (
     Candidate,
     Device,
     Group,
     SessionEntry,
     build_session,
+    runnable_item_ids,
 )
+from organon.engine.session_queue import QueueEntry
+from organon.items.flag_filter import not_flagged
 from organon.jobs.runner import JobRunner, ProgressReporter, queue_job
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 from organon.plugins.services import available_services
@@ -50,6 +54,11 @@ class StudyParams(BaseModel):
     new_items_per_day: int = 20
     relearn_new: int = 3
     relearn_review: int = 1
+
+
+class PreparedEntries(BaseModel):
+    items: list[QueueEntry]
+    pretest: list[QueueEntry]
 
 
 class PrebuildArgs(BaseModel):
@@ -100,7 +109,7 @@ def _candidate_rows(conn: sqlite3.Connection, path_id: str) -> list[sqlite3.Row]
         " FROM item i JOIN path p ON p.id = i.path_id"
         " JOIN path_unit pu ON pu.path_id = p.id AND pu.version = p.current_version AND pu.unit_id = i.unit_id"
         " LEFT JOIN item_schedule s ON s.item_id = i.id"
-        " WHERE i.path_id = ? AND i.status = 'active' ORDER BY i.rowid",
+        " WHERE i.path_id = ? AND i.status = 'active' AND " + not_flagged("i.id") + " ORDER BY i.rowid",
         (path_id,),
     ).fetchall()
 
@@ -171,13 +180,21 @@ def _entry_json(entry: SessionEntry) -> dict[str, JsonValue]:
     }
 
 
+def prepared_entries(row: sqlite3.Row) -> PreparedEntries:
+    return PreparedEntries(
+        items=[QueueEntry.model_validate(entry) for entry in json.loads(row["items_json"])],
+        pretest=[QueueEntry.model_validate(entry) for entry in json.loads(row["pretest_json"])],
+    )
+
+
 def _store_prepared(
-    conn: sqlite3.Connection, path_id: str, day: date, device: Device, items_json: str
+    conn: sqlite3.Connection, path_id: str, day: date, device: Device, items_json: str, pretest_json: str
 ) -> str:
     conn.execute(
-        "INSERT INTO prepared_session (id, path_id, day, device, built_at, items_json, state)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path_id, day, device) DO UPDATE SET"
-        " built_at = excluded.built_at, items_json = excluded.items_json, state = excluded.state"
+        "INSERT INTO prepared_session (id, path_id, day, device, built_at, items_json, pretest_json, state)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path_id, day, device) DO UPDATE SET"
+        " built_at = excluded.built_at, items_json = excluded.items_json,"
+        " pretest_json = excluded.pretest_json, state = excluded.state"
         " WHERE prepared_session.state <> ?",
         (
             PREPARED_ID_PREFIX + secrets.token_hex(ID_BYTES),
@@ -186,6 +203,7 @@ def _store_prepared(
             device,
             clock.now().isoformat(),
             items_json,
+            pretest_json,
             PreparedState.READY,
             PreparedState.STARTED,
         ),
@@ -197,6 +215,15 @@ def _store_prepared(
     return row["id"]
 
 
+def _pretest(
+    conn: sqlite3.Connection, path_id: str, candidates: list[Candidate], device: Device, services: frozenset[str]
+) -> list[SessionEntry]:
+    runnable = runnable_item_ids(candidates, device, services)
+    return [
+        entry for entry in pretest_entries(conn, path_id, new_units(conn, path_id)) if entry.item_id in runnable
+    ]
+
+
 def build_prepared(
     conn: sqlite3.Connection,
     path_id: str,
@@ -206,18 +233,19 @@ def build_prepared(
     services: frozenset[str],
 ) -> str:
     day_end = day_end_of(day)
+    candidates = load_candidates(conn, path_id, home, day_end)
     entries = build_session(
-        load_candidates(conn, path_id, home, day_end),
+        candidates,
         device,
         load_groups(conn, path_id),
         day_end,
         load_study_params(conn).new_items_per_day,
         services,
     )
-    items_json = json.dumps(
-        [_entry_json(entry) for entry in entries], ensure_ascii=False
-    )
-    return _store_prepared(conn, path_id, day, device, items_json)
+    items_json = json.dumps([_entry_json(entry) for entry in entries], ensure_ascii=False)
+    pretest = _pretest(conn, path_id, candidates, device, services)
+    pretest_json = json.dumps([_entry_json(entry) for entry in pretest], ensure_ascii=False)
+    return _store_prepared(conn, path_id, day, device, items_json, pretest_json)
 
 
 def prebuild_days(

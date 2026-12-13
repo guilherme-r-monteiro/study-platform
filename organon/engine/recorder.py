@@ -9,6 +9,7 @@ from pydantic import JsonValue
 
 from organon import clock
 from organon.engine.grade_service import GradedInput
+from organon.errors import ErrorCode, Invalid
 
 INPUT_ID_PREFIX = "in-"
 GRADE_ID_PREFIX = "g-"
@@ -25,6 +26,11 @@ class InputContext(StrEnum):
     TEST = "test"
     PRETEST = "pretest"
     PRACTICE = "practice"
+
+
+class WrittenKind(StrEnum):
+    SUMMARY = "summary"
+    DEBATE = "debate"
 
 
 class Confidence(StrEnum):
@@ -44,6 +50,11 @@ class InputRecord:
     confidence: Confidence | None
     started_at: datetime
     seconds: float
+
+
+def validate_confidence(context: InputContext, confidence: Confidence | None) -> None:
+    if context == InputContext.TEST and confidence is None:
+        raise Invalid(ErrorCode.CONFIDENCE_REQUIRED, "a test answer needs a confidence", "confidence")
 
 
 def _json(value: JsonValue) -> str | None:
@@ -83,6 +94,33 @@ def store_input(conn: sqlite3.Connection, record: InputRecord, graded: GradedInp
             _json([level.model_dump() for level in result.criteria] if result.criteria is not None else None),
             result.feedback,
             clock.now().isoformat(),
+        ),
+    )
+    return input_id
+
+
+def record_written(
+    conn: sqlite3.Connection,
+    unit_id: str,
+    kind: WrittenKind,
+    text: str,
+    started_at: datetime,
+    seconds: float,
+    session_id: str | None,
+) -> str:
+    input_id = INPUT_ID_PREFIX + secrets.token_hex(ID_BYTES)
+    conn.execute(
+        "INSERT INTO input (id, session_id, item_id, unit_id, kind, context, content_json, started_at, seconds)"
+        " VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)",
+        (
+            input_id,
+            session_id,
+            unit_id,
+            kind,
+            InputContext.PRACTICE,
+            _json({"text": text}),
+            started_at.isoformat(),
+            seconds,
         ),
     )
     return input_id
