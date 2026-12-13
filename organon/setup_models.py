@@ -18,6 +18,10 @@ from organon.speech.transcriber import WHISPER_MODEL_NAME
 MODELS_FOLDER = "models"
 TOPIC_MODEL_NAME = "paraphrase-multilingual-minilm-l12-v2"
 FILE_URL = "https://huggingface.co/{repository}/resolve/{revision}/{name}"
+RELEASE_URL = "https://github.com/{repository}/releases/download/{revision}/{name}"
+KOKORO_MODEL_NAME = "kokoro"
+KOKORO_MODEL_FILE = "kokoro-v1.0.onnx"
+KOKORO_VOICES_FILE = "voices-v1.0.bin"
 PARTIAL_SUFFIX = ".part"
 CHUNK_BYTES = 1024 * 1024
 DOWNLOAD_TIMEOUT_S = 60.0
@@ -33,6 +37,7 @@ class ModelSpec(BaseModel):
     repository: str
     revision: str
     files: dict[str, str]
+    url: str = FILE_URL
 
 
 class ModelCheckFailed(OrganonError):
@@ -66,6 +71,16 @@ MODELS: list[ModelSpec] = [
             "unigram.json": "da145b5e7700ae40f16691ec32a0b1fdc1ee3298db22a31ea55f57a966c4a65d",
         },
     ),
+    ModelSpec(
+        name=KOKORO_MODEL_NAME,
+        repository="thewh1teagle/kokoro-onnx",
+        revision="model-files-v1.0",
+        url=RELEASE_URL,
+        files={
+            KOKORO_MODEL_FILE: "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+            KOKORO_VOICES_FILE: "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+        },
+    ),
 ]
 
 
@@ -96,7 +111,7 @@ def _fetch(url: str, target: Path) -> None:
 def _download(spec: ModelSpec, folder: Path, name: str) -> None:
     target = folder / name
     partial = folder / (name + PARTIAL_SUFFIX)
-    url = FILE_URL.format(repository=spec.repository, revision=spec.revision, name=name)
+    url = spec.url.format(repository=spec.repository, revision=spec.revision, name=name)
     try:
         _fetch(url, partial)
         os.replace(partial, target)

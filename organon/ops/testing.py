@@ -16,6 +16,7 @@ from organon.kit import MANIFEST_FILE_NAME
 from organon.kit.harness_server import HARNESS_SCRIPT, HarnessMode, harness_page, render_harness
 from organon.kit.manifest import Manifest, ManifestUnreadable, load_manifest
 from organon.engine.prebuild import PrebuildResult, prebuild_days
+from organon.speech.ahead import make_speech_ready
 from organon.plugins.core import enable_core_types, require_path
 from organon.plugins.files import TEST_PLUGIN_ID, TestPluginFolders, plugin_base_path
 from organon.store.paths import path_database
@@ -66,7 +67,10 @@ def prebuild(body: PrebuildInput, context: OpContext) -> PrebuildResult:
         conn.execute("BEGIN IMMEDIATE")
         require_path(conn, body.path_id)
         day = clock.now().date()
-        return PrebuildResult(prepared_ids=prebuild_days(conn, body.path_id, [day], context.settings.home))
+        prepared_ids = prebuild_days(conn, body.path_id, [day], context.settings.home)
+        conn.commit()
+        make_speech_ready(conn, context.runner, prepared_ids)
+        return PrebuildResult(prepared_ids=prepared_ids)
 
 
 @test_operation("clock")

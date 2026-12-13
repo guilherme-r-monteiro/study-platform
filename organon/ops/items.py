@@ -31,10 +31,6 @@ class RetireItemInput(ItemRefInput):
     reason: str = Field(min_length=1, max_length=bank.MAX_REASON)
 
 
-class PutNarrationInput(bank.Narration):
-    subject_id: str
-
-
 @operation("add_items", who={"agent"}, writes=True)
 def add_items(body: AddItemsInput, context: OpContext) -> bank.AddedItems:
     with path_database(context.settings.home, body.subject_id) as conn:
@@ -63,12 +59,6 @@ def update_item(body: UpdateItemInput, context: OpContext) -> bank.UpdatedItem:
 def retire_item(body: RetireItemInput, context: OpContext) -> bank.RetiredItem:
     with path_database(context.settings.home, body.subject_id) as conn:
         return bank.retire_item(conn, body.item_id, body.reason)
-
-
-@operation("put_narration", who={"agent"}, writes=True)
-def put_narration(body: PutNarrationInput, context: OpContext) -> bank.StoredNarration:
-    with path_database(context.settings.home, body.subject_id) as conn:
-        return bank.put_narration(conn, body)
 
 
 @operation("get_item_source", who={"agent", "web"}, writes=False)

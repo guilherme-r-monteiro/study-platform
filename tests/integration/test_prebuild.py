@@ -74,7 +74,7 @@ def test_confusable_group_mixes_units(client: TestClient) -> None:
 def _nightly(test_settings: Settings, now: str, client: TestClient) -> None:
     call(client, "_test/clock", {"now": now})
     runner = JobRunner(test_settings)
-    runner.register(PREBUILD_JOB, partial(prebuild_job, test_settings))
+    runner.register(PREBUILD_JOB, partial(prebuild_job, test_settings, runner))
     assert PrebuildTimer(test_settings, runner).submit_nightly() is not None
     assert runner.run_all_queued() == 1
 

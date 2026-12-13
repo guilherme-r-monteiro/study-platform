@@ -207,9 +207,16 @@ def _after(cursor: str | None) -> int:
     return int(cursor)
 
 
+after_position = _after
+
+
+def require_path(conn: sqlite3.Connection, path_id: str) -> None:
+    if conn.execute("SELECT 1 FROM path WHERE id = ?", (path_id,)).fetchone() is None:
+        raise NotFound(ErrorCode.UNKNOWN_PATH, f"no path {path_id}", "path_id")
+
+
 def list_items(conn: sqlite3.Connection, wanted: ItemFilter) -> ItemList:
-    if conn.execute("SELECT 1 FROM path WHERE id = ?", (wanted.path_id,)).fetchone() is None:
-        raise NotFound(ErrorCode.UNKNOWN_PATH, f"no path {wanted.path_id}", "path_id")
+    require_path(conn, wanted.path_id)
     rows = conn.execute(
         "SELECT rowid AS position, * FROM item WHERE path_id = :path_id AND rowid > :after"
         " AND (:status IS NULL OR status = :status) AND (:unit_id IS NULL OR unit_id = :unit_id)"

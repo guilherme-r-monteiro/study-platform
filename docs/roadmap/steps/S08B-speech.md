@@ -106,6 +106,15 @@ Seed `SEED_NARRATION` (minimum S08B; after SEED_ITEMS):
 ]}
 ```
 
+```bash
+cat > "$WORK/SEED_NARRATION.json" <<'JSON'
+{"steps": [
+  {"op": "put_narration", "body": {"subject_id": "${subject}", "item_id": "${item1}", "text": "En un lugar de la **Mancha**, de cuyo nombre no quiero acordarme."}, "save": {"n1": ".narration_id", "job_n1": ".job_id"}},
+  {"op": "put_narration", "body": {"subject_id": "${subject}", "unit_id": "${leaf2}", "text": "Capítulo dos. El hidalgo sale de su casa. $$x^2$$"}, "save": {"n2": ".narration_id"}}
+]}
+JSON
+```
+
 ```gherkin
 Scenario: VAL_DEV_S08B_1 A narration becomes local speech with no network
   # covers: SYS_STUDY_LocalSpeech, SYS_STUDY_NarrationText

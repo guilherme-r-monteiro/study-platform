@@ -73,6 +73,8 @@ class ErrorCode(StrEnum):
     ALREADY_STARTED = "already_started"
     UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
     FILE_TOO_LARGE = "file_too_large"
+    VOICE_NOT_AVAILABLE = "voice_not_available"
+    UNKNOWN_NARRATION = "unknown_narration"
 
 
 @dataclass(frozen=True)

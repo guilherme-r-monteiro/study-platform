@@ -35,6 +35,8 @@ dependencies = [
     "pymupdf_layout==2.2",
     "rapidocr-onnxruntime==1.4.4",
     "numpy==2.5.5",
+    "kokoro-onnx==0.6.1",
+    "onnxruntime==1.32.0",
 ]
 
 [project.optional-dependencies]
