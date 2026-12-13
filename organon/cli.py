@@ -1,7 +1,14 @@
 import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 import typer
 import uvicorn
 from pydantic import ValidationError
@@ -19,11 +26,21 @@ from organon.kit.pack import pack_plugin
 from organon.kit.report import Report
 from organon.kit.runner import run_checks
 from organon.plugins.index_file import REPOSITORY_ROOT
-from organon.settings import load_settings
+from organon.settings import Settings, load_settings
 from organon.setup_models import download_all, install_model, models_dir, models_to_install, verify_all
 
 EXIT_CHECK_FAILED = 1
 EXIT_USAGE = 2
+MAIN_PORT = 8765
+LEGACY_PORT = 8775
+LEGACY_SCRIPT = "plataforma.py"
+LEGACY_NO_BROWSER_FLAG = "--sem-navegador"
+LEGACY_PORT_ENV = "PSCPP_PORTA"
+LEGACY_READY_PATH = "/api/info"
+LEGACY_START_LIMIT_SECONDS = 60
+LEGACY_POLL_SECONDS = 0.25
+LEGACY_STOP_LIMIT_SECONDS = 10
+BROWSER_DELAY_SECONDS = 1.0
 
 app = typer.Typer(name="organon", no_args_is_help=True, add_completion=False)
 plugin_app = typer.Typer(name="plugin", no_args_is_help=True, help="Plugin kit: new, check, pack")
@@ -43,6 +60,69 @@ def serve(port: Annotated[int | None, typer.Option(help="Port on 127.0.0.1")] = 
     if port is not None:
         settings = settings.model_copy(update={"port": port})
     uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
+
+
+def legacy_command() -> list[str]:
+    return [sys.executable, LEGACY_SCRIPT, LEGACY_NO_BROWSER_FLAG]
+
+
+def _legacy_answers(port: int) -> bool:
+    try:
+        return httpx.get(f"http://127.0.0.1:{port}{LEGACY_READY_PATH}", timeout=2).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def _wait_for_legacy(child: subprocess.Popen[bytes], port: int) -> bool:
+    deadline = time.monotonic() + LEGACY_START_LIMIT_SECONDS
+    while time.monotonic() < deadline and child.poll() is None:
+        if _legacy_answers(port):
+            return True
+        time.sleep(LEGACY_POLL_SECONDS)
+    return False
+
+
+def _stop_server_when_child_exits(child: subprocess.Popen[bytes], server: uvicorn.Server) -> None:
+    child.wait()
+    server.should_exit = True
+
+
+def _stop_child(child: subprocess.Popen[bytes]) -> None:
+    if child.poll() is None:
+        child.terminate()
+        try:
+            child.wait(LEGACY_STOP_LIMIT_SECONDS)
+        except subprocess.TimeoutExpired:
+            child.kill()
+
+
+def run_start_all(settings: Settings, legacy_port: int, command: list[str], open_browser: bool) -> int:
+    child = subprocess.Popen(
+        command, cwd=REPOSITORY_ROOT, env={**os.environ, LEGACY_PORT_ENV: str(legacy_port)}
+    )
+    try:
+        if not _wait_for_legacy(child, legacy_port):
+            typer.echo(json.dumps({"errors": [{"field": None, "code": "legacy_not_ready", "message": "The existing server did not start."}]}))
+            return EXIT_CHECK_FAILED
+        with_legacy = settings.model_copy(update={"legacy_port": legacy_port})
+        server = uvicorn.Server(uvicorn.Config(create_app(with_legacy), host=settings.host, port=settings.port))
+        threading.Thread(target=_stop_server_when_child_exits, args=(child, server), daemon=True).start()
+        if open_browser:
+            threading.Timer(BROWSER_DELAY_SECONDS, webbrowser.open, [f"http://{settings.host}:{settings.port}/"]).start()
+        server.run()
+    finally:
+        _stop_child(child)
+    return EXIT_CHECK_FAILED
+
+
+@app.command("start-all")
+def start_all(
+    port: Annotated[int, typer.Option(help="Organon port on 127.0.0.1")] = MAIN_PORT,
+    legacy_port: Annotated[int, typer.Option(help="Existing server port on 127.0.0.1")] = LEGACY_PORT,
+    no_browser: Annotated[bool, typer.Option("--no-browser", help="Do not open the browser")] = False,
+) -> None:
+    settings = load_settings().model_copy(update={"port": port})
+    raise typer.Exit(code=run_start_all(settings, legacy_port, legacy_command(), not no_browser))
 
 
 @app.command()

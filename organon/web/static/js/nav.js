@@ -21,6 +21,7 @@ const ICONS = {
   plan: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
   corpus: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.8-1 3 15.4-3.8 1z"/>',
   paths: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  legacy: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
 };
 
@@ -43,6 +44,8 @@ const SIDEBAR_GROUPS = [
 ];
 const PHONE_BAR = ["today", "review", "practice", "progress"];
 const PHONE_SHEET = ["listen", "plan", "corpus", "paths"];
+const LEGACY_HREF = "/legacy/";
+const HEALTH_URL = "/api/v1/health";
 const SHEET_ID = "more-sheet";
 const TOPBAR_MENU = "[data-testid=topbar-menu]";
 
@@ -65,7 +68,32 @@ function link(name, className) {
   return anchor;
 }
 
-function buildSidebar() {
+function legacyLink(className) {
+  const anchor = document.createElement("a");
+  anchor.href = LEGACY_HREF;
+  anchor.dataset.nav = "legacy";
+  anchor.className = className;
+  anchor.append(icon("legacy"), "Previous interface");
+  return anchor;
+}
+
+function legacyRow(linkClass, rowClass) {
+  const row = document.createElement("li");
+  row.className = rowClass;
+  row.append(legacyLink(linkClass));
+  return row;
+}
+
+async function legacyIsOn() {
+  try {
+    const response = await fetch(HEALTH_URL);
+    return (await response.json()).legacy === true;
+  } catch {
+    return false;
+  }
+}
+
+function buildSidebar(withLegacy) {
   const brand = document.createElement("div");
   brand.className = "nav-brand";
   brand.innerHTML = '<span class="brand-mark" aria-hidden="true"></span>Organon';
@@ -79,6 +107,12 @@ function buildSidebar() {
     }
     return list;
   });
+  if (withLegacy) {
+    const list = document.createElement("ul");
+    list.className = "nav-group fam-setup";
+    list.append(legacyRow("nav-link", ""));
+    groups.push(list);
+  }
   return [brand, ...groups];
 }
 
@@ -98,7 +132,7 @@ function buildTabs() {
   return [...tabs, buildMoreButton()];
 }
 
-function buildSheet() {
+function buildSheet(withLegacy) {
   const sheet = document.createElement("div");
   sheet.className = "sheet";
   sheet.id = SHEET_ID;
@@ -111,6 +145,9 @@ function buildSheet() {
     row.className = `fam-${ITEMS[name].family}`;
     row.append(link(name, ""));
     list.append(row);
+  }
+  if (withLegacy) {
+    list.append(legacyRow("", "fam-setup"));
   }
   sheet.append(list);
   return sheet;
@@ -127,6 +164,7 @@ function setCurrentAttribute(element, isCurrent) {
 export function startNav(nav) {
   const query = window.matchMedia(`(min-width: ${PHONE_MAX_WIDTH}px)`);
   let current = null;
+  let withLegacy = false;
 
   const markCurrent = () => {
     const item = SECTION_TO_ITEM[current] ?? current;
@@ -145,7 +183,7 @@ export function startNav(nav) {
   };
 
   const openSheet = () => {
-    const sheet = buildSheet();
+    const sheet = buildSheet(withLegacy);
     sheet.addEventListener("click", () => setTimeout(closeSheet));
     nav.append(sheet);
     nav.querySelector("[data-testid=nav-more]").setAttribute("aria-expanded", "true");
@@ -163,7 +201,7 @@ export function startNav(nav) {
   const build = () => {
     if (query.matches) {
       nav.className = "sidebar";
-      nav.replaceChildren(...buildSidebar());
+      nav.replaceChildren(...buildSidebar(withLegacy));
     } else {
       nav.className = "tabbar";
       nav.replaceChildren(...buildTabs());
@@ -189,6 +227,10 @@ export function startNav(nav) {
     }
   });
   build();
+  legacyIsOn().then((on) => {
+    withLegacy = on;
+    build();
+  });
 
   return {
     setCurrent(name) {

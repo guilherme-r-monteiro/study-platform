@@ -21,6 +21,7 @@ class Settings(BaseModel):
     test_mode: bool = False
     job_threads: int = default_job_threads()
     fsrs_min_reviews: int = DEFAULT_FSRS_MIN_REVIEWS
+    legacy_port: int | None = None
 
 
 def load_settings() -> Settings:
@@ -31,4 +32,5 @@ def load_settings() -> Settings:
         test_mode=os.environ.get("ORGANON_TEST_MODE") == TEST_MODE_ON,
         job_threads=int(os.environ.get("ORGANON_JOB_THREADS") or defaults.job_threads),
         fsrs_min_reviews=int(os.environ.get("ORGANON_FSRS_MIN_REVIEWS") or defaults.fsrs_min_reviews),
+        legacy_port=int(os.environ["ORGANON_LEGACY_PORT"]) if os.environ.get("ORGANON_LEGACY_PORT") else None,
     )
