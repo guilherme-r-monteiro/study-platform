@@ -39,12 +39,6 @@ run_step_vals() {
 
 order=$(python "$kit/extract_vals.py" "$step" --order) || exit 1
 for id in $order; do
-  [ "$(script_mode "$id")" = --script ] || continue
-  python "$kit/extract_vals.py" "$id" --pytest
-done | sort -u | while IFS= read -r command_text; do
-  [ -z "$command_text" ] || "$kit/pytest_cache.sh" "$command_text" > /dev/null 2>&1 &
-done
-for id in $order; do
   echo "== $(script_mode "$id") of $id ($scope scope)"
   run_step_vals "$id" || echo "run_step.sh: VAL script of $id ended with an error"
 done
