@@ -262,9 +262,11 @@ v = json.load(open(sys.argv[1]))
 base = f"http://127.0.0.1:{os.environ['ORGANON_PORT']}/api/v1/"
 items = [{"type": "flashcard@1", "unit_id": v["leaf1"], "body": {"front": f"Pregunta {n}"}, "answer": {"back": "En un lugar de la Mancha"},
           "citations": [{"passage_id": v["p1"], "quote": "En un lugar de la Mancha"}]} for n in range(300)]
-req = urllib.request.Request(base + "add_items", json.dumps({"subject_id": v["subject"], "path_id": v["path"], "items": items}).encode(), {"content-type": "application/json"})
-out = json.load(urllib.request.urlopen(req))
-assert len(out["item_ids"]) == 300
+ids = []
+for chunk in (items[:150], items[150:]):
+    req = urllib.request.Request(base + "add_items", json.dumps({"subject_id": v["subject"], "path_id": v["path"], "items": chunk}).encode(), {"content-type": "application/json"})
+    ids += json.load(urllib.request.urlopen(req))["item_ids"]
+assert len(ids) == 300
 print("ok")
 PY
 cat > "$WORK/deadline.json" <<'JSON'
@@ -284,6 +286,12 @@ run_val.sh VAL_DEV_S11A_5.4 -- "apiseq.py $WORK/deadline.json --vars $EVIDENCE/v
 ```
 
 Pass condition: each command exits 0. The seed files of command 1 are the protocol seeds saved at the start of §7; they run again with a new variables file, so the second subject is separate.
+
+### Step file correction
+
+- `add_items` accepts at most 200 items in one call (`organon/ops/items.py`, `MAX_ITEMS`). The script `bulk_items.py` above sends the 300 items in two calls of 150.
+- `import fsrs.optimizer` succeeds without `torch` in fsrs 6.3.4. `optimizer_available()` finds both modules with `importlib.util.find_spec`, so the planner never imports `torch`.
+- `retention_set_by_learner` is the `desired_retention` of the path when it is not the default 0.90. The path row has no other mark of a value that the learner set.
 
 ```gherkin
 Scenario: VAL_DEV_S11A_6 Backlog order, load balance and capacity rules hold on fixtures
