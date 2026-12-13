@@ -20,6 +20,8 @@ def test_test_context_grades_and_stores(phone_page: Page, study_items: Study, tm
     frame = current_frame(phone_page)
     frame.get_by_role("radio", name=RIGHT_OPTION, exact=True).click()
     frame.get_by_role("button", name="Check").click()
+    phone_page.get_by_test_id("confidence-sure").click()
+    phone_page.get_by_test_id("item-submit").click()
 
     expect(phone_page.get_by_test_id("feedback")).to_be_visible()
     expect(phone_page.get_by_test_id("grade-score")).to_have_text("100%")
