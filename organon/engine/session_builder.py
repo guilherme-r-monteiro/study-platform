@@ -4,6 +4,11 @@ from datetime import datetime
 from itertools import zip_longest
 from typing import Literal
 
+from pydantic import JsonValue
+
+from organon.engine.fading import DEFAULT_AFTER_CORRECT, hidden_solutions
+from organon.engine.grade.model import StepScore
+
 Device = Literal["phone", "computer"]
 GroupKind = Literal["confusable", "skill"]
 MemberKind = Literal["unit", "item"]
@@ -17,6 +22,7 @@ UNIT_RECALL_TASK_KIND = "unit_recall"
 UNIT_RECALL_MINUTES = 5.0
 REVIEW_CONTEXT: EntryContext = "review"
 PRETEST_CONTEXT: EntryContext = "pretest"
+STEPS_TYPE = "steps@1"
 
 
 @dataclass(frozen=True)
@@ -108,3 +114,14 @@ def _interleave(entries: list[SessionEntry], group: Group) -> list[SessionEntry]
     rest = [entry for entry in entries if _member_of(entry, group) is None]
     start = positions[0]
     return rest[:start] + block + rest[start:]
+
+
+def with_hidden_solutions(
+    type_name: str, body: dict[str, JsonValue], step_history: list[StepScore]
+) -> dict[str, JsonValue]:
+    fading = body.get("fading")
+    if type_name != STEPS_TYPE or not isinstance(fading, dict):
+        return body
+    after_correct = fading.get("after_correct", DEFAULT_AFTER_CORRECT)
+    hidden = hidden_solutions(step_history, after_correct if isinstance(after_correct, int) else DEFAULT_AFTER_CORRECT)
+    return {**body, "hidden_solutions": sorted(hidden)}

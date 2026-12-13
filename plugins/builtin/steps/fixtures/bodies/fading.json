@@ -1,0 +1,20 @@
+{
+  "prompt": "Lea y responda",
+  "fading": {
+    "after_correct": 2
+  },
+  "steps": [
+    {
+      "step_id": "s1",
+      "prompt": "Primera palabra de la frase",
+      "input_kind": "text",
+      "solution": "En"
+    },
+    {
+      "step_id": "s2",
+      "prompt": "Región de la frase",
+      "input_kind": "text",
+      "solution": "la Mancha"
+    }
+  ]
+}

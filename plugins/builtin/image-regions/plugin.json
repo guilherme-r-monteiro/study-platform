@@ -1,0 +1,30 @@
+{
+  "id": "image-regions",
+  "version": "1.0.0",
+  "kind": "item-type",
+  "contract": "item-type@1",
+  "title": "Image regions",
+  "description": "Shows an image and a list of labels. The learner marks the place of each label on the image. A mark is correct when it is inside the reference box of its label.",
+  "license": "Apache-2.0",
+  "frame": "frame/index.html",
+  "schemas": {
+    "body": "schemas/body.schema.json",
+    "answer": "schemas/answer.schema.json",
+    "input": "schemas/input.schema.json"
+  },
+  "needs": {
+    "devices": [],
+    "services": []
+  },
+  "fixtures": "fixtures",
+  "kind_fields": {
+    "grade": {
+      "recipe": "image-regions"
+    },
+    "thresholds": {
+      "fail_below": 0.5,
+      "pass_at": 1.0
+    },
+    "self_rated": false
+  }
+}

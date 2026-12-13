@@ -40,6 +40,8 @@ from organon.engine.grade.model import (
     json_equal,
     parse_shape as _shape,
 )
+from organon.engine.grade import structured
+from organon.engine.grade.drill import grade_drill
 from organon.engine.grade.numeric import grade_numeric
 from organon.engine.grade.symbolic import grade_symbolic
 
@@ -259,6 +261,18 @@ def _self(params: JsonObject, body: JsonObject, answer: JsonObject, given: JsonO
     return _result((rating - 1) / SELF_RATING_STEPS, "")
 
 
+def _steps_item(params: JsonObject, body: JsonObject, answer: JsonObject, given: JsonObject) -> GradeResult:
+    return structured.grade_steps_item(grade, body, answer, given)
+
+
+def _parsons(params: JsonObject, body: JsonObject, answer: JsonObject, given: JsonObject) -> GradeResult:
+    return structured.grade_parsons(grade, body, answer, given)
+
+
+def _image_regions(params: JsonObject, body: JsonObject, answer: JsonObject, given: JsonObject) -> GradeResult:
+    return structured.grade_image_regions(grade, normalize, answer, given)
+
+
 _GRADERS: dict[Recipe, Grader] = {
     Recipe.exact: _exact,
     Recipe.choice: _choice,
@@ -273,4 +287,8 @@ _GRADERS: dict[Recipe, Grader] = {
     Recipe.self: _self,
     Recipe.NUMERIC: grade_numeric,
     Recipe.SYMBOLIC: grade_symbolic,
+    Recipe.DRILL: grade_drill,
+    Recipe.STEPS_ITEM: _steps_item,
+    Recipe.PARSONS: _parsons,
+    Recipe.IMAGE_REGIONS: _image_regions,
 }

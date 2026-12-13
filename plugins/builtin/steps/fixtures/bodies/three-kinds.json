@@ -1,0 +1,25 @@
+{
+  "prompt": "Responda",
+  "steps": [
+    {
+      "step_id": "a",
+      "prompt": "Primera palabra",
+      "input_kind": "text"
+    },
+    {
+      "step_id": "b",
+      "prompt": "¿Cuándo vivía el hidalgo?",
+      "input_kind": "choice",
+      "options": [
+        "Hace mucho tiempo",
+        "No hace mucho tiempo"
+      ]
+    },
+    {
+      "step_id": "c",
+      "prompt": "Distancia en metros",
+      "input_kind": "number",
+      "unit": "m"
+    }
+  ]
+}

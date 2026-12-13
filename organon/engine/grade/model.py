@@ -22,6 +22,10 @@ class Recipe(StrEnum):
     self = "self"
     NUMERIC = "numeric"
     SYMBOLIC = "symbolic"
+    DRILL = "drill"
+    STEPS_ITEM = "steps-item"
+    PARSONS = "parsons"
+    IMAGE_REGIONS = "image-regions"
 
 
 class StepScore(BaseModel):
@@ -29,6 +33,8 @@ class StepScore(BaseModel):
 
     step: int
     score: Fraction
+    step_id: str | None = None
+    feedback: str | None = None
 
 
 class CriterionLevel(BaseModel):
@@ -258,3 +264,79 @@ def json_equal(left: JsonValue, right: JsonValue) -> bool:
     if isinstance(left, list) and isinstance(right, list):
         return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right, strict=True))
     return type(left) in (type(right), int, float) and type(right) in (type(left), int, float) and left == right
+
+
+class DrillBody(Shape):
+    time_limit_ms: Annotated[StrictInt, Field(ge=1)]
+
+
+class DrillAnswer(Shape):
+    labels: dict[StrictStr, StrictStr]
+
+
+class DrillResponse(Shape):
+    stimulus_id: StrictStr
+    category: StrictStr | None
+    response_ms: Annotated[StrictInt, Field(ge=0)]
+
+
+class DrillGiven(Shape):
+    responses: list[DrillResponse]
+
+
+class StepItemSpec(Shape):
+    step_id: StrictStr
+    recipe: Recipe
+    params: JsonObject = Field(default_factory=dict)
+    answer: JsonObject = Field(default_factory=dict)
+    weight: Annotated[Number, Field(gt=0.0)] = 1.0
+
+
+class StepItemAnswer(Shape):
+    steps: Annotated[list[StepItemSpec], Field(min_length=1)]
+
+
+class StepItemEntry(Shape):
+    step_id: StrictStr
+    given: JsonObject
+
+
+class StepItemGiven(Shape):
+    steps: list[StepItemEntry]
+
+
+class StepBodyEntry(Shape):
+    step_id: StrictStr
+    unit: StrictStr | None = None
+
+
+class StepItemBody(Shape):
+    steps: list[StepBodyEntry]
+
+
+class ParsonsLine(Shape):
+    line_id: StrictStr
+    indent: Annotated[StrictInt, Field(ge=0, le=8)]
+
+
+class ParsonsBody(Shape):
+    indent: StrictBool = True
+
+
+class ParsonsAnswer(Shape):
+    order: list[ParsonsLine]
+    distractors: list[StrictStr] = Field(default_factory=list)
+
+
+class ParsonsGiven(Shape):
+    order: list[ParsonsLine]
+
+
+class ImageMark(Shape):
+    label: StrictStr
+    x: Annotated[Number, Field(ge=0.0, le=1.0)]
+    y: Annotated[Number, Field(ge=0.0, le=1.0)]
+
+
+class ImageMarksGiven(Shape):
+    marks: list[ImageMark]

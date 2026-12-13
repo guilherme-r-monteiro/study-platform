@@ -1,0 +1,30 @@
+{
+  "prompt": "¿Lugar o persona?",
+  "categories": [
+    "lugar",
+    "persona"
+  ],
+  "time_limit_ms": 4000,
+  "stimuli": [
+    {
+      "stimulus_id": "m",
+      "text": "la Mancha"
+    },
+    {
+      "stimulus_id": "h",
+      "text": "un hidalgo"
+    },
+    {
+      "stimulus_id": "l",
+      "text": "un lugar"
+    },
+    {
+      "stimulus_id": "p",
+      "text": "Sancho"
+    },
+    {
+      "stimulus_id": "c",
+      "text": "Madrid"
+    }
+  ]
+}

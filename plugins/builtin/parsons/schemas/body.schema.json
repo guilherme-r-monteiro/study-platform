@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Body of a Parsons item",
+  "type": "object",
+  "required": ["prompt", "lines"],
+  "properties": {
+    "prompt": {"type": "string", "minLength": 1},
+    "lines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["line_id", "text"],
+        "properties": {
+          "line_id": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "indent": {"type": "boolean", "default": true},
+    "language": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}

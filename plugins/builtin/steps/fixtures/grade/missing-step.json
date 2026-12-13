@@ -1,0 +1,69 @@
+{
+  "body": {
+    "prompt": "Calcule",
+    "steps": [
+      {
+        "step_id": "a",
+        "prompt": "Primera palabra",
+        "input_kind": "text"
+      },
+      {
+        "step_id": "b",
+        "prompt": "Capital de España",
+        "input_kind": "text"
+      },
+      {
+        "step_id": "c",
+        "prompt": "Distancia en metros",
+        "input_kind": "number",
+        "unit": "m"
+      }
+    ]
+  },
+  "answer": {
+    "steps": [
+      {
+        "step_id": "a",
+        "recipe": "text",
+        "answer": {
+          "accepted": [
+            "En"
+          ]
+        },
+        "weight": 1
+      },
+      {
+        "step_id": "b",
+        "recipe": "text",
+        "answer": {
+          "accepted": [
+            "Madrid"
+          ]
+        },
+        "weight": 1
+      },
+      {
+        "step_id": "c",
+        "recipe": "text",
+        "answer": {
+          "accepted": [
+            "Mancha"
+          ]
+        },
+        "weight": 1
+      }
+    ]
+  },
+  "input": {
+    "steps": [
+      {
+        "step_id": "a",
+        "given": {
+          "text": "En"
+        }
+      }
+    ]
+  },
+  "expected_score": 0.333,
+  "expected_feedback": "b: 0%. Missing."
+}

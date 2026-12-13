@@ -1,0 +1,13 @@
+{
+  "prompt": "Marque las cajas",
+  "labels": [
+    "A",
+    "B",
+    "C"
+  ],
+  "image": {
+    "source_id": "src-drawing",
+    "file": "raw/drawing.png",
+    "alt": "Tres cajas y dos flechas"
+  }
+}

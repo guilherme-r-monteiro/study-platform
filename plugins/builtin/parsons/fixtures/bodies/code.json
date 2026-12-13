@@ -1,0 +1,23 @@
+{
+  "prompt": "Order the loop",
+  "indent": true,
+  "language": "python",
+  "lines": [
+    {
+      "line_id": "l1",
+      "text": "for item in items:"
+    },
+    {
+      "line_id": "l2",
+      "text": "total += item"
+    },
+    {
+      "line_id": "l3",
+      "text": "total = 0"
+    },
+    {
+      "line_id": "l4",
+      "text": "while item:"
+    }
+  ]
+}

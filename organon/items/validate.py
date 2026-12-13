@@ -10,6 +10,7 @@ from organon.corpus.citations import CitationIn, citation_error
 from organon.corpus.unit_store import live_unit
 from organon.items.code_exercise import CODE_EXERCISE_TYPE, code_exercise_problems
 from organon.errors import STATUS_INVALID, STATUS_NOT_FOUND, ErrorCode, ErrorEntry, NotFound
+from organon.items.structured_rules import structured_problems
 from organon.plugins.catalog import ItemTypeInfo, item_types_for_path
 
 MAX_CITATIONS = 20
@@ -105,8 +106,20 @@ def _citation_errors(
     return errors
 
 
+def _structured_errors(
+    item: ItemIn, types: dict[str, ItemTypeInfo], files_root: Path | None, prefix: str
+) -> list[FieldError]:
+    problems = structured_problems(item.type, item.body, item.answer, types.keys(), files_root)
+    return [FieldError(f"{prefix}{field}", code, message) for field, code, message in problems]
+
+
 def check_item(
-    conn: sqlite3.Connection, path_id: str, item: ItemIn, types: dict[str, ItemTypeInfo], prefix: str
+    conn: sqlite3.Connection,
+    path_id: str,
+    item: ItemIn,
+    types: dict[str, ItemTypeInfo],
+    prefix: str,
+    files_root: Path | None = None,
 ) -> list[FieldError]:
     errors: list[FieldError] = []
     item_type = types.get(item.type)
@@ -122,6 +135,8 @@ def check_item(
             schema_errors = _missing_options(item, prefix)
         if item.type == CODE_EXERCISE_TYPE and not schema_errors:
             schema_errors = _code_exercise_errors(item, prefix)
+        if not schema_errors:
+            schema_errors = _structured_errors(item, types, files_root, prefix)
         errors += schema_errors
     return errors + _citation_errors(conn, item, unit, prefix)
 
@@ -131,11 +146,11 @@ def enabled_types(conn: sqlite3.Connection, path_id: str, home: Path | None) -> 
 
 
 def validate_items(
-    conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home: Path | None = None
+    conn: sqlite3.Connection, path_id: str, items: list[ItemIn], home: Path | None = None, files_root: Path | None = None
 ) -> list[FieldError]:
     types = enabled_types(conn, path_id, home)
     return [
         error
         for index, item in enumerate(items)
-        for error in check_item(conn, path_id, item, types, f"items[{index}].")
+        for error in check_item(conn, path_id, item, types, f"items[{index}].", files_root)
     ]

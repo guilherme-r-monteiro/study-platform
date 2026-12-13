@@ -1,0 +1,72 @@
+{
+  "body": {
+    "prompt": "¿Lugar o persona?",
+    "categories": [
+      "lugar",
+      "persona"
+    ],
+    "time_limit_ms": 4000,
+    "stimuli": [
+      {
+        "stimulus_id": "m",
+        "text": "la Mancha"
+      },
+      {
+        "stimulus_id": "h",
+        "text": "un hidalgo"
+      },
+      {
+        "stimulus_id": "l",
+        "text": "un lugar"
+      },
+      {
+        "stimulus_id": "p",
+        "text": "Sancho"
+      },
+      {
+        "stimulus_id": "c",
+        "text": "Madrid"
+      }
+    ]
+  },
+  "answer": {
+    "labels": {
+      "m": "lugar",
+      "h": "persona",
+      "l": "lugar",
+      "p": "persona",
+      "c": "lugar"
+    }
+  },
+  "input": {
+    "responses": [
+      {
+        "stimulus_id": "m",
+        "category": "lugar",
+        "response_ms": 900
+      },
+      {
+        "stimulus_id": "h",
+        "category": "persona",
+        "response_ms": 1100
+      },
+      {
+        "stimulus_id": "l",
+        "category": "lugar",
+        "response_ms": 800
+      },
+      {
+        "stimulus_id": "p",
+        "category": "persona",
+        "response_ms": 1000
+      },
+      {
+        "stimulus_id": "c",
+        "category": "lugar",
+        "response_ms": 700
+      }
+    ]
+  },
+  "expected_score": 1.0,
+  "expected_feedback": "5 of 5 correct."
+}

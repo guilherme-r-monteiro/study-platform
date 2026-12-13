@@ -1,0 +1,256 @@
+[
+  {
+    "params": {},
+    "body": {
+      "prompt": "Ordene la frase",
+      "indent": true,
+      "lines": [
+        {
+          "line_id": "a",
+          "text": "de la Mancha"
+        },
+        {
+          "line_id": "b",
+          "text": "En un lugar"
+        },
+        {
+          "line_id": "x",
+          "text": "de la Castilla"
+        }
+      ]
+    },
+    "answer": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ],
+      "distractors": [
+        "x"
+      ]
+    },
+    "given": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ]
+    },
+    "score": 1.0,
+    "feedback_contains": "2 of 2 lines in place."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Ordene la frase",
+      "indent": true,
+      "lines": [
+        {
+          "line_id": "a",
+          "text": "de la Mancha"
+        },
+        {
+          "line_id": "b",
+          "text": "En un lugar"
+        },
+        {
+          "line_id": "x",
+          "text": "de la Castilla"
+        }
+      ]
+    },
+    "answer": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ],
+      "distractors": [
+        "x"
+      ]
+    },
+    "given": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        },
+        {
+          "line_id": "x",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 0.667,
+    "feedback_contains": "2 of 3 lines in place."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Ordene la frase",
+      "indent": false,
+      "lines": [
+        {
+          "line_id": "a",
+          "text": "de la Mancha"
+        },
+        {
+          "line_id": "b",
+          "text": "En un lugar"
+        },
+        {
+          "line_id": "x",
+          "text": "de la Castilla"
+        }
+      ]
+    },
+    "answer": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ],
+      "distractors": [
+        "x"
+      ]
+    },
+    "given": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 1.0,
+    "feedback_contains": "2 of 2 lines in place."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Ordene la frase",
+      "indent": true,
+      "lines": [
+        {
+          "line_id": "a",
+          "text": "de la Mancha"
+        },
+        {
+          "line_id": "b",
+          "text": "En un lugar"
+        },
+        {
+          "line_id": "x",
+          "text": "de la Castilla"
+        }
+      ]
+    },
+    "answer": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ],
+      "distractors": [
+        "x"
+      ]
+    },
+    "given": {
+      "order": [
+        {
+          "line_id": "a",
+          "indent": 1
+        },
+        {
+          "line_id": "b",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 lines in place."
+  },
+  {
+    "params": {},
+    "body": {
+      "prompt": "Ordene la frase",
+      "indent": true,
+      "lines": [
+        {
+          "line_id": "a",
+          "text": "de la Mancha"
+        },
+        {
+          "line_id": "b",
+          "text": "En un lugar"
+        },
+        {
+          "line_id": "x",
+          "text": "de la Castilla"
+        }
+      ]
+    },
+    "answer": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 1
+        }
+      ],
+      "distractors": [
+        "x"
+      ]
+    },
+    "given": {
+      "order": [
+        {
+          "line_id": "b",
+          "indent": 0
+        },
+        {
+          "line_id": "a",
+          "indent": 0
+        }
+      ]
+    },
+    "score": 0.5,
+    "feedback_contains": "1 of 2 lines in place."
+  }
+]

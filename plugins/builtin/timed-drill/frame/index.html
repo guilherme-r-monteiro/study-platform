@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timed drill</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p id="prompt" data-testid="prompt"></p>
+<section id="drill">
+<p id="stimulus" class="stimulus" data-testid="drill-stimulus" role="status"></p>
+<div class="time-track" aria-hidden="true"><div id="time-bar" class="time-bar"></div></div>
+<div id="categories" class="categories" role="group" aria-label="Categories"></div>
+</section>
+<section id="result" hidden>
+<p id="feedback" data-testid="feedback" role="status" aria-live="polite"></p>
+<a id="source-link" data-testid="source-link">Source</a>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

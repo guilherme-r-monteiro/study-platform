@@ -2,6 +2,7 @@ import { call } from "./api.js";
 import { attachRunBridge, mountFrame } from "./frame-host.js";
 import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
+import { activeContext } from "./state.js";
 
 const ITEM_CONTRACT = "item-type@1";
 const CODE_EXERCISE_TYPE = "code-exercise@1";
@@ -28,6 +29,7 @@ const LOAD_FAILED = "The item did not load.";
 const SESSION_DONE = "Session done";
 const SAVE_FAILED = "The answer was not saved. Try again.";
 const VIEW_SELECTOR = ":scope > .item-view";
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 let preloads = new Map();
 
@@ -60,9 +62,41 @@ function promptText(body) {
   return [body?.prompt, body?.front].find((text) => typeof text === "string" && text.trim() !== "") ?? "";
 }
 
+function readAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function hasImage(body) {
+  return typeof body?.image?.file === "string";
+}
+
+async function imageOf(image) {
+  const { subject_id: subjectId } = await activeContext();
+  const path = image.file.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`/media/${encodeURIComponent(subjectId)}/${path}`);
+  if (!response.ok) {
+    return image;
+  }
+  const blob = await response.blob();
+  return blob.size > MAX_IMAGE_BYTES ? { ...image, too_large: true } : { ...image, data_url: await readAsDataUrl(blob) };
+}
+
+async function withImage(init) {
+  try {
+    return { ...init, body: { ...init.body, image: await imageOf(init.body.image) } };
+  } catch {
+    return init;
+  }
+}
+
 function frameInit(sessionItem) {
   const theme = window.matchMedia(DARK_SCHEME).matches ? "dark" : "light";
-  return { body: sessionItem.body, locale: document.documentElement.lang || DEFAULT_LOCALE, theme };
+  return { body: sessionItem.body, item_id: sessionItem.item_id, locale: document.documentElement.lang || DEFAULT_LOCALE, theme };
 }
 
 async function codeFrameInit(sessionItem) {
@@ -85,11 +119,14 @@ function mountItemFrame(slot, sessionItem) {
   if (sessionItem.type === CODE_EXERCISE_TYPE) {
     return mountCodeFrame(slot, sessionItem);
   }
-  const mounting = mountFrame(slot, { src: sessionItem.view_url, contract: ITEM_CONTRACT, init: frameInit(sessionItem), title: FRAME_TITLE });
-  const frame = slot.querySelector("iframe");
-  tagged(frame, "item-frame");
+  const mount = (init) => {
+    const mounting = mountFrame(slot, { src: sessionItem.view_url, contract: ITEM_CONTRACT, init, title: FRAME_TITLE });
+    tagged(slot.querySelector("iframe"), "item-frame");
+    return mounting;
+  };
+  const mounting = hasImage(sessionItem.body) ? withImage(frameInit(sessionItem)).then(mount) : mount(frameInit(sessionItem));
   return mounting.then((handle) => {
-    frame.dataset.ready = "true";
+    slot.querySelector("iframe").dataset.ready = "true";
     return handle;
   });
 }

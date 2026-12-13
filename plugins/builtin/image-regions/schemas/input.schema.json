@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Input of an image regions item",
+  "type": "object",
+  "required": ["marks"],
+  "properties": {
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "x", "y"],
+        "properties": {
+          "label": {"type": "string", "minLength": 1},
+          "x": {"type": "number", "minimum": 0, "maximum": 1},
+          "y": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

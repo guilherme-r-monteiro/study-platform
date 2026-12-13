@@ -42,6 +42,10 @@ def test_new_path_lists_core_types(client: TestClient) -> None:
         ("numeric@1", "numeric", False),
         ("symbolic@1", "symbolic", False),
         ("tool-task@1", "checks", False),
+        ("steps@1", "steps-item", False),
+        ("parsons@1", "parsons", False),
+        ("image-regions@1", "image-regions", False),
+        ("timed-drill@1", "drill", False),
     ]
 
 

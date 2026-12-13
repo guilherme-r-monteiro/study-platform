@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsons problem</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p id="prompt" data-testid="prompt"></p>
+<section class="panel">
+<h2 id="lines-title">Lines</h2>
+<ul id="lines" class="lines" data-testid="parsons-lines" aria-labelledby="lines-title"></ul>
+</section>
+<section class="panel">
+<h2 id="solution-title">Solution</h2>
+<ul id="solution" class="lines" data-testid="parsons-solution" aria-labelledby="solution-title"></ul>
+</section>
+<button id="submit" data-testid="submit" type="button">Check</button>
+<section id="result" hidden>
+<p id="feedback" data-testid="feedback" role="status" aria-live="polite"></p>
+<a id="source-link" data-testid="source-link">Source</a>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
