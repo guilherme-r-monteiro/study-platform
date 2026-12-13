@@ -29,6 +29,10 @@ const RATING_QUESTION = "How well did you recall it?";
 const LOAD_FAILED = "The item did not load.";
 const SESSION_DONE = "Session done";
 const SAVE_FAILED = "The answer was not saved. Try again.";
+const CONFIDENCE_NEEDED = "Choose Sure or Not sure first.";
+const PRETEST_CONTEXT = "pretest";
+const PRETEST_NOTE = "Pretest answers do not change your schedule.";
+const SUBMIT_LABEL = "Submit";
 const VIEW_SELECTOR = ":scope > .item-view";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -220,6 +224,9 @@ function feedbackPanel(sessionItem, result) {
   if (result.requeued) {
     parts.push(tagged(element("p", "requeue-note", REQUEUE_NOTE), "requeued"));
   }
+  if (sessionItem.context === PRETEST_CONTEXT) {
+    parts.push(tagged(element("p", "muted small", PRETEST_NOTE), "pretest-note"));
+  }
   parts.push(element("div", "row", sourceLink(sessionItem.item_id)));
   const panel = tagged(element("section", `feedback ${passed ? "feedback-ok" : "feedback-bad"}`, ...parts), "feedback");
   panel.setAttribute("role", "status");
@@ -243,6 +250,11 @@ function createRun(view, sessionItem, options) {
     if (submitted) {
       return;
     }
+    const confidence = options.confidence?.value() ?? undefined;
+    if (options.confidence && !confidence) {
+      controls.append(errorNote(CONFIDENCE_NEEDED));
+      return;
+    }
     submitted = true;
     const seconds = Math.max(0, (Date.now() - startedAt.getTime()) / MS_PER_SECOND);
     const body = {
@@ -251,6 +263,7 @@ function createRun(view, sessionItem, options) {
       item_id: sessionItem.item_id,
       context: sessionItem.context,
       content,
+      confidence,
       started_at: startedAt.toISOString(),
       seconds,
     };
@@ -269,6 +282,9 @@ function createRun(view, sessionItem, options) {
       node.setAttribute("aria-pressed", String(node.dataset.rating === String(result.grade.rating)));
     });
     controls.querySelectorAll(".notice").forEach((node) => node.remove());
+    controls.querySelectorAll("[data-testid^=confidence-], [data-testid=item-submit]").forEach((node) => {
+      node.disabled = true;
+    });
     handle?.showFeedback({
       score: result.grade.score,
       feedback: result.grade.feedback,
@@ -310,9 +326,27 @@ function createRun(view, sessionItem, options) {
     }
   };
 
+  const gatedSubmit = () => {
+    let pending = null;
+    const send = button(SUBMIT_LABEL, "btn btn-primary btn-lg btn-block", "item-submit", () => submit(pending));
+    const refresh = () => {
+      send.disabled = pending === null || options.confidence.value() === null;
+    };
+    options.confidence.onChange(refresh);
+    refresh();
+    controls.append(send);
+    return (content) => {
+      pending = content;
+      refresh();
+    };
+  };
+
   return {
     start(frameHandle) {
       handle = frameHandle;
+      if (options.confidence) {
+        controls.append(options.confidence.element);
+      }
       if (sessionItem.self_rated) {
         const trigger = button(SHOW_ANSWER, "btn btn-primary btn-lg btn-block", "show-answer", () => showAnswer(trigger));
         controls.append(trigger);
@@ -325,7 +359,7 @@ function createRun(view, sessionItem, options) {
           submitInput: submit,
         });
       } else {
-        handle.onSubmit((content) => submit(content));
+        handle.onSubmit(options.confidence ? gatedSubmit() : (content) => submit(content));
       }
     },
     fail() {
@@ -334,13 +368,13 @@ function createRun(view, sessionItem, options) {
   };
 }
 
-export async function showItem(container, sessionItem, { subjectId, sessionId, onDone, progress, upcoming } = {}) {
+export async function showItem(container, sessionItem, { subjectId, sessionId, onDone, progress, upcoming, confidence } = {}) {
   const entry = takePrepared(container, sessionItem) ?? prepare(container, sessionItem);
   entry.view.hidden = false;
   clearShown(container, entry.view);
   dropStalePreloads(container, upcoming);
   entry.view.prepend(...header(sessionItem, progress));
-  const run = createRun(entry.view, sessionItem, { subjectId, sessionId, onDone });
+  const run = createRun(entry.view, sessionItem, { subjectId, sessionId, onDone, confidence });
   try {
     run.start(await entry.ready);
   } catch {
