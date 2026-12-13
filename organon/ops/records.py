@@ -38,11 +38,11 @@ def get_subject_record(body: SubjectRecordInput, context: OpContext) -> SubjectR
 def get_learner_record(body: LearnerRecordInput, context: OpContext) -> LearnerRecord:
     with path_database(context.settings.home, body.subject_id) as conn:
         require_path(conn, body.path_id)
-        return learner_record(conn, body.path_id, clock.now(), body.limit, body.cursor)
+        return learner_record(conn, body.subject_id, body.path_id, clock.now(), body.limit, body.cursor)
 
 
 @operation("get_records_since", who={"agent"}, writes=False)
 def get_records_since(body: RecordsSinceInput, context: OpContext) -> RecordsSince:
     with path_database(context.settings.home, body.subject_id) as conn:
         require_path(conn, body.path_id)
-        return records_since(conn, body.path_id, body.since, body.limit, body.cursor)
+        return records_since(conn, body.subject_id, body.path_id, body.since, body.limit, body.cursor)

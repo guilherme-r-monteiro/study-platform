@@ -55,9 +55,9 @@ def _item_changes(conn: sqlite3.Connection, path_id: str, since: datetime) -> li
 
 
 def records_since(
-    conn: sqlite3.Connection, path_id: str, since: datetime, limit: int, cursor: str | None
+    conn: sqlite3.Connection, subject_id: str, path_id: str, since: datetime, limit: int, cursor: str | None
 ) -> RecordsSince:
-    page = input_page(conn, path_id, since, limit, cursor)
+    page = input_page(conn, subject_id, path_id, since, limit, cursor)
     first_page = cursor is None
     return RecordsSince(
         inputs=page.inputs,

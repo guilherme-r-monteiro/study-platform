@@ -8,7 +8,9 @@ from organon.api.error_shape import field_path
 from organon.engine.grade import recipes
 from organon.engine.grade.model import GradeInputError, GradeResult, Recipe
 from organon.engine.rating_policy import MAX_SELF_RATING, MIN_SELF_RATING, GradedRating, rating_from_grade
+from organon.engine.input_files import file_ids_of
 from organon.errors import ErrorCode, Invalid
+from organon.items.rubric import RUBRIC_RECIPE, parse_rubric, recipe_answer, recipe_given
 from organon.plugins.catalog import ItemTypeInfo
 from organon.plugins.host import PluginHost
 
@@ -30,6 +32,7 @@ class Grader(StrEnum):
 class GradableItem:
     body: dict[str, JsonValue]
     answer: dict[str, JsonValue]
+    rubric: dict[str, JsonValue] | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,10 @@ def grade_input(
 ) -> GradedInput:
     check_content(type_info, content)
     thresholds = type_info.thresholds
+    if type_info.grade.get("recipe") == RUBRIC_RECIPE:
+        require_a_file(content)
+        result = rubric_result(item.rubric, content.get("levels"), CONTENT_ROOT + ".levels")
+        return GradedInput(Grader.SELF, result, rating_from_grade(result.score, None, **thresholds.model_dump()))
     if type_info.self_rated:
         rating = _self_rating(content)
         result = recipes.grade(Recipe.self, EMPTY_PARAMS, item.body, item.answer, content)
@@ -59,6 +66,19 @@ def grade_input(
     else:
         grader, result = Grader.PLUGIN, _worker_grade(host, type_info, item, content)
     return GradedInput(grader, result, rating_from_grade(result.score, None, **thresholds.model_dump()))
+
+
+def require_a_file(content: dict[str, JsonValue]) -> None:
+    if not file_ids_of(content):
+        raise Invalid(ErrorCode.SCHEMA_VIOLATION, "add at least one file", f"{CONTENT_ROOT}.files")
+
+
+def rubric_result(rubric: dict[str, JsonValue] | None, levels: JsonValue, root: str) -> GradeResult:
+    if rubric is None or not isinstance(levels, dict):
+        raise Invalid(ErrorCode.SCHEMA_VIOLATION, "a rubric item needs a rubric and levels", root)
+    parsed = parse_rubric(rubric)
+    given = recipe_given(parsed, levels, root)
+    return recipes.grade(Recipe.rubric, EMPTY_PARAMS, {}, recipe_answer(parsed), given)
 
 
 def _self_rating(content: dict[str, JsonValue]) -> int:

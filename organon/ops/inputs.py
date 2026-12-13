@@ -67,7 +67,7 @@ def submit_written(body: SubmitWrittenInput, context: OpContext) -> SubmitWritte
 @operation("get_input_history", who={"agent", "web"}, writes=False)
 def get_input_history(body: InputHistoryInput, context: OpContext) -> InputHistoryOut:
     with path_database(context.settings.home, body.subject_id) as conn:
-        return InputHistoryOut(inputs=input_history(conn, body.item_id, body.unit_id))
+        return InputHistoryOut(inputs=input_history(conn, body.subject_id, body.item_id, body.unit_id))
 
 
 @operation("get_weak_points", who={"agent", "web"}, writes=False)

@@ -349,6 +349,12 @@
         "self_rated": {
           "type": "boolean"
         },
+        "accepts_files": {
+          "type": "boolean"
+        },
+        "host_submit": {
+          "type": "boolean"
+        },
         "view": {
           "enum": [
             "frame",

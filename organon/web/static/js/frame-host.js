@@ -23,6 +23,7 @@ const MESSAGE_FIELDS = {
   submit: ["value"],
   activity: [],
   show_feedback: ["score", "feedback"],
+  files_ready: ["files"],
   error: ["code", "message"],
   run: ["files", "entry", "tests", "limits"],
   result: ["tests", "stdout", "stderr", "timed_out", "memory_exceeded"],
@@ -194,6 +195,9 @@ export async function mountFrame(container, { src, contract, init = {}, title = 
     },
     showFeedback(feedback) {
       send("show_feedback", feedback);
+    },
+    sendFilesReady(files) {
+      send("files_ready", { files });
     },
     run(message) {
       const reply = waitFor("result", runTimeout(message));

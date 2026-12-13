@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, JsonValue
 
+from organon.engine.input_files import FileRef, files_of_input
 from organon.errors import ErrorCode, Invalid
 
 
@@ -29,7 +30,7 @@ class HistoryEntry(BaseModel):
     kind: str
     context: str
     content: dict[str, JsonValue]
-    files: list[JsonValue]
+    files: list[FileRef]
     at: str
     seconds: float
     confidence: str | None
@@ -56,7 +57,7 @@ def _grades(conn: sqlite3.Connection, input_id: str) -> list[HistoryGrade]:
     ]
 
 
-def history_entry(conn: sqlite3.Connection, row: sqlite3.Row) -> HistoryEntry:
+def history_entry(conn: sqlite3.Connection, subject_id: str, row: sqlite3.Row) -> HistoryEntry:
     return HistoryEntry(
         input_id=row["id"],
         item_id=row["item_id"],
@@ -64,7 +65,7 @@ def history_entry(conn: sqlite3.Connection, row: sqlite3.Row) -> HistoryEntry:
         kind=row["kind"],
         context=row["context"],
         content=json.loads(row["content_json"]),
-        files=[],
+        files=files_of_input(conn, subject_id, row["id"]),
         at=row["started_at"],
         seconds=row["seconds"],
         confidence=row["confidence"],
@@ -73,7 +74,9 @@ def history_entry(conn: sqlite3.Connection, row: sqlite3.Row) -> HistoryEntry:
     )
 
 
-def input_history(conn: sqlite3.Connection, item_id: str | None, unit_id: str | None) -> list[HistoryEntry]:
+def input_history(
+    conn: sqlite3.Connection, subject_id: str, item_id: str | None, unit_id: str | None
+) -> list[HistoryEntry]:
     if item_id is None and unit_id is None:
         raise Invalid(ErrorCode.SCHEMA_VIOLATION, "give item_id or unit_id", "item_id")
     rows = conn.execute(
@@ -82,4 +85,4 @@ def input_history(conn: sqlite3.Connection, item_id: str | None, unit_id: str | 
         {"item": item_id, "unit": unit_id},
     ).fetchall()
     ordered = sorted(rows, key=lambda row: (datetime.fromisoformat(row["started_at"]), row["id"]))
-    return [history_entry(conn, row) for row in ordered]
+    return [history_entry(conn, subject_id, row) for row in ordered]

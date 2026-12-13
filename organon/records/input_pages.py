@@ -34,13 +34,13 @@ def _after(rows: list[sqlite3.Row], since: datetime | None, cursor: str | None) 
 
 
 def input_page(
-    conn: sqlite3.Connection, path_id: str, since: datetime | None, limit: int, cursor: str | None
+    conn: sqlite3.Connection, subject_id: str, path_id: str, since: datetime | None, limit: int, cursor: str | None
 ) -> InputPage:
     rows = sorted(conn.execute(PATH_INPUTS_SQL, {"path": path_id}).fetchall(), key=_order_key)
     remaining = _after(rows, since, cursor)
     page = remaining[:limit]
     last = page[-1] if len(remaining) > limit else None
     return InputPage(
-        inputs=[history_entry(conn, row) for row in page],
+        inputs=[history_entry(conn, subject_id, row) for row in page],
         next_cursor=page_cursor.encode(last["started_at"], last["id"]) if last else None,
     )

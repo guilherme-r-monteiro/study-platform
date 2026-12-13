@@ -147,9 +147,9 @@ def _open_flags(conn: sqlite3.Connection, path_id: str) -> list[OpenFlag]:
 
 
 def learner_record(
-    conn: sqlite3.Connection, path_id: str, now: datetime, limit: int, cursor: str | None
+    conn: sqlite3.Connection, subject_id: str, path_id: str, now: datetime, limit: int, cursor: str | None
 ) -> LearnerRecord:
-    page = input_page(conn, path_id, None, limit, cursor)
+    page = input_page(conn, subject_id, path_id, None, limit, cursor)
     return LearnerRecord(
         path=_path(conn, path_id),
         inputs=page.inputs,

@@ -1,5 +1,7 @@
 import { call } from "../api.js";
 import { element, formatAt, tagged } from "../lib/dom.js";
+import { fileMediaNode } from "../lib/file-media.js";
+import { renderMarkdown } from "../render.js";
 import { renderEmptySection } from "../router.js";
 import { activeContext } from "../state.js";
 
@@ -30,6 +32,37 @@ function gradeText(grade) {
   return `${grade.grader}: ${Math.round(grade.score * PERCENT)}%`;
 }
 
+function percentText(grade) {
+  return `${Math.round(grade.score * PERCENT)}%`;
+}
+
+function criteriaList(grade) {
+  const rows = Array.isArray(grade.criteria) ? grade.criteria : [];
+  return element("ul", "list", ...rows.map((row) => element("li", "", `${row.criterion}: ${row.level}`)));
+}
+
+function gradeBlock(grade, testid, title) {
+  const head = element("p", "feedback-title", `${title}: `, element("span", "num", percentText(grade)));
+  const parts = [head, criteriaList(grade)];
+  if (grade.comment) {
+    const comment = element("div", "history-comment");
+    renderMarkdown(comment, grade.comment);
+    parts.push(comment);
+  }
+  return tagged(element("section", "card card-body stack-sm grade-block", ...parts), testid);
+}
+
+function gradeBlocks(entry) {
+  const self = entry.grades.find((grade) => grade.grader === "self" && Array.isArray(grade.criteria));
+  const agent = entry.grades.find((grade) => grade.grader === "agent");
+  const blocks = [self ? gradeBlock(self, "grade-self", "Self-grade") : null, agent ? gradeBlock(agent, "grade-agent", "Agent grade") : null];
+  return blocks.some(Boolean) ? [element("div", "grade-columns", ...blocks.filter(Boolean))] : [];
+}
+
+function mediaBlock(entry) {
+  return entry.files.length > 0 ? [tagged(element("div", "stack-sm history-media", ...entry.files.map(fileMediaNode)), "input-media")] : [];
+}
+
 function sourceLink(entry) {
   const link = element("a", "small", "Source");
   const { item_id: itemId, unit_id: unitId } = entry.source_link;
@@ -54,12 +87,17 @@ function entryRow(entry, onToggle) {
   box.type = "checkbox";
   box.addEventListener("change", () => onToggle(entry, box));
   const compare = tagged(element("label", "check", box, element("span", "", "Compare")), "history-compare");
-  return tagged(element("article", "card card-body stack-sm history-entry", ...summary(entry), compare), "history-entry");
+  const parts = [...summary(entry), ...mediaBlock(entry), ...gradeBlocks(entry), compare];
+  return tagged(element("article", "card card-body stack-sm history-entry", ...parts), "history-entry");
+}
+
+function pane(entry) {
+  const inner = tagged(element("div", "stack-sm", ...summary(entry), ...mediaBlock(entry)), "history-compare");
+  return tagged(element("div", "card card-body stack-sm", inner), "history-pane");
 }
 
 function comparison(entries) {
-  const panes = entries.map((entry) => tagged(element("div", "card card-body stack-sm", ...summary(entry)), "history-pane"));
-  return tagged(element("div", "compare", ...panes), "history-side-by-side");
+  return tagged(element("div", "compare", ...entries.map(pane)), "history-side-by-side");
 }
 
 function entryList(inputs) {
