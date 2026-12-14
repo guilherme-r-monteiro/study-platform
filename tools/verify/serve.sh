@@ -38,7 +38,7 @@ start_server() {
     echo "serve.sh: a server is already running (pid $(cat "$pid_file"))" >&2
     exit 1
   fi
-  setsid bash -c "exec $SERVE_CMD" > "$log_file" 2>&1 < /dev/null &
+  setsid bash -c "exec $SERVE_CMD" >> "$log_file" 2>&1 < /dev/null &
   pid=$!
   echo "$pid" > "$pid_file"
   for _ in $(seq "$HEALTH_WAIT_SECONDS"); do

@@ -277,7 +277,7 @@ After the last VAL: `serve.sh stop`.
 Scenario: VAL_DEV_S07D_9 The item route opens one item as a test, grades it and shows the feedback
   # covers: SYS_STUDY_ExercisesAndTests, SYS_STUDY_AnswerFeedback, SYS_STUDY_PhoneLayout
   Given the subject of VAL_DEV_S07D_1 with the choice item item3 of SEED_ITEMS
-  When the learner opens #/item/<item3>?context=test and picks the correct option on each profile
+  When the learner opens #/item/<item3>?context=test, picks the correct option, chooses Sure and submits on each profile
   Then the feedback shows the correct answer and the source link
   And the stored input of the item has the context test
 ```
@@ -285,7 +285,7 @@ Scenario: VAL_DEV_S07D_9 The item route opens one item as a test, grades it and 
 ```bash
 S=$(V s subject); I3=$(V s item3)
 api set_active_path "{\"subject_id\": \"$S\", \"path_id\": \"$(V s path)\"}" > /dev/null
-run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:no-external --do check:console-clean --do check:axe --do shot:item-route"
+run_val.sh VAL_DEV_S07D_9.1 -- "browse.py --val VAL_DEV_S07D_9 --do \"goto:/#/item/$I3?context=test\" --do 'frame:[data-testid=item-frame]' --do 'tap:role=radio[name=\"No hace mucho tiempo\"]' --do 'tap:role=button[name=\"Check\"]' --do frame:main --do 'tap:[data-testid=confidence-sure]' --do 'tap:[data-testid=item-submit]' --do 'expect-visible:[data-testid=feedback]' --do 'expect-text:[data-testid=correct-answer]=No hace mucho tiempo' --do 'expect-visible:[data-testid=source-link]' --do check:fits-width --do check:touch-targets --do check:no-external --do check:console-clean --do check:axe --do shot:item-route"
 run_val.sh VAL_DEV_S07D_9.2 -- "test \"\$(sql $S \"select count(*) from input where item_id = '$I3' and context = 'test'\")\" = '[[4]]'"
 ```
 
