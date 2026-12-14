@@ -35,8 +35,8 @@ def _stub_recall(page: Page, pending_polls: int) -> None:
         response = route.fetch()
         body: dict[str, Any] = response.json()
         seen.append(1)
-        if len(seen) > pending_polls:
-            body = body | {"transcript_state": "done", "transcript": TRANSCRIPT}
+        done = len(seen) > pending_polls
+        body = body | ({"transcript_state": "done", "transcript": TRANSCRIPT} if done else {"transcript_state": "running", "transcript": None})
         route.fulfill(response=response, json=body)
 
     page.route("**/api/v1/get_recall", handle)

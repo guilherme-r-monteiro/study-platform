@@ -257,7 +257,7 @@ Scenario: VAL_DEV_S12A_5 The agent guide names only operations that exist
 
 ```bash
 run_val.sh VAL_DEV_S12A_5.1 -- "for h in '## Find the server' '## Collect a corpus' '## Design a path' '## Write material' '## Continue later' '## Add a tool' '## Rules' '## Operations used'; do grep -qx \"\$h\" AGENT_GUIDE.md || { echo \"missing \$h\"; exit 1; }; done"
-run_val.sh VAL_DEV_S12A_5.2 -- "curl -sf http://127.0.0.1:$ORGANON_PORT/api/v1/openapi.json > $EVIDENCE/openapi.json && sed -n '/^## Operations used\$/,/^## /p' AGENT_GUIDE.md | grep -oE '^- \`[a-z_]+\`\$' | tr -d '\`- ' | sort -u > $EVIDENCE/guide_ops.txt && test \$(wc -l < $EVIDENCE/guide_ops.txt) -ge 25 && while read op; do jq -e --arg p \"/api/v1/\$op\" '.paths[\$p].post != null' $EVIDENCE/openapi.json > /dev/null || { echo \"no route for \$op\"; exit 1; }; done < $EVIDENCE/guide_ops.txt"
+run_val.sh VAL_DEV_S12A_5.2 -- "curl -sf http://127.0.0.1:$ORGANON_PORT/api/v1/openapi.json > $EVIDENCE/openapi.json && sed -n '/^## Operations used\$/,/^## /p' AGENT_GUIDE.md | grep -oE '^- \`[a-z_]+\`\$' | tr -d '\` -' | sort -u > $EVIDENCE/guide_ops.txt && test \$(wc -l < $EVIDENCE/guide_ops.txt) -ge 25 && while read op; do jq -e --arg p \"/api/v1/\$op\" '.paths[\$p].post != null' $EVIDENCE/openapi.json > /dev/null || { echo \"no route for \$op\"; exit 1; }; done < $EVIDENCE/guide_ops.txt"
 run_val.sh VAL_DEV_S12A_5.3 -- "python -m pytest -q tests/contract/test_agent_guide.py"
 ```
 

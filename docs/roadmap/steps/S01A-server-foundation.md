@@ -163,11 +163,11 @@ Scenario: VAL_DEV_S01A_3 The OpenAPI description lists each operation with schem
 ```bash
 run_val.sh VAL_DEV_S01A_3.1 -- "curl -sf http://127.0.0.1:$ORGANON_PORT/api/v1/openapi.json > $EVIDENCE/openapi.json && jq -e '.openapi | startswith(\"3.1\")' $EVIDENCE/openapi.json"
 run_val.sh VAL_DEV_S01A_3.2 -- "jq -e '[.paths[\"/api/v1/create_subject\", \"/api/v1/list_subjects\", \"/api/v1/get_job\"].post.operationId] == [\"create_subject\",\"list_subjects\",\"get_job\"]' $EVIDENCE/openapi.json"
-run_val.sh VAL_DEV_S01A_3.3 -- "jq -e '[.paths | to_entries[] | select(.key | startswith(\"/api/v1/\") and (. != \"/api/v1/health\") and (. != \"/api/v1/openapi.json\")) | .value.post | (.requestBody.content[\"application/json\"].schema != null) and (.responses[\"200\"].content[\"application/json\"].schema != null)] | all' $EVIDENCE/openapi.json"
+run_val.sh VAL_DEV_S01A_3.3 -- "jq -e '[.paths | to_entries[] | select(.key | startswith(\"/api/v1/\") and (. != \"/api/v1/health\") and (. != \"/api/v1/openapi.json\") and (. != \"/api/v1/upload_recall_audio\") and (. != \"/api/v1/upload_input_file\")) | .value.post | (.requestBody.content[\"application/json\"].schema != null) and (.responses[\"200\"].content[\"application/json\"].schema != null)] | all' $EVIDENCE/openapi.json"
 run_val.sh VAL_DEV_S01A_3.4 -- "jq -e '[.paths | keys[] | select(startswith(\"/api/v1/_test\"))] | length == 0' $EVIDENCE/openapi.json"
 ```
 
-Pass condition: each command exits 0. In the regression set of later steps, command 2 stays the same and command 3 checks every operation that exists then. Command 4 passes because the OpenAPI description never lists the test operations, also in test mode.
+Pass condition: each command exits 0. In the regression set of later steps, command 2 stays the same and command 3 checks every operation that exists then, except the two multipart upload operations `upload_recall_audio` (S09C) and `upload_input_file` (S13C). Command 4 passes because the OpenAPI description never lists the test operations, also in test mode.
 
 ```gherkin
 Scenario: VAL_DEV_S01A_4 A bad request gets each field error

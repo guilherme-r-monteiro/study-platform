@@ -108,20 +108,20 @@
   pointer-events: none;
 }
 
-.media-region.is-zoomed .media-stage {
+.media-image-region.is-zoomed .media-stage {
   overflow: hidden;
   width: 100%;
   aspect-ratio: var(--zoom-ratio, 1);
 }
 
-.media-region.is-zoomed .media-stage img {
+.media-image-region.is-zoomed .media-stage img {
   width: var(--zoom-scale);
   max-width: none;
   transform: translate(var(--zoom-x), var(--zoom-y));
   transform-origin: 0 0;
 }
 
-.media-region.is-zoomed .media-outline {
+.media-image-region.is-zoomed .media-outline {
   display: none;
 }
 

@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BUILDER = REPO_ROOT / "tools" / "fixtures" / "build_legacy_db.py"
 EXPECTED_COUNTS = REPO_ROOT / "tests" / "fixtures" / "legacy" / "expected-counts.json"
 VIEWS_WITH_ID = [name for name in VIEW_TABLES if name not in ("item_schedule", "pa_plan_day")]
-FOUNDATION_TABLES = {"organon_migration", "migration_audit", "job", "param"}
+FOUNDATION_TABLES = {"organon_migration", "migration_audit", "job", "param", "recall", "unit_schedule"}
 
 
 def build_fixture(path: Path) -> Path:

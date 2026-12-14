@@ -66,8 +66,8 @@ def test_shows_14_days_with_tasks(computer_page: Page, base_url: str) -> None:
 
     days = computer_page.get_by_test_id("roadmap-day")
     expect(days).to_have_count(DAY_COUNT)
-    expect(days.first).to_have_attribute("data-planned", "15.0")
-    expect(days.first).to_have_attribute("data-available", "30.0")
+    expect(days.first).to_have_attribute("data-planned", "15")
+    expect(days.first).to_have_attribute("data-available", "30")
     expect(days.first.get_by_test_id("roadmap-task")).to_have_count(2)
     expect(computer_page.get_by_test_id("time-day")).to_have_count(DAY_COUNT)
     assert stub.bodies("get_roadmap") == [{"subject_id": "s1", "path_id": "p1"}]

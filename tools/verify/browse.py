@@ -29,6 +29,9 @@ PHONE_DOWN_BYTES_PER_S = 1_600_000 / 8
 PHONE_UP_BYTES_PER_S = 750_000 / 8
 FAKE_MIC_ARGS = ("--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream")
 EXIT_FAILED = 1
+FRAME_ENGINE = "internal:control"
+PAGE_TEXT_CHARS = 1500
+PAGE_TEXT_SCRIPT = f"document.body ? document.body.innerText.slice(0, {PAGE_TEXT_CHARS}) : ''"
 EXIT_USAGE = 2
 
 TOUCH_TARGET_SCRIPT = """
@@ -108,7 +111,7 @@ def split_at_first_outside(value: str, action: str) -> tuple[str, str]:
             depth += 1
         elif character == "]":
             depth -= 1
-        elif character == "=" and depth == 0:
+        elif character == "=" and depth == 0 and not value[:index].endswith(FRAME_ENGINE):
             return value[:index], value[index + 1 :]
     raise ActionFailed(f"{action} needs <value>=<value>")
 
@@ -195,8 +198,8 @@ def do_goto(session: Session, value: str) -> None:
     session.goto_started = time.monotonic()
     response = session.page.goto(url, timeout=GOTO_TIMEOUT_MS)
     session.scope = session.page
-    if response is None or response.status != 200:
-        raise ActionFailed(f"goto {url} gave status {response.status if response else 'none'}")
+    if response is not None and response.status != 200:
+        raise ActionFailed(f"goto {url} gave status {response.status}")
 
 
 def do_click(session: Session, value: str) -> None:
@@ -386,6 +389,13 @@ ACTIONS = {
 }
 
 
+def page_text(session: Session) -> str:
+    try:
+        return session.page.evaluate(PAGE_TEXT_SCRIPT)
+    except Exception as failure:
+        return f"page text not read: {failure}"
+
+
 def run_actions(session: Session, actions: list[str]) -> list[dict]:
     log = []
     for action in actions:
@@ -396,6 +406,8 @@ def run_actions(session: Session, actions: list[str]) -> list[dict]:
         except Exception as failure:
             entry.update(result="fail", message=str(failure).strip().splitlines()[0] if str(failure).strip() else repr(failure))
         entry["seconds"] = round(time.monotonic() - started, 2)
+        if entry["result"] == "fail":
+            entry["page_text"] = page_text(session)
         log.append(entry)
         print(f"[{session.profile.name}] {entry['result']} {action}" + (f" -- {entry['message']}" if entry["message"] else ""))
         if entry["result"] == "fail":

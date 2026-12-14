@@ -14,6 +14,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from organon.api.app import create_app
+from organon.corpus.intake import add_source
+from organon.corpus.models import AddSourceIn
+from organon.errors import ErrorCode, OrganonError
+from organon.jobs.runner import JobRunner
 from organon.settings import Settings
 from organon.store.db import open_subject
 
@@ -309,3 +313,17 @@ def test_source_table_enforces_the_type_check(test_settings: Settings, client: T
             )
     finally:
         conn.close()
+
+
+def test_a_source_whose_job_cannot_be_queued_is_not_kept(test_settings: Settings, client: TestClient, subject_id: str) -> None:
+    body = AddSourceIn(subject_id=subject_id, file_path=str(PDF), type="pdf", language="es", title="Quijote")
+    with pytest.raises(OrganonError) as raised:
+        add_source(body, test_settings, JobRunner(test_settings))
+    assert raised.value.code == ErrorCode.UNKNOWN_JOB_KIND
+    conn = open_subject(test_settings.home, subject_id)
+    try:
+        assert conn.execute("SELECT count(*) FROM source").fetchone()[0] == 0
+    finally:
+        conn.close()
+    retry = _add(client, subject_id, file_path=str(PDF)).json()
+    assert retry["duplicate"] is False

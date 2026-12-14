@@ -4,9 +4,6 @@ import { answerText } from "./lib/answer-text.js";
 import { renderMarkdown } from "./render.js";
 import { activeContext } from "./state.js";
 import { renderMedia } from "./render-media.js";
-import { renderErrorTimeline } from "./inputs/audio-errors.js";
-import { mountFileControls } from "./inputs/file-input.js";
-import { fileMediaNode, referenceMediaNode } from "./lib/file-media.js";
 
 const ITEM_CONTRACT = "item-type@1";
 const CODE_EXERCISE_TYPE = "code-exercise@1";
@@ -254,29 +251,36 @@ function gradeSelfBlock(result) {
   return tagged(element("section", "card card-body stack-sm grade-block", title, element("ul", "list", ...lines.map((line) => element("li", "", line)))), "grade-self");
 }
 
-function referenceBlock(reference) {
+const FILE_MODULE_PATHS = ["./inputs/file-input.js", "./lib/file-media.js", "./inputs/audio-errors.js"];
+
+async function loadFileModules() {
+  const modules = await Promise.all(FILE_MODULE_PATHS.map((path) => import(path)));
+  return Object.assign({}, ...modules);
+}
+
+function referenceBlock(reference, fileModules) {
   const parts = [element("h3", "label", "Reference")];
   if (reference?.markdown) {
     parts.push(rendered("reference-text", "reference-text", reference.markdown));
   }
   if (reference?.media) {
-    parts.push(referenceMediaNode(reference.media));
+    parts.push(fileModules.referenceMediaNode(reference.media));
   }
   return tagged(element("section", "card card-body stack-sm", ...parts), "reference");
 }
 
-function uploadedBlock(files) {
-  return tagged(element("section", "card card-body stack-sm", element("h3", "label", "Your work"), ...files.map(fileMediaNode)), "input-media");
+function uploadedBlock(files, fileModules) {
+  return tagged(element("section", "card card-body stack-sm", element("h3", "label", "Your work"), ...files.map(fileModules.fileMediaNode)), "input-media");
 }
 
-function fileFeedback(sessionItem, result, files) {
-  const compare = element("div", "compare", referenceBlock(sessionItem.body?.reference), uploadedBlock(files));
+function fileFeedback(sessionItem, result, files, fileModules) {
+  const compare = element("div", "compare", referenceBlock(sessionItem.body?.reference, fileModules), uploadedBlock(files, fileModules));
   return element("div", "stack-sm", gradeSelfBlock(result), compare);
 }
 
-function audioFeedback(result, files) {
+function audioFeedback(result, files, fileModules) {
   const holder = element("div", "stack-sm");
-  renderErrorTimeline(holder, { audioUrl: files[0].url, duration_s: null, errors: result.grade.audio.errors });
+  fileModules.renderErrorTimeline(holder, { audioUrl: files[0].url, duration_s: null, errors: result.grade.audio.errors });
   return holder;
 }
 
@@ -293,6 +297,7 @@ function createRun(view, sessionItem, options) {
   let handle = null;
   let submitted = false;
   let fileControls = null;
+  let fileModules = null;
 
   const submit = async (content) => {
     if (submitted) {
@@ -354,7 +359,7 @@ function createRun(view, sessionItem, options) {
     controls.append(feedbackPanel(sessionItem, result));
     if (fileControls) {
       fileControls.lock();
-      controls.append(result.grade.audio ? audioFeedback(result, fileControls.files()) : fileFeedback(sessionItem, result, fileControls.files()));
+      controls.append(result.grade.audio ? audioFeedback(result, fileControls.files(), fileModules) : fileFeedback(sessionItem, result, fileControls.files(), fileModules));
     }
     if (options.onDone) {
       controls.append(button(NEXT_LABEL, "btn btn-primary btn-lg btn-block", "next", () => options.onDone(result)));
@@ -405,12 +410,13 @@ function createRun(view, sessionItem, options) {
     };
   };
 
-  const startFileFlow = () => {
+  const startFileFlow = async () => {
+    fileModules = await loadFileModules();
     const filesSlot = element("div", "file-controls-slot");
     view.insertBefore(filesSlot, controls);
     const fileIds = () => fileControls.files().map((file) => file.file_id);
     let hostSubmit = null;
-    fileControls = mountFileControls(filesSlot, {
+    fileControls = fileModules.mountFileControls(filesSlot, {
       accepts: sessionItem.body?.accepts ?? (sessionItem.audio_grader ? AUDIO_ACCEPTS : DEFAULT_ACCEPTS),
       subjectId: options.subjectId,
       itemId: sessionItem.item_id,
@@ -437,7 +443,7 @@ function createRun(view, sessionItem, options) {
         controls.append(options.confidence.element);
       }
       if (sessionItem.accepts_files) {
-        startFileFlow();
+        startFileFlow().catch(() => controls.append(errorNote(LOAD_FAILED)));
       } else if (sessionItem.self_rated) {
         const trigger = button(SHOW_ANSWER, "btn btn-primary btn-lg btn-block", "show-answer", () => showAnswer(trigger));
         controls.append(trigger);

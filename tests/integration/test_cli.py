@@ -58,3 +58,27 @@ def test_setup_names_each_verified_model(settings: Settings, monkeypatch: pytest
 
 def test_help_lists_serve() -> None:
     assert "serve" in RUNNER.invoke(app, ["--help"]).stdout
+
+
+CORPUS_TEXT = Path(__file__).resolve().parents[1] / "fixtures" / "corpus" / "es-quijote.md"
+
+
+def _api(name: str, body: dict[str, object]) -> dict[str, object]:
+    result = RUNNER.invoke(app, ["api", name, "--json", json.dumps(body)])
+    assert result.exit_code == 0, result.output
+    return json.loads(result.stdout)
+
+
+def test_api_command_runs_the_jobs_it_starts(settings: Settings) -> None:
+    subject_id = _api("create_subject", {"title": "Spanish", "language": "es"})["subject_id"]
+    added = _api(
+        "add_source",
+        {"subject_id": subject_id, "file_path": str(CORPUS_TEXT), "type": "text", "language": "es", "title": "Quijote"},
+    )
+    job = _api("get_job", {"job_id": added["job_id"]})
+    assert job["state"] == "done", job
+
+
+def test_api_command_sees_the_builtin_plugins(settings: Settings) -> None:
+    plugins = _api("list_plugins", {})["plugins"]
+    assert {"flashcard", "choice"} <= {plugin["plugin_id"] for plugin in plugins}
