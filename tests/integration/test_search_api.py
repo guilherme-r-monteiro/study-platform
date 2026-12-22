@@ -83,13 +83,10 @@ def test_hybrid_search_without_model_gives_lexical_results_and_a_warning(
         raise Invalid(ErrorCode.MODEL_NOT_INSTALLED, "no model")
 
     monkeypatch.setattr(embedding, "embed", missing_model)
-    subject_id, source_id = indexed(client)
+    subject_id, _ = indexed(client)
     answer = search(client, subject_id, "vivia")
     assert answer["results"]
     assert answer["warnings"] == ["lexical_only"]
-    unit_id = outline_leaves(client, subject_id, source_id)[0]["unit_id"]
-    related = call(client, "related_units", {"subject_id": subject_id, "unit_id": unit_id})
-    assert related == {"units": [], "warnings": ["no_vectors"]}
 
 
 def test_search_with_model_has_no_warning(client: TestClient) -> None:

@@ -74,7 +74,6 @@ class SearchMode(StrEnum):
 
 class SearchWarning(StrEnum):
     LEXICAL_ONLY = "lexical_only"
-    NO_VECTORS = "no_vectors"
 
 
 class Scope(BaseModel):
@@ -298,10 +297,6 @@ def _unit_matrix(conn: sqlite3.Connection, unit_id: str) -> np.ndarray | None:
 def _top_pairs_mean(similarities: np.ndarray) -> float:
     flat = np.sort(similarities.ravel())[::-1][:RELATED_TOP_PAIRS]
     return float(flat.mean())
-
-
-def unit_has_vectors(conn: sqlite3.Connection, unit_id: str) -> bool:
-    return _unit_matrix(conn, unit_id) is not None
 
 
 def related_units(conn: sqlite3.Connection, unit_id: str, k: int) -> list[RelatedUnit]:

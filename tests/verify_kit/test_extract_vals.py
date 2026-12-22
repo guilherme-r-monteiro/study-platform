@@ -203,3 +203,24 @@ def test_setup_leaves_the_server_to_a_step_whose_bash_starts_it(kit_dir, tmp_pat
 
     assert script.count("serve.sh start") == 1
     assert "seed_subject.json" not in script
+
+
+def test_setup_starts_the_server_when_only_a_later_val_starts_it(kit_dir, kit_env, tmp_path):
+    folder = make_setup_steps(tmp_path)
+    (folder / "H-late.md").write_text(
+        "# H\n\n## 7. VALs\n\nSetup: then `serve.sh start`.\nRun SEED_SUBJECT first.\n\n"
+        "```bash\nrun_val.sh VAL_DEV_H_1 -- \"true\"\n```\n\n"
+        "```bash\nserve.sh stop\nserve.sh start\napiseq.py late.json\n```\n"
+    )
+
+    script = extract(kit_dir, folder, "H", "--setup")
+    subprocess.run(["bash", "-c", script], env=stub_tools(tmp_path, kit_env), check=True)
+
+    assert (tmp_path / "calls.log").read_text().splitlines() == [
+        "serve.sh stop",
+        "serve.sh start",
+        f"apiseq.py {tmp_path}/seed_subject.json --vars {tmp_path}/evidence/vars.json",
+        "serve.sh stop",
+        "serve.sh start",
+        "apiseq.py late.json",
+    ]

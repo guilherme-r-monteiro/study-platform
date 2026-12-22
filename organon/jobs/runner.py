@@ -6,7 +6,9 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from enum import StrEnum
 from typing import Any
 
@@ -15,7 +17,7 @@ from pydantic import BaseModel, JsonValue
 from organon import clock
 from organon.errors import ErrorCode, Invalid, NotFound, OrganonError
 from organon.settings import Settings
-from organon.store.db import open_subject
+from organon.store.db import open_subject, subject_id_of
 from organon.store.registry_file import RegistryFile
 
 JOB_ID_PREFIX = "j-"
@@ -31,6 +33,19 @@ LOGGER = logging.getLogger(__name__)
 
 ProgressReporter = Callable[[float], None]
 JobHandler = Callable[[sqlite3.Connection, Any, ProgressReporter], JsonValue]
+StartedJobs = queue.SimpleQueue[tuple[str, str]]
+
+_started_jobs: ContextVar[StartedJobs | None] = ContextVar("started_jobs", default=None)
+
+
+@contextmanager
+def track_started_jobs() -> Iterator[StartedJobs]:
+    started: StartedJobs = queue.SimpleQueue()
+    token = _started_jobs.set(started)
+    try:
+        yield started
+    finally:
+        _started_jobs.reset(token)
 
 
 def priority_of(kind: str) -> int:
@@ -74,12 +89,15 @@ def _error_of(exc: Exception) -> dict[str, str]:
     return {"code": ErrorCode.JOB_FAILED, "message": str(exc)}
 
 
-def queue_job(conn: sqlite3.Connection, kind: str, args: JsonValue) -> str:
+def queue_job(conn: sqlite3.Connection, kind: str, args: JsonValue, subject_id: str | None = None) -> str:
     job_id = JOB_ID_PREFIX + secrets.token_hex(JOB_ID_BYTES)
     conn.execute(
         "INSERT INTO job (id, kind, args_json, state, progress, created_at) VALUES (?, ?, ?, ?, 0, ?)",
         (job_id, kind, json.dumps(args), JobState.QUEUED, clock.now().isoformat()),
     )
+    started = _started_jobs.get()
+    if started is not None:
+        started.put((subject_id or subject_id_of(conn), job_id))
     return job_id
 
 
@@ -100,7 +118,7 @@ class JobRunner:
             raise Invalid(code=ErrorCode.UNKNOWN_JOB_KIND, message=f"no handler for job kind {kind}")
         conn = open_subject(self.settings.home, subject_id)
         try:
-            job_id = queue_job(conn, kind, args)
+            job_id = queue_job(conn, kind, args, subject_id)
             conn.commit()
         finally:
             conn.close()
@@ -130,6 +148,10 @@ class JobRunner:
         for job_id in job_ids:
             self._run(subject_id, job_id)
         return [self.wait(job_id, timeout_s) for job_id in job_ids]
+
+    def run_started(self, started: StartedJobs) -> None:
+        while not started.empty():
+            self._run(*started.get())
 
     def run_all_queued(self, timeout_s: float = IDLE_TIMEOUT_S) -> int:
         ran = 0

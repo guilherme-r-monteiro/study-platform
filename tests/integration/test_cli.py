@@ -9,8 +9,10 @@ from organon.api.app import create_app
 from organon import cli
 from organon.cli import app
 from organon.corpus.embedding import EMBEDDING_MODEL, RERANKER_MODEL
+from organon.jobs.runner import JobState, queue_job
 from organon.settings import Settings
 from organon.setup_models import ModelFiles
+from organon.store.db import open_subject
 
 RUNNER = CliRunner()
 
@@ -77,6 +79,30 @@ def test_api_command_runs_the_jobs_it_starts(settings: Settings) -> None:
     )
     job = _api("get_job", {"job_id": added["job_id"]})
     assert job["state"] == "done", job
+    assert set(_job_states(settings, subject_id).values()) <= {JobState.DONE, JobState.FAILED}
+    assert len(_job_states(settings, subject_id)) == 2
+
+
+def _job_states(settings: Settings, subject_id: str) -> dict[str, str]:
+    conn = open_subject(settings.home, subject_id)
+    try:
+        return {row["id"]: row["state"] for row in conn.execute("SELECT id, state FROM job").fetchall()}
+    finally:
+        conn.close()
+
+
+def test_api_command_leaves_the_jobs_of_other_processes(settings: Settings) -> None:
+    subject_id = _api("create_subject", {"title": "Spanish", "language": "es"})["subject_id"]
+    conn = open_subject(settings.home, subject_id)
+    try:
+        waiting, abandoned = queue_job(conn, "fit_params", {}), queue_job(conn, "fit_params", {})
+        conn.execute("UPDATE job SET state = ? WHERE id = ?", (JobState.RUNNING, abandoned))
+        conn.commit()
+    finally:
+        conn.close()
+    _api("list_subjects", {})
+    assert _api("get_job", {"job_id": abandoned})["state"] == JobState.RUNNING
+    assert _job_states(settings, subject_id) == {waiting: JobState.QUEUED, abandoned: JobState.RUNNING}
 
 
 def test_api_command_sees_the_builtin_plugins(settings: Settings) -> None:

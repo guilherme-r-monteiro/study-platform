@@ -19,6 +19,7 @@ from organon.api.error_shape import domain_errors, pydantic_errors
 from organon.api.registry import OpContext, invoke, visible_operations
 from organon.corpus.extraction_test import REPORT_DOC, report_markdown, run_extraction_test
 from organon.errors import ErrorCode, NotFound, OrganonError
+from organon.jobs.runner import track_started_jobs
 from organon.kit import REPORT_FILE_NAME
 from organon.kit.manifest import PluginKind
 from organon.kit.new import TargetExists, new_plugin
@@ -163,16 +164,15 @@ def api(
         spec = specs[name]
         register_builtins(PluginIndex(settings.home), REPOSITORY_ROOT)
         runner = job_runner(settings)
-        result = invoke(spec, spec.input_model.model_validate_json(body), OpContext(settings, runner))
-        runner.run_all_queued()
+        with track_started_jobs() as started:
+            result = invoke(spec, spec.input_model.model_validate_json(body), OpContext(settings, runner))
+            typer.echo(result.model_dump_json())
+            runner.run_started(started)
     except ValidationError as error:
         _fail(pydantic_errors(error))
         return
     except OrganonError as error:
         _fail(domain_errors(error))
-        return
-    typer.echo(result.model_dump_json())
-
 
 
 @corpus_app.command("extraction-test")

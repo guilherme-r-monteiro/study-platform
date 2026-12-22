@@ -2,6 +2,7 @@
 import argparse
 import re
 import sys
+from itertools import takewhile
 from pathlib import Path
 
 DEFAULT_STEPS_DIR = Path("docs/roadmap/steps")
@@ -15,7 +16,6 @@ SETUP_ONLY = """run_val.sh() {
   echo "== $id exit $code in $((SECONDS - started)) s" >> "$EVIDENCE/setup.log"
   return "$code"
 }"""
-PYTEST_VAL = re.compile(r'run_val\.sh \S+ -- "([^"$]*-m pytest [^"$]*)"\s*$')
 STEP_ID = re.compile(r"\b(?:F0|D0|S\d{2}[A-Z])\b")
 FENCE = re.compile(r"^```(\w*)\s*$")
 LIMIT = re.compile(r"limit:\s*(chromium-only|webkit-only)")
@@ -133,8 +133,9 @@ def protocol_seeds(protocol: Path) -> dict[str, list[str]]:
     return seeds
 
 
-def raw_bash_lines(lines: list[str]) -> list[str]:
-    return [line for language, _, body in fences(lines) if language == "bash" for line in body if not line.startswith(VAL_LINE)]
+def bash_lines_before_vals(lines: list[str]) -> list[str]:
+    bash_lines = (line for language, _, body in fences(lines) if language == "bash" for line in body)
+    return list(takewhile(lambda line: not line.lstrip().startswith(VAL_LINE), bash_lines))
 
 
 def setup_prose(lines: list[str]) -> list[str]:
@@ -151,7 +152,7 @@ def setup_seeds(prose: list[str], raw_lines: list[str]) -> list[str]:
 
 def setup_text(steps_dir: Path, protocol: Path, step: str) -> str:
     lines = section(step_file(steps_dir, step).read_text(encoding="utf-8"), 7)
-    prose, raw_lines = setup_prose(lines), raw_bash_lines(lines)
+    prose, raw_lines = setup_prose(lines), bash_lines_before_vals(lines)
     parts: list[str] = []
     if any(SERVER_START in line for line in prose) and not any(line.strip() == SERVER_START for line in raw_lines):
         parts.append("serve.sh stop\nserve.sh start")
@@ -173,16 +174,6 @@ def script_text(steps_dir: Path, step: str, setup_only: bool = False, protocol: 
     return "\n".join(parts)
 
 
-def pytest_commands(steps_dir: Path, step: str) -> list[str]:
-    found: list[str] = []
-    for _, body in val_blocks(steps_dir, step):
-        for line in body.splitlines():
-            match = PYTEST_VAL.search(line.strip())
-            if match and match.group(1) not in found:
-                found.append(match.group(1))
-    return found
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read the VAL commands of a step file.")
     parser.add_argument("step")
@@ -191,11 +182,8 @@ def main() -> int:
     mode.add_argument("--order", action="store_true", help="print the steps to run: regression first, the step last")
     mode.add_argument("--script", action="store_true", help="print the VAL commands of the step as a shell script")
     mode.add_argument("--setup", action="store_true", help="print the script with run_val.sh calls run without a record, pytest and browse.py calls skipped")
-    mode.add_argument("--pytest", action="store_true", help="print the pytest commands of the step that have no shell variable, one per line")
     arguments = parser.parse_args()
-    if arguments.pytest:
-        print("\n".join(pytest_commands(arguments.steps_dir, arguments.step)))
-    elif arguments.order:
+    if arguments.order:
         print("\n".join(dependency_order(arguments.steps_dir, arguments.step)))
     else:
         sys.stdout.write(script_text(arguments.steps_dir, arguments.step, arguments.setup))
