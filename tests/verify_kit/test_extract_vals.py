@@ -255,6 +255,7 @@ def test_setup_line_seeds_run_in_order_from_the_protocol_and_the_step_files(kit_
     folder = make_setup_steps(tmp_path)
     (folder / "J-seeds.md").write_text(STEP_SEED_SOURCES)
     write_step(folder, "K", "Setup: `serve.sh start`, then SEED_SUBJECT, SEED_TODAY, `SEED_TIME_14x15` of J.", "true")
+    (tmp_path / "seed_time.py").write_text("script of another step\n")
 
     script = extract(kit_dir, folder, "K", "--script")
     subprocess.run(["bash", "-c", script], env=stub_tools(tmp_path, kit_env), check=True)
@@ -267,6 +268,7 @@ def test_setup_line_seeds_run_in_order_from_the_protocol_and_the_step_files(kit_
         "seed_time.py",
     ]
     assert (tmp_path / "seed_today.json").read_text() == '{"steps": [{"op": "get_today"}]}\n'
+    assert (tmp_path / "seed_time.py").read_text() == "script of another step\n"
 
 
 def test_setup_line_seed_that_the_bash_runs_does_not_run_twice(kit_dir, kit_env, tmp_path):

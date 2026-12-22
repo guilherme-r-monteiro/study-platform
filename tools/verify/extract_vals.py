@@ -141,8 +141,9 @@ def defined_seeds(document: Path) -> dict[str, tuple[str, list[str]]]:
         if not definitions:
             continue
         name, line = definitions[-1]
-        file_name = saved_file(line) or f"{name.lower()}.json"
-        plan = heredoc(body, file_name) if language == "bash" else body
+        source_name = saved_file(line) or f"{name}.json"
+        plan = heredoc(body, source_name) if language == "bash" else body
+        file_name = name.lower() + Path(source_name).suffix
         seeds = {**seeds, name: (file_name, plan)} if plan else seeds
     return seeds
 
