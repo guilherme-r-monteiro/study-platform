@@ -66,3 +66,11 @@ def test_identical_pytest_command_runs_once_and_both_vals_keep_evidence(kit_dir,
     assert (tmp_path / "runs.txt").read_text() == "ran\n"
     assert (evidence / "VAL_X_P1" / "out.txt").read_text() == (evidence / "VAL_X_P2" / "out.txt").read_text() == "suite\n"
     assert [json.loads(line)["exit"] for line in (evidence / "results.jsonl").read_text().splitlines()] == [4, 4]
+
+
+def test_pytest_command_does_not_get_the_legacy_database_variables(kit_dir, kit_env, evidence):
+    env = {**kit_env, "ORGANON_LEGACY_DB": "legacy.sqlite", "PSCPP_DB": "legacy.sqlite"}
+
+    run_val(kit_dir, env, "VAL_X_8", "--", "python -m pytest --version > /dev/null 2>&1; echo ${ORGANON_LEGACY_DB-unset} ${PSCPP_DB-unset}")
+
+    assert (evidence / "VAL_X_8" / "out.txt").read_text().strip() == "unset unset"
