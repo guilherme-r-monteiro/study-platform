@@ -50,7 +50,7 @@ The chosen model is the constant `EMBEDDING_MODEL` in `organon/corpus/embedding.
 
 | Operation | Who | Writes | Input | Output |
 |---|---|---|---|---|
-| `search` | A | no | `{"subject_id", "query": str (1 to 1000), "scope"?: {"source_ids"?: [], "unit_ids"?: []}, "mode"?: "lexical" or "semantic" or "hybrid" (default hybrid), "k"?: 1 to 50 (default 8), "rerank"?: bool (default false), "max_tokens"?: 50 to 4000 (default the subject parameter `search.max_tokens`, 1000)}` | `{"results": [{"unit_id", "unit_title", "unit_path": [titles], "source": {"source_id", "title"}, "score", "scores": {"lexical": float or null, "semantic": float or null, "fused": float}, "passages": [{"passage_id", "text", "locator"}], "text", "truncated": bool}], "model": {"name", "version"}}`. Results are leaf units in rank order. `passages` are the matching passages of that unit in rank order. `text` is those passages joined with a blank line and cut to `max_tokens` tokens; `passages[].text` are cut so that their sum is at most `max_tokens` |
+| `search` | A | no | `{"subject_id", "query": str (1 to 1000), "scope"?: {"source_ids"?: [], "unit_ids"?: []}, "mode"?: "lexical" or "semantic" or "hybrid" (default hybrid), "k"?: 1 to 50 (default 8), "rerank"?: bool (default false), "max_tokens"?: 50 to 4000 (default the subject parameter `search.max_tokens`, 1000)}` | `{"results": [{"unit_id", "unit_title", "unit_path": [titles], "source": {"source_id", "title"}, "score", "scores": {"lexical": float or null, "semantic": float or null, "fused": float}, "passages": [{"passage_id", "text", "locator"}], "text", "truncated": bool}], "model": {"name", "version"}, "warnings": ["lexical_only"] or []}`. Results are leaf units in rank order. `passages` are the matching passages of that unit in rank order. `text` is those passages joined with a blank line and cut to `max_tokens` tokens; `passages[].text` are cut so that their sum is at most `max_tokens` |
 | `related_units` | A | no | `{"subject_id", "unit_id", "k"?: 1 to 20 (default 5)}` | `{"units": [{"unit_id", "title", "unit_path", "source_id", "score", "origin": "guess"}]}`: leaf units of other sources only; score = mean of the top 3 cosine similarities between the passages of the two units; descending |
 | `rebuild_index` | A | yes | `{"subject_id"}` | `{"job_id"}` |
 
@@ -60,7 +60,7 @@ Search rules:
 
 1. Lexical: FTS5 `MATCH` on the query terms (each term quoted, joined with `OR`), BM25 order, top 50; diacritics removed by the tokenizer.
 2. Semantic: cosine of the query vector against all passage vectors of the scope, top 50 (a NumPy matrix product; enough for the size of one subject).
-3. Hybrid: `rrf` over both lists with k = 60, then group by leaf unit; the unit score is its best passage score.
+3. Hybrid: `rrf` over both lists with k = 60, then group by leaf unit; the unit score is its best passage score. When the embedding model is not installed, hybrid mode gives the lexical results and the warning `lexical_only`; semantic mode fails with `model_not_installed`.
 4. Synonyms: each expansion runs the lexical search too; its list joins the fusion.
 5. Retired units are never in results.
 

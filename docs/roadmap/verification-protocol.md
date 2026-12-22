@@ -154,7 +154,7 @@ The default `--profiles` is `desktop,phone360,pixel7,iphone14`.
 
 | Action | Pass condition |
 |---|---|
-| `goto:<path>` | The page at `http://127.0.0.1:$ORGANON_PORT<path>` loads with status 200. A `file://` URL is also accepted |
+| `goto:<path>` | The page at `http://127.0.0.1:$ORGANON_PORT<path>` loads with status 200. A change of only the hash gets no response and also passes. A `file://` URL is also accepted |
 | `click:<selector>` | The element exists and gets a click within 5 s. Selectors use the Playwright selector syntax |
 | `tap:<selector>` | Same, with a touch tap. Only on touch profiles; on `desktop` it acts as `click` |
 | `fill:<selector>=<text>` | The field takes the text |
@@ -179,7 +179,7 @@ The default `--profiles` is `desktop,phone360,pixel7,iphone14`.
 | `api:<op>=<json>` | Calls the API from the test, not from the page, and saves the response as `last`; passes on status 200 |
 | `expect-api:<jq>` | The jq expression gives `true` on `last` |
 
-How an action splits its value: `eval:`, `expect-count:` and `expect-visible-within:` split at the last `=`. Every other action with a value splits at the first `=` that is not inside `[...]` or inside quotes, because selectors such as `[data-testid=x]` contain `=`.
+How an action splits its value: `eval:`, `expect-count:` and `expect-visible-within:` split at the last `=`. Every other action with a value splits at the first `=` that is not inside `[...]` or inside quotes, because selectors such as `[data-testid=x]` contain `=`. The `=` of the frame engine `internal:control=` is also not a split point.
 
 `--fake-mic <wav>` starts Chromium with a fake microphone that plays the file. WebKit has no fake microphone, so a VAL with `--fake-mic` uses only Chromium profiles.
 
