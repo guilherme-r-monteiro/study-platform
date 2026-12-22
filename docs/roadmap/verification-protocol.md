@@ -60,7 +60,7 @@ Steps that need models (S04A, S05A, S08B, S09B and later) also run `organon setu
 
 The workflow `.github/workflows/verify.yml` is the runner of rule 9. It does the clean clone, the setup of section 3, the VALs of the step and of every step it depends on, the protected-file check and the report, on `ubuntu-latest` with a limit of 240 minutes for each job. `tools/verify/run_step.sh <STEP>` does the same on a host that you control.
 
-The workflow runs one job per verified step, in parallel, then a `verify` job that merges the evidence (`merge_evidence.sh`) and writes the report. Each step job runs `run_step.sh <id>` with `SCOPE=step`: the setup of the dependency steps, then every VAL of the step. Setup mode runs every command of a dependency step, except that a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. The other `run_val.sh` calls run without a record, so they do not count. In each job, an identical pytest command runs once (`pytest_cache.sh`), starts at the beginning of the job, and gives its result to each VAL that uses it.
+The workflow runs one job per verified step, in parallel, then a `verify` job that merges the evidence (`merge_evidence.sh`) and writes the report. Each step job runs `run_step.sh <id>` with `SCOPE=step`: the setup of the dependency steps, then every VAL of the step. Setup mode runs every command of a dependency step, except that a `run_val.sh` call whose command contains `-m pytest ` or `browse.py --` is skipped. The other `run_val.sh` calls run without a record, so they do not count. In each job, an identical pytest command runs once (`pytest_cache.sh`), at the place of the first VAL that uses it, and gives its result to each VAL that uses it.
 
 | Input `scope` | Jobs | Who uses it |
 |---|---|---|
@@ -154,7 +154,7 @@ The default `--profiles` is `desktop,phone360,pixel7,iphone14`.
 
 | Action | Pass condition |
 |---|---|
-| `goto:<path>` | The page at `http://127.0.0.1:$ORGANON_PORT<path>` loads with status 200. A `file://` URL is also accepted |
+| `goto:<path>` | The page at `http://127.0.0.1:$ORGANON_PORT<path>` loads with status 200. A change of only the hash gets no response and also passes. A `file://` URL is also accepted |
 | `click:<selector>` | The element exists and gets a click within 5 s. Selectors use the Playwright selector syntax |
 | `tap:<selector>` | Same, with a touch tap. Only on touch profiles; on `desktop` it acts as `click` |
 | `fill:<selector>=<text>` | The field takes the text |
@@ -179,7 +179,7 @@ The default `--profiles` is `desktop,phone360,pixel7,iphone14`.
 | `api:<op>=<json>` | Calls the API from the test, not from the page, and saves the response as `last`; passes on status 200 |
 | `expect-api:<jq>` | The jq expression gives `true` on `last` |
 
-How an action splits its value: `eval:`, `expect-count:` and `expect-visible-within:` split at the last `=`. Every other action with a value splits at the first `=` that is not inside `[...]` or inside quotes, because selectors such as `[data-testid=x]` contain `=`.
+How an action splits its value: `eval:`, `expect-count:` and `expect-visible-within:` split at the last `=`. Every other action with a value splits at the first `=` that is not inside `[...]` or inside quotes, because selectors such as `[data-testid=x]` contain `=`. The `=` of the frame engine `internal:control=` is also not a split point.
 
 `--fake-mic <wav>` starts Chromium with a fake microphone that plays the file. WebKit has no fake microphone, so a VAL with `--fake-mic` uses only Chromium profiles.
 

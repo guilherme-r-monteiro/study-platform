@@ -10,7 +10,7 @@ This guide is for any agent. The agent reads and writes through the HTTP API of 
 4. Call an operation with `POST /api/v1/<operation>` and a JSON body. Every operation uses this rule.
 5. Read an error from the body `{"errors": [{"field": "...", "code": "...", "message": "..."}]}`. The status is 404 for an unknown id, 409 for a conflict and 422 for an input that is not valid.
 6. A long task answers with a `job_id`. Call `get_job` until `state` is `done` or `failed`.
-7. A shell agent can run `organon api <operation> --json '<body>'`. It prints the same JSON.
+7. A shell agent can run `organon api <operation> --json '<body>'`. It prints the same JSON. It returns when the jobs that it starts have ended.
 
 ```json
 {"job_id": "j-1a2b3c4d5e6f"}

@@ -88,7 +88,7 @@ def _open(session: HarnessSession, fixture: str) -> str:
     try:
         return session.open(fixture)
     except PlaywrightError as error:
-        return f"error: {str(error).splitlines()[0]}"
+        return f"error: {str(error).splitlines()[0]}; {session.diagnostics()}"
 
 
 def _round_trip_problems(manifest: Manifest, session: HarnessSession, fixtures: list[Path]) -> list[str]:

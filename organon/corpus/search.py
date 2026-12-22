@@ -14,6 +14,7 @@ from organon.corpus.reader import unit_path
 from organon.corpus.synonyms import SynonymPair, expand
 from organon.corpus.tokens import count_tokens, cut_to_tokens
 from organon.corpus.unit_store import live_unit
+from organon.errors import ErrorCode, OrganonError
 
 FUSION_K = 60
 CANDIDATES = 50
@@ -71,6 +72,10 @@ class SearchMode(StrEnum):
     HYBRID = "hybrid"
 
 
+class SearchWarning(StrEnum):
+    LEXICAL_ONLY = "lexical_only"
+
+
 class Scope(BaseModel):
     source_ids: list[str] | None = None
     unit_ids: list[str] | None = None
@@ -113,6 +118,7 @@ class ModelRef(BaseModel):
 class SearchOut(BaseModel):
     results: list[SearchResult]
     model: ModelRef
+    warnings: list[SearchWarning] = []
 
 
 class RelatedUnit(BaseModel):
@@ -194,9 +200,19 @@ def _lexical_rankings(conn: sqlite3.Connection, request: SearchRequest) -> list[
     return [lexical_ranking(conn, query, request.scope) for query in queries]
 
 
-def fused_passages(conn: sqlite3.Connection, request: SearchRequest) -> list[PassageScore]:
+def _semantic_rankings(conn: sqlite3.Connection, request: SearchRequest) -> tuple[list[Ranking], list[SearchWarning]]:
+    if request.mode == SearchMode.LEXICAL:
+        return [], []
+    try:
+        return [semantic_ranking(conn, request.query, request.scope)], []
+    except OrganonError as error:
+        if request.mode == SearchMode.SEMANTIC or error.code != ErrorCode.MODEL_NOT_INSTALLED:
+            raise
+        return [], [SearchWarning.LEXICAL_ONLY]
+
+
+def fused_passages(conn: sqlite3.Connection, request: SearchRequest, semantic: list[Ranking]) -> list[PassageScore]:
     lexical = [] if request.mode == SearchMode.SEMANTIC else _lexical_rankings(conn, request)
-    semantic = [] if request.mode == SearchMode.LEXICAL else [semantic_ranking(conn, request.query, request.scope)]
     lexical_best, semantic_best = _best(lexical), _best(semantic)
     fused = rrf([[key for key, _ in ranking] for ranking in [*lexical, *semantic]])
     return [
@@ -257,13 +273,15 @@ def _grouped(conn: sqlite3.Connection, passages: list[PassageScore]) -> dict[str
 
 
 def search(conn: sqlite3.Connection, request: SearchRequest) -> SearchOut:
-    passages = fused_passages(conn, request)
+    semantic, warnings = _semantic_rankings(conn, request)
+    passages = fused_passages(conn, request, semantic)
     if request.rerank:
         passages = reranked(conn, request.query, passages)
     groups = list(_grouped(conn, passages).items())[: request.k]
     return SearchOut(
         results=[_result(conn, unit_id, items, request.max_tokens) for unit_id, items in groups],
         model=ModelRef(name=embedding.EMBEDDING_MODEL, version=embedding.EMBEDDING_MODEL_VERSION),
+        warnings=warnings,
     )
 
 

@@ -76,6 +76,24 @@ def test_ingest_without_model_keeps_lexical_search(client: TestClient, monkeypat
     assert response.json()["errors"][0]["code"] == "model_not_installed"
 
 
+def test_hybrid_search_without_model_gives_lexical_results_and_a_warning(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing_model(texts: list[str], kind: str) -> list:
+        raise Invalid(ErrorCode.MODEL_NOT_INSTALLED, "no model")
+
+    monkeypatch.setattr(embedding, "embed", missing_model)
+    subject_id, _ = indexed(client)
+    answer = search(client, subject_id, "vivia")
+    assert answer["results"]
+    assert answer["warnings"] == ["lexical_only"]
+
+
+def test_search_with_model_has_no_warning(client: TestClient) -> None:
+    subject_id, _ = indexed(client)
+    assert search(client, subject_id, "hidalgo")["warnings"] == []
+
+
 def test_structure_edit_keeps_vectors_and_indexes_new_title(client: TestClient, test_settings: Settings) -> None:
     subject_id, source_id = indexed(client)
     first = outline_leaves(client, subject_id, source_id)[0]

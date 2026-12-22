@@ -1,4 +1,9 @@
+from pathlib import Path
+
 from playwright.sync_api import Page, expect
+
+from organon.speech.cache import speech_path
+from organon.store.db import subject_dir
 
 from tests.e2e.study_seed import Study, corpus_url, study_items  # noqa: F401
 
@@ -7,7 +12,7 @@ UNIT_TEXT = "Capítulo dos. El hidalgo sale de su casa."
 AUDIO = "[data-testid=listen-audio]"
 
 
-def _seed_narrations(study: Study, *, run_jobs: bool = True) -> tuple[str, str]:
+def _seed_narrations(study: Study) -> tuple[str, str]:
     seeded = study.seeded
     item = study.call(
         "put_narration",
@@ -25,8 +30,7 @@ def _seed_narrations(study: Study, *, run_jobs: bool = True) -> tuple[str, str]:
             "text": UNIT_TEXT,
         },
     )
-    if run_jobs:
-        study.call("_test/run_jobs", {})
+    study.call("_test/run_jobs", {})
     return item["narration_id"], unit["narration_id"]
 
 
@@ -94,8 +98,11 @@ def test_source_link_targets(computer_page: Page, study_items: Study) -> None:  
     )
 
 
-def test_not_ready_without_file(computer_page: Page, study_items: Study) -> None:  # noqa: F811
-    item_id, _ = _seed_narrations(study_items, run_jobs=False)
+def test_not_ready_without_file(computer_page: Page, study_items: Study, tmp_path: Path) -> None:  # noqa: F811
+    item_id, _ = _seed_narrations(study_items)
+    subject_id = study_items.seeded.subject_id
+    key = study_items.call("get_narration", {"subject_id": subject_id, "narration_id": item_id})["speech_key"]
+    speech_path(subject_dir(tmp_path / "home", subject_id), key).unlink()
     computer_page.goto(f"{study_items.url}/#/listen/{item_id}")
     expect(computer_page.get_by_test_id("listen-not-ready")).to_be_visible()
     expect(computer_page.get_by_test_id("listen-play")).to_have_count(0)

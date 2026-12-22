@@ -1,11 +1,14 @@
 import json
+import shutil
 import sqlite3
 from collections.abc import Callable
+from pathlib import Path
 
 from organon.errors import ErrorCode, Invalid
-from organon.jobs.runner import JobRunner
+from organon.jobs.runner import JobRunner, track_started_jobs
 from organon.settings import Settings
-from organon.store.db import open_subject
+from organon.store.db import database_path, open_subject
+from organon.store.registry_file import RegistryFile, SubjectEntry, SubjectKind
 from organon.store.subjects import create_subject
 
 Progress = Callable[[float], None]
@@ -62,3 +65,16 @@ def test_threads_run_submitted_jobs(settings: Settings) -> None:
         assert runner.wait(job_id, timeout_s=10).result == {"n": 2}
     finally:
         runner.stop()
+
+
+def test_run_started_runs_the_job_of_a_legacy_subject(settings: Settings, tmp_path: Path) -> None:
+    runner, subject_id = make_runner(settings)
+    db_path = tmp_path / "legacy.sqlite"
+    shutil.copy(database_path(settings.home, subject_id), db_path)
+    RegistryFile(settings.home).add_subject(
+        SubjectEntry(subject_id="old", title="Old", language="pt", kind=SubjectKind.LEGACY, db_path=str(db_path))
+    )
+    with track_started_jobs() as started:
+        job_id = runner.submit("old", "count", {"n": 3})
+        runner.run_started(started)
+    assert runner.get(job_id).state == "done"

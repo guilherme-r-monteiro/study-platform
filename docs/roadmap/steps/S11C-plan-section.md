@@ -95,7 +95,7 @@ Scenario: VAL_DEV_S11C_1 The roadmap fits the actual time and shows no "behind" 
 ```bash
 run_val.sh VAL_DEV_S11C_1.1 -- "python $WORK/seed_time.py $EVIDENCE/vars.json 2026-12-01T08:00:00 14 15 | grep -qx ok"
 run_val.sh VAL_DEV_S11C_1.2 -- "curl -sf -X POST -H 'content-type: application/json' -d '{\"now\": \"2026-12-15T07:00:00-03:00\"}' http://127.0.0.1:$ORGANON_PORT/api/v1/_test/clock > /dev/null"
-run_val.sh VAL_DEV_S11C_1.3 -- "browse.py --val VAL_DEV_S11C_1 --do goto:/ --do tap:[data-nav=plan] --do expect-visible:[data-section=plan] --do expect-count:[data-testid=roadmap-day]=14 --do 'eval:[...document.querySelectorAll(\"[data-testid=roadmap-day]\")].every(e => Number(e.dataset.planned) <= 15)=true' --do 'expect-count:[role=alert]=0' --do expect-count:[data-testid=deadline-status]=0 --do 'eval:/behind|late|missed/i.test(document.querySelector(\"main\").innerText)=false' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:plan-no-deadline"
+run_val.sh VAL_DEV_S11C_1.3 -- "browse.py --val VAL_DEV_S11C_1 --do goto:/#/plan --do expect-visible:[data-section=plan] --do expect-count:[data-testid=roadmap-day]=14 --do 'eval:[...document.querySelectorAll(\"[data-testid=roadmap-day]\")].every(e => Number(e.dataset.planned) <= 15)=true' --do 'expect-count:[role=alert]=0' --do expect-count:[data-testid=deadline-status]=0 --do 'eval:/behind|late|missed/i.test(document.querySelector(\"main\").innerText)=false' --do check:fits-width --do check:touch-targets --do check:axe --do check:no-external --do check:console-clean --do shot:plan-no-deadline"
 ```
 
 Pass condition: each command exits 0, and `$EVIDENCE/VAL_DEV_S11C_1/` has the four screenshots `plan-no-deadline-<profile>.png`.
@@ -131,8 +131,10 @@ v = json.load(open(sys.argv[1]))
 base = f"http://127.0.0.1:{os.environ['ORGANON_PORT']}/api/v1/"
 items = [{"type": "flashcard@1", "unit_id": v["leaf1"], "body": {"front": f"Pregunta {n}"}, "answer": {"back": "En un lugar de la Mancha"},
           "citations": [{"passage_id": v["p1"], "quote": "En un lugar de la Mancha"}]} for n in range(300)]
-req = urllib.request.Request(base + "add_items", json.dumps({"subject_id": v["subject"], "path_id": v["path"], "items": items}).encode(), {"content-type": "application/json"})
-assert len(json.load(urllib.request.urlopen(req))["item_ids"]) == 300
+def add(batch):
+    req = urllib.request.Request(base + "add_items", json.dumps({"subject_id": v["subject"], "path_id": v["path"], "items": batch}).encode(), {"content-type": "application/json"})
+    return json.load(urllib.request.urlopen(req))["item_ids"]
+assert sum(len(add(items[start:start + 150])) for start in range(0, 300, 150)) == 300
 print("ok")
 PY
 cat > "$WORK/deadline.json" <<'JSON'
@@ -197,10 +199,10 @@ Scenario: VAL_DEV_S11C_5 The section works with the network off after it loads
 ```
 
 ```bash
-run_val.sh VAL_DEV_S11C_5 -- "browse.py --val VAL_DEV_S11C_5 --profiles phone360,pixel7 --do goto:/#/plan --do expect-count:[data-testid=roadmap-day]=14 --do offline:on --do tap:[data-nav=today] --do expect-visible:[data-testid=offline-banner] --do offline:off --do tap:[data-nav=plan] --do expect-count:[data-testid=roadmap-day]=14 --do shot:plan-after-offline"
+run_val.sh VAL_DEV_S11C_5 -- "browse.py --val VAL_DEV_S11C_5 --profiles phone360,pixel7 --do goto:/#/plan --do expect-count:[data-testid=roadmap-day]=14 --do offline:on --do tap:[data-nav=today] --do expect-visible:[data-testid=offline-banner] --do offline:off --do tap:[data-testid=nav-more] --do tap:[data-nav=plan] --do expect-count:[data-testid=roadmap-day]=14 --do shot:plan-after-offline"
 ```
 
-Pass condition: exit 0. `data-testid="offline-banner"` is the offline state of the S01B shell.
+Pass condition: exit 0. `data-testid="offline-banner"` is the offline state of the S01B shell. On a phone, Plan is in the "More" sheet of the S01B shell, so the VAL opens that sheet first.
 
 ```gherkin
 Scenario: VAL_DEV_S11C_6 The browser tests of the step pass

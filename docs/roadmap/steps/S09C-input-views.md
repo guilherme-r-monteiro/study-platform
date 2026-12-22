@@ -144,7 +144,7 @@ Scenario: VAL_DEV_S09C_4 A test item asks for confidence before submit, and the 
 ```
 
 ```bash
-run_val.sh VAL_DEV_S09C_4 -- "browse.py --val VAL_DEV_S09C_4 --profiles desktop --do \"goto:/#/item/$I3?context=test\" --do 'eval:document.querySelector(\"[data-testid=item-submit]\").disabled=true' --do 'tap:[data-testid=confidence-not-sure]' --do 'eval:document.querySelector(\"[data-testid=item-submit]\").disabled=false' --do check:axe --do shot:confidence"
+run_val.sh VAL_DEV_S09C_4 -- "browse.py --val VAL_DEV_S09C_4 --profiles desktop --do \"goto:/#/item/$I3?context=test\" --do 'expect-visible:[data-testid=item-submit]' --do 'eval:document.querySelector(\"[data-testid=item-submit]\").disabled=true' --do 'tap:[data-testid=confidence-not-sure]' --do 'eval:document.querySelector(\"[data-testid=item-submit]\").disabled=false' --do check:axe --do shot:confidence"
 run_val.sh VAL_DEV_S09C_4.layout -- "browse.py --val VAL_DEV_S09C_4_layout --do \"goto:/#/item/$I3?context=test\" --do 'expect-visible:[data-testid=confidence-sure]' --do check:fits-width --do check:touch-targets --do check:axe --do check:console-clean --do shot:confidence-layout"
 ```
 
@@ -198,7 +198,7 @@ Scenario: VAL_DEV_S09C_7 The existing subject moves to unit recall only after th
 
 ```bash
 serve.sh stop
-python - "$WORK/legacy.sqlite" <<'PY'
+python - "$WORK/legacy-s09c.sqlite" <<'PY'
 import sys
 from pscpp import db
 con = db.conectar(sys.argv[1])
@@ -208,7 +208,7 @@ con.execute("INSERT INTO topico_secao(topico, secao, origem, score) VALUES (10, 
 con.execute("INSERT INTO giro_evento(topico, data, recall) VALUES (10, '2026-11-01', 0.8)")
 con.commit()
 PY
-export ORGANON_LEGACY_DB=$WORK/legacy.sqlite ORGANON_HOME_MAIN=$ORGANON_HOME ORGANON_HOME=$WORK/home-legacy
+export ORGANON_LEGACY_DB=$WORK/legacy-s09c.sqlite ORGANON_HOME_MAIN=$ORGANON_HOME ORGANON_HOME=$WORK/home-legacy-s09c
 serve.sh start
 L=$($WORK/post.sh list_subjects '{}' | jq -r '.subjects[0].subject_id')
 run_val.sh VAL_DEV_S09C_7.1 -- "browse.py --val VAL_DEV_S09C_7 --profiles phone360 --do goto:/#/recall --do 'tap:[data-testid=unit-recall-start]' --do 'expect-visible:dialog[open]' --do check:axe --do shot:opt-in-dialog --do 'tap:[data-testid=dialog-cancel]' --do 'expect-visible:[data-testid=unit-recall-banner]'"
@@ -218,7 +218,7 @@ run_val.sh VAL_DEV_S09C_7.4 -- "$WORK/post.sh get_unit_recall_state \"{\\\"subje
 serve.sh stop; unset ORGANON_LEGACY_DB; export ORGANON_HOME=$ORGANON_HOME_MAIN
 ```
 
-Pass condition: each of the four commands exits 0.
+Pass condition: each of the four commands exits 0. The VAL writes a new database file and uses a new `ORGANON_HOME`, so it does not share rows or the legacy subject with S09B.
 
 ```gherkin
 Scenario: VAL_DEV_S09C_8 The e2e tests pass

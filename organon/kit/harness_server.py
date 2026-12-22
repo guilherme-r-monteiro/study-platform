@@ -35,10 +35,9 @@ HARNESS_DIR = KIT_ROOT / "harness"
 HARNESS_PAGE = HARNESS_DIR / "frame-host.html"
 HARNESS_SCRIPT = HARNESS_DIR / "harness.js"
 STATIC_JS_DIR = Path(__file__).resolve().parents[1] / "web" / "static" / "js"
-FRAME_HOST_SCRIPT = STATIC_JS_DIR / "frame-host.js"
-API_SCRIPT = STATIC_JS_DIR / "api.js"
 HARNESS_PAGE_PATH = "/harness/frame-host.html"
-STATIC_ROUTES = {"/harness/harness.js": HARNESS_SCRIPT, "/js/frame-host.js": FRAME_HOST_SCRIPT, "/js/api.js": API_SCRIPT}
+HARNESS_SCRIPT_PATH = "/harness/harness.js"
+STATIC_JS_PREFIX = "/js/"
 HTML_TYPE = "text/html; charset=utf-8"
 DEFAULT_TYPE = "application/octet-stream"
 STATUS_OK = 200
@@ -51,6 +50,7 @@ MISSING_EXECUTABLE = "Executable doesn't exist"
 CHROMIUM_MISSING = "chromium not installed"
 STATUS_SELECTOR = "[data-testid=harness-status]"
 LOADING_STATUS = "loading"
+CONSOLE_ERROR = "error"
 VIOLATION_SCRIPT = (
     "document.addEventListener('securitypolicyviolation', (event) => "
     f"console.error({BLOCKED_MARKER!r} + event.blockedURI));"
@@ -130,8 +130,11 @@ def harness_response(manifest: Manifest, origin: str, raw_path: str) -> HarnessR
         page = harness_page(manifest, base_path, query.get("fixture", [""])[0], mode)
         body = render_harness(HARNESS_PAGE, page).encode("utf-8")
         return HarnessResponse(STATUS_OK, HTML_TYPE, body, {CSP_HEADER: HOST_PAGE_POLICY})
-    if path in STATIC_ROUTES:
-        return _file_response(STATIC_ROUTES[path], {})
+    if path == HARNESS_SCRIPT_PATH:
+        return _file_response(HARNESS_SCRIPT, {})
+    if path.startswith(STATIC_JS_PREFIX):
+        static = plugin_file(STATIC_JS_DIR, path.removeprefix(STATIC_JS_PREFIX))
+        return _file_response(static, {}) if static is not None else _not_found()
     target = plugin_file(manifest.folder, path.removeprefix(base_path)) if path.startswith(base_path) else None
     if target is None:
         return _not_found()
@@ -188,6 +191,7 @@ class HarnessSession:
     page: Page
     blocked: list[str] = field(default_factory=list)
     outside: list[str] = field(default_factory=list)
+    console_errors: list[str] = field(default_factory=list)
 
     def open(self, fixture: str, mode: HarnessMode = HarnessMode.FRAME) -> str:
         self.page.goto(self.server.page_url(fixture, mode))
@@ -220,9 +224,14 @@ class HarnessSession:
             self.outside.append(request.url)
         route.continue_()
 
-    def record_console(self, text: str) -> None:
+    def record_console(self, kind: str, text: str) -> None:
         if text.startswith(BLOCKED_MARKER):
             self.blocked.append(text.removeprefix(BLOCKED_MARKER) or "blocked request")
+        elif kind == CONSOLE_ERROR:
+            self.console_errors.append(text)
+
+    def diagnostics(self) -> str:
+        return f"blocked: {sorted(set(self.blocked))}; console errors: {self.console_errors}"
 
 
 def _from_plugin_frame(request: Request, page: Page) -> bool:
@@ -249,7 +258,8 @@ def harness_session(manifest: Manifest) -> Iterator[HarnessSession]:
             page = context.new_page()
             session = HarnessSession(server, page)
             context.route("**/*", session.record_route)
-            page.on("console", lambda message: session.record_console(message.text))
+            page.on("console", lambda message: session.record_console(message.type, message.text))
+            page.on("pageerror", lambda error: session.record_console(CONSOLE_ERROR, str(error)))
             yield session
         finally:
             browser.close()

@@ -34,7 +34,8 @@ def test_period_select_changes_request(computer_page: Page, base_url: str) -> No
     assert [_span(body) for body in stub.bodies("get_time_details")] == [14]
     assert stub.bodies("get_time_details")[0]["to"] == END_DAY.isoformat()
 
-    computer_page.get_by_test_id("time-period").select_option("30")
+    with computer_page.expect_response(lambda response: response.url.endswith("/get_time_details")):
+        computer_page.get_by_test_id("time-period").select_option("30")
 
-    expect.poll(lambda: len(stub.bodies("get_time_details"))).to_be_greater_than(1)
+    assert len(stub.bodies("get_time_details")) > 1
     assert _span(stub.bodies("get_time_details")[-1]) == 30

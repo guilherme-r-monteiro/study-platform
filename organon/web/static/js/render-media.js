@@ -115,7 +115,12 @@ function stopAtEnd(player, entry) {
     arm();
   });
   player.addEventListener("seeked", () => (player.paused ? undefined : arm()));
-  player.addEventListener("pause", clear);
+  player.addEventListener("pause", () => {
+    clear();
+    if (player.currentTime > entry.end_s) {
+      player.currentTime = entry.end_s;
+    }
+  });
   player.addEventListener("timeupdate", () => {
     if (player.currentTime >= entry.end_s - END_TOLERANCE_S && !player.paused) {
       finish();

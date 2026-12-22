@@ -70,16 +70,21 @@ def _unknown_route(rest: str) -> None:
     raise NotFound(code=ErrorCode.UNKNOWN_OPERATION, message=f"no route {API_PREFIX}/{rest}")
 
 
-def create_app(settings: Settings) -> FastAPI:
+def job_runner(settings: Settings) -> JobRunner:
     runner = JobRunner(settings)
     runner.register(ADD_SOURCE_JOB, partial(ingest_then_index, runner, partial(add_source_job, settings)))
     runner.register(INGEST_JOB, partial(ingest_then_index, runner, partial(ingest_job, settings)))
     runner.register(PREBUILD_JOB, partial(prebuild_job, settings, runner))
     runner.register(SPEECH_JOB, partial(speech_job, settings))
-    prebuild_timer = PrebuildTimer(settings, runner)
     runner.register(INDEX_JOB, partial(index_job, settings))
     runner.register(FIT_PARAMS_JOB, fit_params_job)
     runner.register(TRANSCRIBE_RECALL_JOB, partial(transcribe_recall_job, settings))
+    return runner
+
+
+def create_app(settings: Settings) -> FastAPI:
+    runner = job_runner(settings)
+    prebuild_timer = PrebuildTimer(settings, runner)
     param_fit_timer = ParamFitTimer(settings, runner)
     context = OpContext(settings=settings, runner=runner)
 

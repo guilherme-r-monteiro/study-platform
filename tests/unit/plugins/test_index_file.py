@@ -41,3 +41,14 @@ def test_builtins_register_as_confirmed_once(home: Path, tmp_path: Path) -> None
     assert [(e.plugin_id, e.origin, e.state, e.report) for e in first] == [
         ("text", PluginOrigin.BUILTIN, PluginState.CONFIRMED, None)
     ]
+
+
+def test_builtins_keep_the_index_file_when_only_the_order_differs(home: Path, tmp_path: Path) -> None:
+    repo_root = tmp_path / "repo"
+    new_plugin(PluginKind.INGESTOR, "text", repo_root / "plugins" / "builtin")
+    index = PluginIndex(home)
+    register_builtins(index, repo_root)
+    index.put(_entry("1.0.0"))
+    before = index.entries()
+    register_builtins(index, repo_root)
+    assert index.entries() == before

@@ -17,10 +17,15 @@ END_S = 4
 TOLERANCE_S = 0.3
 PHONE_WIDTH = 360
 PLAY_AND_WAIT = """async (audio) => {
+  const events = [];
+  const started = performance.now();
+  ["loadedmetadata", "play", "playing", "pause", "seeking", "seeked", "timeupdate", "waiting", "ended"].forEach((name) =>
+    audio.addEventListener(name, () => events.push(`${Math.round(performance.now() - started)} ${name} ${audio.currentTime.toFixed(3)}`)));
   audio.muted = true;
+  events.push(`start ready=${audio.readyState} time=${audio.currentTime}`);
   await audio.play();
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  return { paused: audio.paused, time: audio.currentTime };
+  return { paused: audio.paused, time: audio.currentTime, events };
 }"""
 PAGE_WIDTH = "document.documentElement.scrollWidth"
 IS_ZOOMED = re.compile("is-zoomed")
@@ -59,8 +64,8 @@ def test_audio_range_stops_at_end(computer_page: Page, study_items: Study, tmp_p
     _open(computer_page, study_items, tmp_path)
     audio = computer_page.get_by_test_id("media-audio_range-1").locator("audio")
     result: dict[str, Any] = audio.evaluate(PLAY_AND_WAIT)
-    assert result["paused"] is True
-    assert abs(result["time"] - END_S) < TOLERANCE_S
+    assert result["paused"] is True, result["events"]
+    assert abs(result["time"] - END_S) < TOLERANCE_S, result["events"]
 
 
 def test_replay_starts_again_at_the_start(computer_page: Page, study_items: Study, tmp_path: Path) -> None:  # noqa: F811
