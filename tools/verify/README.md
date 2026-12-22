@@ -44,7 +44,9 @@ The rule for a dependency step in `step` scope: every command of its section 7 b
 Both modes also run the setup that section 7 writes as text:
 
 - When the text before the first fence names `serve.sh start` and no bash line before the first `run_val.sh` line starts the server, the script runs `serve.sh stop`, then `serve.sh start`, first.
-- A line of that text that starts with `Save SEED_` or `Run SEED_` names seeds of protocol section 7.3. The script writes each one to `$WORK/seed_<name>.json` and runs it with `apiseq.py --vars $EVIDENCE/vars.json`, in the named order. It does not do this when a bash line before the first `run_val.sh` line runs `apiseq.py`.
+- A line of that text that starts with `Setup:`, `Save SEED_` or `Run SEED_` names seeds. The script writes and runs each one in the named order, after the server start. It leaves out a seed that a bash line of section 7 runs into `$EVIDENCE/vars.json` with `apiseq.py`, so that no seed runs twice.
+- The definition of a seed comes from protocol section 7.3, or else from the step file with a line that starts with ``Seed `SEED_<name>` ``. The next fence holds the seed, or a bash block that writes it to `$WORK`. The file is the `$WORK` file that this line names, or `$WORK/seed_<name>.json`. A `.py` file runs with `python`; any other file runs with `apiseq.py --vars $EVIDENCE/vars.json`.
+- When no file defines a named seed, `extract_vals.py` prints the step and the seed and exits 1. `run_step.sh` then stops with exit 1.
 - A fence that is not `bash` or `gherkin`, after a text line that names `` `$WORK/<file>` ``, is written to that file at its place in the script. A `.sh` file is made executable.
 
 A step VAL that needs data that only a pytest or browser check of an earlier step creates fails in `step` scope. Create that data in a command of the earlier step that is not a pytest or browser check.

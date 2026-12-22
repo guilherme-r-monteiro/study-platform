@@ -112,7 +112,7 @@ STEP_SETUP = """# E
 ## 7. VALs
 
 Setup: protocol section 3 with `STEP=E`, then `serve.sh start`.
-Save SEED_SUBJECT and SEED_MISSING of the protocol and run them in order.
+Save SEED_SUBJECT of the protocol and run it.
 
 Save this script as `$WORK/helper.py`. It prints ok.
 
@@ -224,3 +224,79 @@ def test_setup_starts_the_server_when_only_a_later_val_starts_it(kit_dir, kit_en
         "serve.sh start",
         "apiseq.py late.json",
     ]
+
+
+STEP_SEED_SOURCES = """# J
+
+## 7. VALs
+
+Seed `SEED_TODAY` (minimum J) opens today:
+
+```bash
+cat > "$WORK/SEED_TODAY.json" <<'JSON'
+{"steps": [{"op": "get_today"}]}
+JSON
+```
+
+Seed `SEED_TIME_14x15` (minimum J). Save as `$WORK/seed_time.py`:
+
+```python
+import os
+open(os.environ["WORK"] + "/calls.log", "a").write("seed_time.py\\n")
+```
+"""
+
+
+def write_step(folder: Path, step: str, setup: str, bash: str) -> None:
+    (folder / f"{step}-step.md").write_text(f"# {step}\n\n## 7. VALs\n\n{setup}\n\n```bash\n{bash}\n```\n")
+
+
+def test_setup_line_seeds_run_in_order_from_the_protocol_and_the_step_files(kit_dir, kit_env, tmp_path):
+    folder = make_setup_steps(tmp_path)
+    (folder / "J-seeds.md").write_text(STEP_SEED_SOURCES)
+    write_step(folder, "K", "Setup: `serve.sh start`, then SEED_SUBJECT, SEED_TODAY, `SEED_TIME_14x15` of J.", "true")
+
+    script = extract(kit_dir, folder, "K", "--script")
+    subprocess.run(["bash", "-c", script], env=stub_tools(tmp_path, kit_env), check=True)
+
+    assert (tmp_path / "calls.log").read_text().splitlines() == [
+        "serve.sh stop",
+        "serve.sh start",
+        f"apiseq.py {tmp_path}/seed_subject.json --vars {tmp_path}/evidence/vars.json",
+        f"apiseq.py {tmp_path}/seed_today.json --vars {tmp_path}/evidence/vars.json",
+        "seed_time.py",
+    ]
+    assert (tmp_path / "seed_today.json").read_text() == '{"steps": [{"op": "get_today"}]}\n'
+
+
+def test_setup_line_seed_that_the_bash_runs_does_not_run_twice(kit_dir, kit_env, tmp_path):
+    folder = make_setup_steps(tmp_path)
+    (folder / "J-seeds.md").write_text(STEP_SEED_SOURCES)
+    write_step(
+        folder, "K", "Setup: SEED_SUBJECT, then SEED_TODAY.",
+        'apiseq.py "$WORK/SEED_SUBJECT.json" --vars "$EVIDENCE/vars.json"\n'
+        'apiseq.py "$WORK/SEED_TODAY.json" --vars "$EVIDENCE/other.json"',
+    )
+
+    script = extract(kit_dir, folder, "K", "--script")
+    subprocess.run(["bash", "-c", script], env=stub_tools(tmp_path, kit_env), check=True)
+
+    assert (tmp_path / "calls.log").read_text().splitlines() == [
+        f"apiseq.py {tmp_path}/seed_today.json --vars {tmp_path}/evidence/vars.json",
+        f"apiseq.py {tmp_path}/SEED_SUBJECT.json --vars {tmp_path}/evidence/vars.json",
+        f"apiseq.py {tmp_path}/SEED_TODAY.json --vars {tmp_path}/evidence/other.json",
+    ]
+
+
+def test_seed_without_a_definition_stops_with_the_step_and_the_seed(kit_dir, tmp_path):
+    folder = make_setup_steps(tmp_path)
+    write_step(folder, "K", "Setup: SEED_SUBJECT, then SEED_MISSING.", "true")
+
+    result = subprocess.run(
+        [sys.executable, str(kit_dir / "extract_vals.py"), "K", "--steps-dir", str(folder), "--script"],
+        capture_output=True, text=True, check=False,
+    )
+
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "K names SEED_MISSING" in result.stderr

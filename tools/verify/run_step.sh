@@ -33,7 +33,7 @@ script_mode() {
 run_step_vals() {
   local id=$1 mode
   mode=$(script_mode "$id")
-  python "$kit/extract_vals.py" "$id" "$mode" > "$WORK/vals/$id.sh" || return 1
+  python "$kit/extract_vals.py" "$id" "$mode" > "$WORK/vals/$id.sh" || exit 1
   bash "$WORK/vals/$id.sh"
 }
 

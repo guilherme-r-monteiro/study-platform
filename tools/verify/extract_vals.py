@@ -24,10 +24,11 @@ SAVED_FILE = re.compile(r"`\$WORK/([\w.-]+)`")
 NOT_SAVED_FENCES = {"bash", "gherkin"}
 FILE_END = "ORGANON_KIT_FILE"
 SERVER_START = "serve.sh start"
-SEED_NAME = re.compile(r"SEED_[A-Z0-9_]+")
-SEED_LIST_LINE = re.compile(r"^(?:Save|Run) SEED_")
-PROTOCOL_SEED = re.compile(r"^\*\*(SEED_[A-Z0-9_]+)\*\*")
-SEED_RUN = re.compile(r"\bapiseq\.py\b")
+SEED_NAME = re.compile(r"SEED_\w+")
+SEED_LIST_LINE = re.compile(r"^(?:Setup:|(?:Save|Run) SEED_)")
+SEED_DEFINITION = re.compile(r"^(?:\*\*|Seed `)(SEED_\w+)")
+SEED_RUNNER = "apiseq.py"
+SHARED_VARS = "$EVIDENCE/vars.json"
 VAL_LINE = "run_val.sh "
 
 
@@ -122,20 +123,47 @@ def val_blocks(steps_dir: Path, step: str) -> list[tuple[str, str]]:
     return blocks
 
 
-def protocol_seeds(protocol: Path) -> dict[str, list[str]]:
-    if not protocol.is_file():
+def heredoc(lines: list[str], file_name: str) -> list[str]:
+    opening = f'cat > "$work/{file_name.lower()}" <<'
+    start = next((index for index, line in enumerate(lines) if line.lower().startswith(opening)), None)
+    if start is None:
+        return []
+    end = lines[start].split("<<")[1].strip("'\"")
+    return list(takewhile(lambda line: line != end, lines[start + 1 :]))
+
+
+def defined_seeds(document: Path) -> dict[str, tuple[str, list[str]]]:
+    if not document.is_file():
         return {}
-    seeds: dict[str, list[str]] = {}
-    for language, prose, body in fences(section(protocol.read_text(encoding="utf-8"), 7)):
-        names = [match.group(1) for line in prose.splitlines() if (match := PROTOCOL_SEED.match(line))]
-        if language == "json" and names:
-            seeds = {**seeds, names[-1]: body}
+    seeds: dict[str, tuple[str, list[str]]] = {}
+    for language, prose, body in fences(section(document.read_text(encoding="utf-8"), 7)):
+        definitions = [(match.group(1), line) for line in prose.splitlines() if (match := SEED_DEFINITION.match(line))]
+        if not definitions:
+            continue
+        name, line = definitions[-1]
+        file_name = saved_file(line) or f"{name.lower()}.json"
+        plan = heredoc(body, file_name) if language == "bash" else body
+        seeds = {**seeds, name: (file_name, plan)} if plan else seeds
     return seeds
 
 
-def bash_lines_before_vals(lines: list[str]) -> list[str]:
-    bash_lines = (line for language, _, body in fences(lines) if language == "bash" for line in body)
-    return list(takewhile(lambda line: not line.lstrip().startswith(VAL_LINE), bash_lines))
+def all_seeds(steps_dir: Path, protocol: Path) -> dict[str, tuple[str, list[str]]]:
+    documents = [*sorted(steps_dir.glob("*.md")), protocol]
+    return {name: seed for document in documents for name, seed in defined_seeds(document).items()}
+
+
+def seed_command(file_name: str) -> str:
+    if file_name.endswith(".py"):
+        return f'python "$WORK/{file_name}"'
+    return f'{SEED_RUNNER} "$WORK/{file_name}" --vars "{SHARED_VARS}"'
+
+
+def bash_lines(lines: list[str]) -> list[str]:
+    return [line for language, _, body in fences(lines) if language == "bash" for line in body]
+
+
+def before_vals(lines: list[str]) -> list[str]:
+    return list(takewhile(lambda line: not line.lstrip().startswith(VAL_LINE), lines))
 
 
 def setup_prose(lines: list[str]) -> list[str]:
@@ -143,24 +171,28 @@ def setup_prose(lines: list[str]) -> list[str]:
     return lines[:first_fence]
 
 
-def setup_seeds(prose: list[str], raw_lines: list[str]) -> list[str]:
-    if any(SEED_RUN.search(line) for line in raw_lines):
-        return []
+def runs_seed(line: str, name: str) -> bool:
+    uses_shared_vars = SHARED_VARS in line or "--vars" not in line
+    return SEED_RUNNER in line and uses_shared_vars and re.search(rf"\b{name}\b", line, re.IGNORECASE) is not None
+
+
+def setup_seeds(prose: list[str], commands: list[str]) -> list[str]:
     names = [name for line in prose if SEED_LIST_LINE.match(line) for name in SEED_NAME.findall(line)]
-    return list(dict.fromkeys(names))
+    return [name for name in dict.fromkeys(names) if not any(runs_seed(line, name) for line in commands)]
 
 
 def setup_text(steps_dir: Path, protocol: Path, step: str) -> str:
     lines = section(step_file(steps_dir, step).read_text(encoding="utf-8"), 7)
-    prose, raw_lines = setup_prose(lines), bash_lines_before_vals(lines)
+    prose, commands = setup_prose(lines), bash_lines(lines)
     parts: list[str] = []
-    if any(SERVER_START in line for line in prose) and not any(line.strip() == SERVER_START for line in raw_lines):
+    if any(SERVER_START in line for line in prose) and not any(line.strip() == SERVER_START for line in before_vals(commands)):
         parts.append("serve.sh stop\nserve.sh start")
-    seeds = protocol_seeds(protocol)
-    for name in setup_seeds(prose, raw_lines):
-        if name in seeds:
-            file_name = f"{name.lower()}.json"
-            parts.append(write_file(file_name, seeds[name]) + f'apiseq.py "$WORK/{file_name}" --vars "$EVIDENCE/vars.json"')
+    seeds = all_seeds(steps_dir, protocol)
+    for name in setup_seeds(prose, commands):
+        if name not in seeds:
+            sys.exit(f"extract_vals.py: the setup text of {step} names {name}, but neither {protocol.name} nor a step file defines it")
+        file_name, body = seeds[name]
+        parts.append(write_file(file_name, body) + seed_command(file_name))
     return "\n".join(parts)
 
 
